@@ -1059,3 +1059,131 @@
   align-self: center;
   width: auto;
 }
+
+/* ---- Menú lateral al estilo del panel de BarberApp ----
+   Título del grupo: ícono + nombre en el color del texto, flecha a la derecha,
+   todo del mismo tamaño. Ítems del desplegable: con ícono, indentados y más
+   chicos. El grupo con la sección activa lleva una pastilla verde. */
+.navGroupTitle {
+  gap: 0.6rem;
+  height: 38px;
+  padding: 0 0.75rem;
+  margin-top: 0;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--color-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.navGroupTitle:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.navGroupTitleActive {
+  border-color: rgba(117, 249, 76, 0.5);
+  background: rgba(117, 249, 76, 0.08);
+}
+
+.navGroupTitleActive:hover {
+  background: rgba(117, 249, 76, 0.12);
+}
+
+.navGroupIcon {
+  font-size: 1rem;
+  color: var(--color-muted);
+}
+
+.navGroupTitle:hover .navGroupIcon,
+.navGroupTitleActive .navGroupIcon {
+  color: #75f94c;
+}
+
+.navGroupChevron {
+  margin-left: auto;
+  font-size: 0.8rem;
+  opacity: 0.55;
+}
+
+.navGroupItems {
+  gap: 2px;
+  padding: 2px 0 6px 0.85rem;
+}
+
+.railExpanded .railNav {
+  gap: 0.15rem;
+}
+
+.railExpanded .navGroup {
+  gap: 0;
+}
+
+.railExpanded .railLink {
+  height: 32px;
+  gap: 0.55rem;
+  padding: 0 0.7rem;
+  border-radius: 9px;
+}
+
+.railExpanded .railLink :global(svg) {
+  font-size: 0.88rem;
+}
+
+.railExpanded .tip {
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: none;
+}
+
+/* Ítem activo: tinte y barrita verdes, como el resto del nuevo estilo */
+.railExpanded .railLinkActive {
+  background: rgba(117, 249, 76, 0.1);
+  box-shadow: inset 3px 0 0 #75f94c;
+}
+
+.railExpanded .railLinkActive:hover {
+  background: rgba(117, 249, 76, 0.16);
+}
+
+/* Menú mobile: mismo criterio de tamaños */
+.navLink {
+  padding: 0.42rem 0.75rem;
+  font-size: 0.8rem;
+  text-transform: none;
+}
+
+.navIcon {
+  font-size: 0.9rem;
+}
+
+.activeLink {
+  background: rgba(117, 249, 76, 0.1);
+  box-shadow: inset 3px 0 0 #75f94c;
+}
+
+.activeLink:hover {
+  background: rgba(117, 249, 76, 0.16);
+}
+
+/* Tema claro */
+:global(body[data-theme="light"]) .navGroupTitle:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+:global(body[data-theme="light"]) .navGroupTitleActive {
+  border-color: rgba(47, 111, 53, 0.45);
+  background: rgba(59, 203, 35, 0.1);
+}
+
+:global(body[data-theme="light"]) .navGroupTitle:hover .navGroupIcon,
+:global(body[data-theme="light"]) .navGroupTitleActive .navGroupIcon {
+  color: #2f6f35;
+}
+
+:global(body[data-theme="light"]) .railExpanded .railLinkActive,
+:global(body[data-theme="light"]) .activeLink {
+  background: rgba(59, 203, 35, 0.12);
+  box-shadow: inset 3px 0 0 #2f6f35;
+}

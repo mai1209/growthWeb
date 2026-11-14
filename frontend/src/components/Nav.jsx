@@ -318,20 +318,21 @@ function Nav({
       <>
         {VISIBLE_GROUPS.map((group) => {
           const open = openGroupId === group.id;
+          const groupActive = group.items.some((it) => isItemActive(it.to));
           return (
             <div key={group.id} className={style.navGroup}>
               <button
                 type="button"
-                className={style.navGroupTitle}
+                className={`${style.navGroupTitle} ${groupActive ? style.navGroupTitleActive : ""}`}
                 onClick={() => toggleGroup(group.id)}
                 aria-expanded={open}
               >
-                {/* Flecha a la izquierda, estilo árbol de VS Code */}
+                {/* Ícono + nombre, y la flecha a la derecha (como el panel de BarberApp) */}
+                {group.icon}
+                <span className={style.navGroupLabel}>{group.title}</span>
                 <FiChevronDown
                   className={`${style.navGroupChevron} ${open ? style.navGroupChevronOpen : ""}`}
                 />
-                {group.icon}
-                <span className={style.navGroupLabel}>{group.title}</span>
               </button>
               {open && (
                 <div className={style.navGroupItems}>
