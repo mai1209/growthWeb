@@ -1187,3 +1187,20 @@
   background: rgba(59, 203, 35, 0.12);
   box-shadow: inset 3px 0 0 #2f6f35;
 }
+
+/* Tema claro: los ítems del desplegable y el ícono del grupo con un gris legible */
+:global(body[data-theme="light"]) .railExpanded .railLink,
+:global(body[data-theme="light"]) .navLink {
+  color: #4a5a50;
+}
+
+:global(body[data-theme="light"]) .railExpanded .railLink:hover,
+:global(body[data-theme="light"]) .railExpanded .railLinkActive,
+:global(body[data-theme="light"]) .navLink:hover,
+:global(body[data-theme="light"]) .activeLink {
+  color: var(--color-text);
+}
+
+:global(body[data-theme="light"]) .navGroupIcon {
+  color: #4a5a50;
+}
