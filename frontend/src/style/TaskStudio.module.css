@@ -6105,3 +6105,18 @@ button.folderItem {
 .editorCard.editorExpanded .headerBar .titleField {
   display: flex;
 }
+
+/* Nota abierta sin sombras: la sección y el contorno de la hoja quedan
+   planos, con el mismo fondo que el resto de la página. */
+:global(body) .editorCard.editorCardOpen,
+:global(body) .editorCard.editorCardOpen .notePaper,
+:global(body) .editorCard.editorCardOpen .notePaper .editor:global(.ql-container.ql-snow) {
+  box-shadow: none;
+}
+
+/* Al scrollear, el encabezado pegado usa el color de fondo, sin vidrio */
+.editorCard .noteMetaHeader.noteMetaHeaderStuck {
+  background: var(--background-color);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

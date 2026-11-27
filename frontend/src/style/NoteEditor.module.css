@@ -509,3 +509,21 @@
     display: none;
   }
 }
+
+/* El cesto va en rojo para distinguirlo, también cuando no se puede usar */
+.tool.toolDanger,
+.tool.toolDanger:hover:not(:disabled) {
+  color: #ff6b5e;
+}
+
+.tool.toolDanger:hover:not(:disabled) {
+  background: rgba(255, 107, 94, 0.14);
+}
+
+.tool.toolDanger:disabled {
+  opacity: 0.6;
+}
+
+:global(body[data-theme="light"]) .tool.toolDanger {
+  color: #d63a2f;
+}
