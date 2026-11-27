@@ -1212,3 +1212,18 @@
 :global(body[data-theme="light"]) .navGroupIcon {
   color: #3f9a2f;
 }
+
+/* Cartel con el nombre (menú cerrado): más cuadrado y con letra fina */
+.tip {
+  padding: 0.3rem 0.55rem;
+  border-radius: 5px;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+/* Flecha junto al ícono del grupo, un poco más grande */
+.railLink .railChevron {
+  font-size: 0.88rem;
+  opacity: 0.8;
+  stroke-width: 2.25;
+}
