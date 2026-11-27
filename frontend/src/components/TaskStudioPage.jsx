@@ -2687,7 +2687,13 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
                   <button
                     type="button"
                     className={style.titleEditBtn}
-                    onClick={() => titleInputRef.current?.focus()}
+                    onClick={() => {
+                      // Deja el cursor al final, listo para seguir escribiendo.
+                      const input = titleInputRef.current;
+                      if (!input) return;
+                      input.focus();
+                      input.setSelectionRange(input.value.length, input.value.length);
+                    }}
                     title="Editar título"
                     aria-label="Editar título"
                   >

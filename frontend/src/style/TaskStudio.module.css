@@ -6148,3 +6148,19 @@ button.folderItem {
   color: #e03625 !important;
   opacity: 1;
 }
+
+/* El lápiz va DENTRO de la caja del título: así se entiende qué edita */
+.headerBar .titleField {
+  gap: 0;
+  padding-right: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+.headerBar .titleField:hover,
+.headerBar .titleField:focus-within { border-color: #75f94c; }
+.headerBar .titleField .titleGhost,
+.headerBar .titleField:hover .titleGhost,
+.headerBar .titleField .titleGhost:focus {
+  border: none;
+  box-shadow: none;
+}
