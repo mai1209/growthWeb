@@ -1,45 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  FiAlignCenter,
-  FiAlignJustify,
-  FiAlignLeft,
-  FiImage,
-  FiAlignRight,
-  FiBold,
   FiCalendar,
   FiArrowLeft,
   FiChevronLeft,
   FiChevronRight,
-  FiChevronsLeft,
-  FiChevronsRight,
-  FiCheckSquare,
-  FiCode,
   FiEdit2,
-  FiFilePlus,
   FiFileText,
   FiFolder,
   FiChevronDown,
-  FiHash,
-  FiItalic,
   FiLayers,
   FiBookOpen,
-  FiLink,
-  FiList,
-  FiMaximize2,
-  FiMinimize2,
-  FiMessageSquare,
-  FiMinus,
   FiPlus,
-  FiShoppingCart,
-  FiBook,
-  FiFeather,
   FiTrash2,
-  FiType,
-  FiUnderline,
   FiX,
   FiRotateCcw,
-  FiRotateCw,
   FiStar,
   FiTag,
 } from "react-icons/fi";
@@ -51,6 +26,11 @@ import ShoppingLists from "./ShoppingLists";
 import Afirmaciones from "./Afirmaciones";
 import Journaling from "./Journaling";
 import style from "../style/TaskStudio.module.css";
+import NoteToolbar, { FONT_OPTIONS, LINE_HEIGHT_OPTIONS } from "./notes/NoteToolbar";
+import PageSwitcher from "./notes/PageSwitcher";
+import FindReplace from "./notes/FindReplace";
+import { printNote } from "./notes/printNote";
+import noteStyle from "../style/NoteEditor.module.css";
 
 // Habilita tamaño de fuente por píxeles (ej. "16px") en vez de small/large.
 const SizeStyle = Quill.import("attributors/style/size");
@@ -72,6 +52,16 @@ class DividerBlot extends BlockEmbed {}
 DividerBlot.blotName = "divider";
 DividerBlot.tagName = "hr";
 Quill.register(DividerBlot, true);
+
+// Tipografía (estilo inline) e interlineado, como en un procesador de texto.
+const FontStyle = Quill.import("attributors/style/font");
+FontStyle.whitelist = FONT_OPTIONS.map((f) => f.value).filter(Boolean);
+Quill.register(FontStyle, true);
+const LineHeightStyle = new Parchment.StyleAttributor("lineheight", "line-height", {
+  scope: Parchment.Scope.BLOCK,
+  whitelist: LINE_HEIGHT_OPTIONS.map((o) => o.value).filter(Boolean),
+});
+Quill.register(LineHeightStyle, true);
 
 const NUMBERING_STYLES = [
   { value: "", label: "1.", title: "Números con punto" },
@@ -103,7 +93,7 @@ const promptLinkFor = (quill) => {
 
 const MIN_FONT_PX = 8;
 const MAX_FONT_PX = 96;
-const DEFAULT_FONT_PX = 16;
+const DEFAULT_FONT_PX = 15;
 
 // Vistas del estudio (las que se pueden deep-linkear desde el nav con ?view=).
 const VALID_VIEWS = ["notes", "shopping", "afirmaciones", "journal", "calendar"];
@@ -560,6 +550,9 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
     size: formats.size || "",
     underline: Boolean(formats.underline),
     bulletList: formats.list === "bullet",
+    font: formats.font || "",
+    lineHeight: formats.lineheight || "",
+    inTable: Boolean(formats.table),
   });
 
   useEffect(() => {
@@ -743,9 +736,10 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
 
     const quill = new Quill(editorRef.current, {
       theme: "snow",
-      placeholder: "Escribí acá… seleccioná texto para darle formato con la barra de arriba",
+      placeholder: "Escribí acá…",
       modules: {
         toolbar: false,
+        table: true,
       },
     });
 
@@ -1459,27 +1453,6 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
     quill.format("list", "checked");
   };
 
-  const applyBlockFormat = (format, value = true) => {
-    if (!quillRef.current) return;
-
-    const quill = quillRef.current;
-    const range = getEditorRange();
-
-    quill.focus();
-
-    if (range) {
-      quill.setSelection(range);
-      selectionRef.current = range;
-      const formats = quill.getFormat(range);
-      const activeValue = formats[format];
-      const isActive = value === true ? Boolean(activeValue) : activeValue === value;
-      quill.format(format, isActive ? false : value);
-      return;
-    }
-
-    quill.format(format, value);
-  };
-
   // Estilo de numeración: convierte la línea en lista numerada si no lo es
   // y le pone el estilo elegido ("" = 1. por defecto).
   const setNumberingStyle = (value) => {
@@ -1640,6 +1613,117 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
     }
 
     quill.format("background", value || false);
+  };
+
+  // Deja el cursor/selección listos antes de aplicar un formato.
+  const focusSelection = () => {
+    const quill = quillRef.current;
+    if (!quill) return null;
+    const range = getEditorRange();
+    quill.focus();
+    if (range) {
+      quill.setSelection(range);
+      selectionRef.current = range;
+    }
+    return quill;
+  };
+
+  const refreshFormats = (quill) => {
+    const range = quill.getSelection();
+    if (range) setActiveFormats(getFormatState(quill.getFormat(range)));
+  };
+
+  // Estilo de párrafo: normal, títulos, cita o código (uno solo a la vez).
+  const applyParagraphStyle = (kind) => {
+    const quill = focusSelection();
+    if (!quill) return;
+    quill.format("code-block", false, "user");
+    quill.format("blockquote", false, "user");
+    quill.format("header", false, "user");
+    if (kind === "quote") quill.format("blockquote", true, "user");
+    else if (kind === "code") quill.format("code-block", true, "user");
+    else if (kind !== "normal") quill.format("header", Number(kind.slice(1)), "user");
+    refreshFormats(quill);
+  };
+
+  const applyNamedFormat = (name, value) => {
+    const quill = focusSelection();
+    if (!quill) return;
+    quill.format(name, value || false, "user");
+    refreshFormats(quill);
+  };
+
+  const runTableAction = (method) => {
+    const quill = focusSelection();
+    if (!quill) return;
+    quill.getModule("table")?.[method]();
+    refreshFormats(quill);
+  };
+
+  // Quill mete el texto de la línea actual en la primera celda: por eso la
+  // tabla va en una línea nueva y vacía, sin formato de lista ni título.
+  const insertTable = (rows, cols) => {
+    const quill = focusSelection();
+    if (!quill) return;
+    const range = quill.getSelection(true);
+    const [line] = quill.getLine(range.index);
+    if (line && line.length() > 1) {
+      const end = quill.getIndex(line) + line.length() - 1;
+      quill.insertText(end, "\n", "user");
+      quill.setSelection(end + 1, 0, "silent");
+    }
+    ["list", "header", "blockquote", "indent"].forEach((name) => quill.format(name, false, "user"));
+    quill.getModule("table")?.insertTable(rows, cols);
+    refreshFormats(quill);
+  };
+
+  const [isFindOpen, setIsFindOpen] = useState(false);
+
+  const handlePrint = () => {
+    const html = getCurrentEditorHtml();
+    printNote({
+      title: form.meta.trim() || "Nota",
+      pages: notePages.map((page, index) => ({
+        title: getPageLabel(page, index),
+        contenido: index === activeNotePageIndexRef.current ? html : page.contenido,
+      })),
+    });
+  };
+
+  const toolbarActions = {
+    undo: () => quillRef.current?.history?.undo(),
+    redo: () => quillRef.current?.history?.redo(),
+    paragraph: applyParagraphStyle,
+    font: (value) => applyNamedFormat("font", value),
+    lineHeight: (value) => applyNamedFormat("lineheight", value),
+    stepSize: (delta) => stepFontSize(delta),
+    commitSize: () => commitSizeInput(),
+    inline: (format) => applyInlineFormat(format),
+    textColor: (value) => applyTextColor(value),
+    highlight: (value) => applyHighlight(value),
+    align: (value) => applyAlign(value),
+    bulletList: () => toggleBulletList(),
+    orderedList: () => toggleOrderedList(),
+    numbering: (value) => setNumberingStyle(value),
+    checkList: () => toggleCheckList(),
+    indent: (delta) => changeIndent(delta),
+    link: () => toggleLink(),
+    image: () => handleInsertImage(),
+    insertTable,
+    table: runTableAction,
+    divider: () => {
+      markDirty();
+      insertDivider();
+    },
+    toggleAutoCap: () => setAutoCapEnabled((prev) => !prev),
+    textCase: (mode) => applyCaseToSelection(mode),
+    script: (value) => toggleScript(value),
+    clear: () => clearFormatting(),
+    paper: (value) => handleFieldChange("color", value),
+    find: () => setIsFindOpen((prev) => !prev),
+    outline: () => setShowOutline((prev) => !prev),
+    print: handlePrint,
+    expand: () => setIsEditorExpanded((prev) => !prev),
   };
 
   // Devuelve el texto seleccionado en el editor (para crear flashcards).
@@ -1850,6 +1934,8 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
     setSaveStatus("idle");
     setIsEditorOpen(false);
     setIsEditorExpanded(false);
+    setIsFindOpen(false);
+    setShowOutline(false);
     resetForm();
     consumeHistoryTrap();
   };
@@ -1980,6 +2066,10 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         guardarAhora();
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setIsFindOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -2577,7 +2667,16 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
               ref={noteHeaderRef}
               className={`${style.noteMetaHeader} ${headerPegado ? style.noteMetaHeaderStuck : ""}`}
             >
-              <div className={style.headerTitleWrap}>
+              <div className={style.headerBar}>
+                <button
+                  type="button"
+                  className={style.backBtn}
+                  onClick={handleCloseEditor}
+                  title="Volver a las notas"
+                >
+                  <FiArrowLeft />
+                  <span>Notas</span>
+                </button>
                 <div className={style.titleField}>
                   <input
                     ref={titleInputRef}
@@ -2586,57 +2685,47 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
                     onChange={(event) => handleFieldChange("meta", event.target.value)}
                     placeholder="Título de la nota…"
                     className={style.titleGhost}
+                    size={Math.max(12, Math.min(48, form.meta.length + 2))}
                     aria-label="Título de la nota"
                   />
-                  <FiEdit2 className={style.titleEditIcon} aria-hidden="true" />
-                </div>
-                <div className={style.noteHeaderActions}>
-                  {notaAbierta ? (
-                    <button
-                      type="button"
-                      className={`${style.titleStar} ${notaAbierta.favorita ? style.titleStarOn : ""}`}
-                      onClick={() => toggleFavorita(notaAbierta)}
-                      aria-label={notaAbierta.favorita ? "Quitar de favoritas" : "Marcar favorita"}
-                      title={notaAbierta.favorita ? "Quitar de favoritas" : "Marcar favorita"}
-                      aria-pressed={Boolean(notaAbierta.favorita)}
-                    >
-                      <FiStar />
-                    </button>
-                  ) : null}
-                  {MOSTRAR_REPASO ? (
-                    <button
-                      type="button"
-                      className={style.iconButton}
-                      onClick={() => {
-                        setDeckScope("note");
-                        setIsDeckOpen(true);
-                      }}
-                      aria-label="Flashcards de esta nota"
-                      title="Flashcards de esta nota"
-                    >
-                      <FiLayers />
-                      {dueCountNote ? (
-                        <span className={style.iconBadge}>{dueCountNote}</span>
-                      ) : null}
-                    </button>
-                  ) : null}
                   <button
                     type="button"
-                    className={style.closeEditorBtn}
-                    onClick={handleCloseEditor}
-                    aria-label="Cerrar nota"
-                    title="Cerrar nota"
+                    className={style.titleEditBtn}
+                    onClick={() => titleInputRef.current?.focus()}
+                    title="Editar título"
+                    aria-label="Editar título"
                   >
-                    <FiX />
+                    <FiEdit2 />
                   </button>
                 </div>
-              </div>
-
-              {/* Metadatos como una sola línea muted, sin pastillas: carpeta ·
-                  fecha · estado de guardado. La carpeta sigue siendo un
-                  <select> real (funciona igual), solo que ya no se ve como
-                  un botón aparte. */}
-              <div className={style.noteMetaRow}>
+                {notaAbierta ? (
+                  <button
+                    type="button"
+                    className={`${style.titleStar} ${notaAbierta.favorita ? style.titleStarOn : ""}`}
+                    onClick={() => toggleFavorita(notaAbierta)}
+                    aria-label={notaAbierta.favorita ? "Quitar de favoritas" : "Marcar favorita"}
+                    title={notaAbierta.favorita ? "Quitar de favoritas" : "Marcar favorita"}
+                    aria-pressed={Boolean(notaAbierta.favorita)}
+                  >
+                    <FiStar />
+                  </button>
+                ) : null}
+                {MOSTRAR_REPASO ? (
+                  <button
+                    type="button"
+                    className={style.iconButton}
+                    onClick={() => {
+                      setDeckScope("note");
+                      setIsDeckOpen(true);
+                    }}
+                    aria-label="Flashcards de esta nota"
+                    title="Flashcards de esta nota"
+                  >
+                    <FiLayers />
+                    {dueCountNote ? <span className={style.iconBadge}>{dueCountNote}</span> : null}
+                  </button>
+                ) : null}
+                <div className={style.noteMetaRow}>
                 <div className={style.noteTags}>
                   <label className={style.noteMetaFolder} title="Cambiar la etiqueta de la nota">
                     {form.carpeta ? (
@@ -2707,7 +2796,28 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
                     </span>
                   )}
                 </div>
+                </div>
               </div>
+              <NoteToolbar
+                formats={activeFormats}
+                actions={toolbarActions}
+                sizeInput={sizeInput}
+                setSizeInput={setSizeInput}
+                minSize={MIN_FONT_PX}
+                maxSize={MAX_FONT_PX}
+                textColors={TEXT_COLOR_OPTIONS}
+                highlights={HIGHLIGHT_OPTIONS}
+                numberingStyles={NUMBERING_STYLES}
+                autoCap={autoCapEnabled}
+                paperColors={COLOR_OPTIONS}
+                paperColor={form.color}
+                paperClasses={style}
+                isExpanded={isEditorExpanded}
+                hasOutline={outline.length > 0}
+                outlineOpen={showOutline}
+                findOpen={isFindOpen}
+                inTable={activeFormats.inTable}
+              />
             </div>
           <div className={style.editorMain}>
           <form id="note-editor-form" className={style.form} onSubmit={handleSubmit}>
@@ -2742,110 +2852,63 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
                 </div>
               ) : null}
 
-              <div className={style.pagesTabs} aria-label="Páginas de la nota">
-                {notePages.map((page, index) => {
-                  const isActive = index === activeNotePageIndex;
-                  const isEditing = editingPageIndex === index;
+              {isFindOpen ? (
+                <FindReplace
+                  quillRef={quillRef}
+                  pageKey={`${form.id || "nueva"}-${activeNotePageIndex}`}
+                  onChanged={markDirty}
+                  onClose={() => setIsFindOpen(false)}
+                />
+              ) : null}
 
-                  return (
-                    <div
-                      key={`page-${index}`}
-                      className={`${style.pageTab} ${isActive ? style.pageTabActive : ""} ${
-                        style[form.color] || style.color1
-                      }`}
-                      style={customNoteStyle(form.color)}
-                    >
-                      {isEditing ? (
-                        <input
-                          className={style.notePageRenameInput}
-                          value={editingTitle}
-                          autoFocus
-                          onChange={(event) => setEditingTitle(event.target.value)}
-                          onBlur={() => commitRename(index)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                              event.preventDefault();
-                              commitRename(index);
-                            }
-                            if (event.key === "Escape") {
-                              event.preventDefault();
-                              cancelRename();
-                            }
-                          }}
-                        />
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className={style.pageTabSelect}
-                            onClick={() => handleSelectPage(index)}
-                            onDoubleClick={() => startRename(index)}
-                            title={getPageLabel(page, index)}
-                          >
-                            <span className={style.notePageNumber}>{index + 1}</span>
-                            <span className={style.pageTabName}>{getPageLabel(page, index)}</span>
-                          </button>
-                          {isActive ? (
-                            <span className={style.pageTabActions}>
-                              <button
-                                type="button"
-                                className={style.notePageActionButton}
-                                onClick={() => startRename(index)}
-                                aria-label="Renombrar página"
-                                title="Renombrar"
-                              >
-                                <FiEdit2 />
-                              </button>
-                              <button
-                                type="button"
-                                className={`${style.notePageActionButton} ${style.notePageDeleteButton}`}
-                                onClick={() => handleDeletePage(index)}
-                                disabled={notePages.length <= 1}
-                                aria-label="Eliminar página"
-                                title={notePages.length <= 1 ? "No podés eliminar la única página" : "Eliminar página"}
-                              >
-                                <FiTrash2 />
-                              </button>
-                            </span>
-                          ) : null}
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-                <button
-                  type="button"
-                  className={`${style.pageTabAdd} ${style[form.color] || style.color1}`}
-                  style={customNoteStyle(form.color)}
-                  onClick={handleAddPage}
-                  aria-label="Agregar página"
-                  title="Agregar página"
-                >
-                  <FiFilePlus />
-                  Página
-                </button>
-              </div>
+              <PageSwitcher
+                pages={notePages}
+                activeIndex={activeNotePageIndex}
+                getLabel={getPageLabel}
+                editingIndex={editingPageIndex}
+                editingTitle={editingTitle}
+                setEditingTitle={setEditingTitle}
+                onSelect={(index) => {
+                  if (editingPageIndex !== null) cancelRename();
+                  handleSelectPage(index);
+                }}
+                onStartRename={startRename}
+                onCommitRename={commitRename}
+                onCancelRename={cancelRename}
+                onDelete={handleDeletePage}
+                onAdd={handleAddPage}
+              />
 
               <div className={style.editorField}>
                 <div
                   className={`${style.editorShell} ${style.notePaper} ${style[form.color] || style.color1}`}
                   style={customNoteStyle(form.color)}
                 >
-                  <button
-                    type="button"
-                    className={style.expandButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setIsEditorExpanded((prev) => !prev)}
-                    aria-label={isEditorExpanded ? "Achicar área de escritura" : "Expandir área de escritura"}
-                    title={isEditorExpanded ? "Achicar" : "Expandir"}
-                  >
-                    {isEditorExpanded ? <FiMinimize2 /> : <FiMaximize2 />}
-                  </button>
                   <div ref={editorRef} className={style.editor} />
                 </div>
-                <span className={style.wordCountPill} title="Palabras escritas">
-                  {editorStats.words} palabra{editorStats.words === 1 ? "" : "s"}
-                </span>
+                <div className={noteStyle.status}>
+                  <span>
+                    Página {activeNotePageIndex + 1} de {notePages.length}
+                  </span>
+                  <span>
+                    {editorStats.words} palabra{editorStats.words === 1 ? "" : "s"}
+                  </span>
+                  {editorStats.words ? <span>{editorStats.minutes} min de lectura</span> : null}
+                  <span className={noteStyle.widths} role="group" aria-label="Ancho de la hoja">
+                    Ancho
+                    {SHEET_WIDTH_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSheetWidth(opt.value)}
+                        title={opt.title}
+                        aria-pressed={sheetWidth === opt.value}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </span>
+                </div>
               </div>
               </div>
             </div>
@@ -2854,464 +2917,6 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
             {message ? <p className={style.successText}>{message}</p> : null}
           </form>
 
-          {/* Panel lateral estilo inspector (Figma): info de la nota, páginas y herramientas por secciones */}
-          <aside className={style.inspector} aria-label="Panel de la nota">
-            <section className={style.inspectorSection}>
-              <h4 className={style.inspectorTitle}>Texto</h4>
-              <div className={style.editorToolbar} role="toolbar" aria-label="Herramientas de texto">
-                <div className={style.toolGroup} role="group" aria-label="Deshacer y rehacer">
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => quillRef.current?.history?.undo()}
-                    aria-label="Deshacer"
-                    title="Deshacer (Cmd+Z)"
-                  >
-                    <FiRotateCcw />
-                  </button>
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => quillRef.current?.history?.redo()}
-                    aria-label="Rehacer"
-                    title="Rehacer (Cmd+Shift+Z)"
-                  >
-                    <FiRotateCw />
-                  </button>
-                </div>
-                <div className={style.toolGroup} role="group" aria-label="Títulos">
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.header === 1 ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyBlockFormat("header", 1)}
-                    aria-label="Título grande"
-                    title="Título grande"
-                  >
-                    <FiType />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.header === 2 ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyBlockFormat("header", 2)}
-                    aria-label="Subtítulo"
-                    title="Subtítulo"
-                  >
-                    <FiHash />
-                  </button>
-                </div>
-
-                <div className={style.toolGroup} role="group" aria-label="Formato de texto">
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.bold ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyInlineFormat("bold")}
-                    aria-label="Negrita"
-                    title="Negrita"
-                  >
-                    <FiBold />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.italic ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyInlineFormat("italic")}
-                    aria-label="Itálica"
-                    title="Itálica"
-                  >
-                    <FiItalic />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.underline ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyInlineFormat("underline")}
-                    aria-label="Subrayado"
-                    title="Subrayado"
-                  >
-                    <FiUnderline />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.strike ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyInlineFormat("strike")}
-                    aria-label="Tachado"
-                    title="Tachado"
-                  >
-                    <FiMinus />
-                  </button>
-                </div>
-
-                <div className={style.toolGroup} role="group" aria-label="Listas">
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.bulletList ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={toggleBulletList}
-                    aria-label="Lista con viñetas"
-                    title="Lista con viñetas"
-                  >
-                    <FiList />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.orderedList ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={toggleOrderedList}
-                    aria-label="Lista numerada"
-                    title="Lista numerada"
-                  >
-                    <span className={style.toolbarText}>1.</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.checkList ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={toggleCheckList}
-                    aria-label="Lista con check"
-                    title="Lista con check"
-                  >
-                    <FiCheckSquare />
-                  </button>
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => changeIndent(-1)}
-                    disabled={!activeFormats.indent}
-                    aria-label="Quitar sangría"
-                    title="Quitar sangría (Shift+Tab)"
-                  >
-                    <FiChevronsLeft />
-                  </button>
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => changeIndent(1)}
-                    aria-label="Aumentar sangría"
-                    title="Aumentar sangría (Tab)"
-                  >
-                    <FiChevronsRight />
-                  </button>
-                </div>
-
-                {/* Estilo de la numeración: 1. / 1) / 1- / a. / i. */}
-                <div className={`${style.toolGroup} ${style.numberingGroup}`} role="group" aria-label="Estilo de numeración">
-                  {NUMBERING_STYLES.map((opt) => (
-                    <button
-                      key={opt.value || "dot"}
-                      type="button"
-                      className={`${style.toolbarButton} ${style.numberingButton} ${
-                        activeFormats.orderedList && activeFormats.listStyle === opt.value ? style.toolbarButtonActive : ""
-                      }`}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => setNumberingStyle(opt.value)}
-                      aria-label={opt.title}
-                      title={opt.title}
-                    >
-                      <span className={style.toolbarText}>{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className={style.toolGroup} role="group" aria-label="Bloques">
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.blockquote ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyBlockFormat("blockquote")}
-                    aria-label="Cita"
-                    title="Cita"
-                  >
-                    <FiMessageSquare />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.codeBlock ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyBlockFormat("code-block")}
-                    aria-label="Bloque de código"
-                    title="Bloque de código"
-                  >
-                    <FiCode />
-                  </button>
-                </div>
-
-                <div className={style.toolGroup} role="group" aria-label="Insertar y alinear">
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={handleInsertImage}
-                    aria-label="Insertar imagen"
-                    title="Insertar imagen (se sube a la nube)"
-                  >
-                    <FiImage />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.align === "" ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyAlign("")}
-                    aria-label="Alinear izquierda"
-                    title="Alinear izquierda"
-                  >
-                    <FiAlignLeft />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.align === "center" ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyAlign("center")}
-                    aria-label="Centrar"
-                    title="Centrar"
-                  >
-                    <FiAlignCenter />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.align === "right" ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyAlign("right")}
-                    aria-label="Alinear derecha"
-                    title="Alinear derecha"
-                  >
-                    <FiAlignRight />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.align === "justify" ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyAlign("justify")}
-                    aria-label="Justificar"
-                    title="Justificar"
-                  >
-                    <FiAlignJustify />
-                  </button>
-                </div>
-
-                <div className={style.toolGroup} role="group" aria-label="Más herramientas">
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.link ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={toggleLink}
-                    aria-label="Enlace"
-                    title="Enlace (Cmd+K) · si ya hay uno, lo quita"
-                  >
-                    <FiLink />
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.script === "super" ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => toggleScript("super")}
-                    aria-label="Superíndice"
-                    title="Superíndice"
-                  >
-                    <span className={style.toolbarText}>x²</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${activeFormats.script === "sub" ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => toggleScript("sub")}
-                    aria-label="Subíndice"
-                    title="Subíndice"
-                  >
-                    <span className={style.toolbarText}>x₂</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={insertDivider}
-                    aria-label="Línea separadora"
-                    title="Línea separadora"
-                  >
-                    <span className={style.toolbarText}>─</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={clearFormatting}
-                    aria-label="Limpiar formato"
-                    title="Limpiar formato de la selección"
-                  >
-                    <span className={`${style.toolbarText} ${style.clearFormatText}`}>Tx</span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <section className={style.inspectorSection}>
-              <h4 className={style.inspectorTitle}>Tamaño de letra</h4>
-                  <div className={style.fontSizeControl} aria-label="Tamaño de letra">
-                    <button
-                      type="button"
-                      className={style.fontSizeStep}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => stepFontSize(-1)}
-                      aria-label="Achicar letra"
-                      title="Achicar letra"
-                    >
-                      −
-                    </button>
-                    <input
-                      type="number"
-                      className={style.fontSizeInput}
-                      value={sizeInput}
-                      min={MIN_FONT_PX}
-                      max={MAX_FONT_PX}
-                      onChange={(event) => setSizeInput(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          commitSizeInput();
-                        }
-                      }}
-                      onBlur={commitSizeInput}
-                      aria-label="Tamaño de letra en píxeles"
-                      title="Tamaño de letra (px)"
-                    />
-                    <span className={style.fontSizeUnit}>px</span>
-                    <button
-                      type="button"
-                      className={style.fontSizeStep}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => stepFontSize(1)}
-                      aria-label="Agrandar letra"
-                      title="Agrandar letra"
-                    >
-                      +
-                    </button>
-                  </div>
-              <h4 className={style.inspectorTitle}>Mayúsculas</h4>
-              <div className={style.toolMenuRow}>
-                  <button
-                    type="button"
-                    className={`${style.toolbarButton} ${autoCapEnabled ? style.toolbarButtonActive : ""}`}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setAutoCapEnabled((prev) => !prev)}
-                    aria-pressed={autoCapEnabled}
-                    aria-label="Mayúscula automática"
-                    title={
-                      autoCapEnabled
-                        ? "Mayúscula automática: activada (tocá para escribir en minúscula)"
-                        : "Mayúscula automática: desactivada"
-                    }
-                  >
-                    <span className={style.toolbarText}>Aa</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyCaseToSelection("lower")}
-                    aria-label="Pasar a minúsculas"
-                    title="Pasar la selección a minúsculas"
-                  >
-                    <span className={style.toolbarText}>aa</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={style.toolbarButton}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyCaseToSelection("upper")}
-                    aria-label="Pasar a mayúsculas"
-                    title="Pasar la selección a MAYÚSCULAS"
-                  >
-                    <span className={style.toolbarText}>AA</span>
-                  </button>
-              </div>
-            </section>
-
-            <section className={style.inspectorSection}>
-              <h4 className={style.inspectorTitle}>Papel</h4>
-                      <div className={style.colorGrid}>
-                        {COLOR_OPTIONS.map((color) => (
-                          <button
-                            key={color.value}
-                            type="button"
-                            className={`${style.colorOption} ${style[color.value]} ${
-                              form.color === color.value ? style.colorOptionActive : ""
-                            }`}
-                            onClick={() => handleFieldChange("color", color.value)}
-                            aria-label={`Color de fondo ${color.label}`}
-                            title={`Fondo ${color.label}`}
-                          />
-                        ))}
-                      </div>
-              <h4 className={style.inspectorTitle}>Resaltado</h4>
-              <div className={style.textColorGrid} aria-label="Color de resaltado">
-                {HIGHLIGHT_OPTIONS.map((color) => {
-                  const isNone = !color.value && !activeFormats.background;
-                  const isActive = color.value && activeFormats.background === color.value;
-
-                  return (
-                    <button
-                      key={color.label}
-                      type="button"
-                      className={`${style.textColorOption} ${style.highlightOption} ${
-                        !color.value ? style.highlightOptionNone : ""
-                      } ${isNone || isActive ? style.textColorOptionActive : ""}`}
-                      style={{ backgroundColor: color.swatch }}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => applyHighlight(color.value)}
-                      aria-label={`Resaltado ${color.label}`}
-                      title={color.label}
-                    />
-                  );
-                })}
-              </div>
-              <h4 className={style.inspectorTitle}>Color de texto</h4>
-                  <div className={style.textColorGrid} aria-label="Color de texto">
-                    {TEXT_COLOR_OPTIONS.map((color) => {
-                      const isDefault = !color.value && !activeFormats.color;
-                      const isActive = color.value && activeFormats.color === color.value;
-
-                      return (
-                        <button
-                          key={color.label}
-                          type="button"
-                          className={`${style.textColorOption} ${isDefault || isActive ? style.textColorOptionActive : ""}`}
-                          style={{ backgroundColor: color.swatch }}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => applyTextColor(color.value)}
-                          aria-label={`Texto ${color.label}`}
-                          title={`Texto ${color.label}`}
-                        />
-                      );
-                    })}
-                  </div>
-            </section>
-
-            <section className={style.inspectorSection}>
-              <h4 className={style.inspectorTitle}>Ancho de la hoja</h4>
-                <div className={style.widthControl} role="group" aria-label="Ancho de la hoja">
-                  <span className={style.widthLabel}>Ancho</span>
-                  {SHEET_WIDTH_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      className={`${style.widthButton} ${sheetWidth === opt.value ? style.widthButtonActive : ""}`}
-                      onClick={() => setSheetWidth(opt.value)}
-                      title={opt.title}
-                      aria-pressed={sheetWidth === opt.value}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-            </section>
-          </aside>
           </div>
         </section>
       </div>

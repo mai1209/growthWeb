@@ -5825,3 +5825,283 @@ button.folderItem {
 .confirmDanger:hover {
   background: rgba(229, 72, 77, 0.12);
 }
+
+/* ================================================================
+   Notas · rediseño tipo procesador de texto
+   Letra más chica en toda la sección; al abrir una nota se ocultan
+   carpetas y tablero; encabezado fino + barra arriba + hoja.
+   ================================================================ */
+
+/* ---- Lista de notas: tamaños más chicos ---- */
+.sidePanel .newNoteSideBtn {
+  padding: 0.5rem 0.7rem;
+  border-width: 1px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.sidePanel .sideItem {
+  gap: 0.5rem;
+  padding: 0.36rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.sidePanel .sideCount {
+  font-size: 0.66rem;
+}
+
+.sidePanel .sideSectionHead {
+  font-size: 0.72rem;
+}
+
+.notesBoardWrap .boardGroupTitle {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.notesBoardWrap .boardGroupCount {
+  min-width: 19px;
+  height: 17px;
+  font-size: 0.64rem;
+}
+
+.boardGrid .noteCard {
+  gap: 0.55rem;
+  min-height: 128px;
+  padding: 0.75rem;
+  border-radius: 10px;
+}
+
+.boardGrid .noteCardBody strong {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.boardGrid .noteCardBody p {
+  font-size: 0.72rem;
+}
+
+.boardGrid .noteCardFooter {
+  font-size: 0.64rem;
+  font-weight: 500;
+}
+
+/* ---- Encabezado de la nota ---- */
+.editorCard .noteMetaHeader {
+  gap: 0.3rem;
+  padding: 0.35rem 0 0.2rem;
+}
+
+.headerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  min-width: 0;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 0.6rem 0 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.backBtn:hover {
+  border-color: rgba(117, 249, 76, 0.6);
+}
+
+.headerBar .titleField {
+  flex: 0 1 auto;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.headerBar .titleField .titleGhost {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.15rem 0.4rem;
+  border-radius: 7px;
+  font-size: 1.02rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+}
+
+.titleEditBtn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #5dc72d;
+  cursor: pointer;
+}
+
+.titleEditBtn:hover {
+  background: rgba(117, 249, 76, 0.12);
+}
+
+.headerBar .titleStar {
+  width: 28px;
+  height: 28px;
+  font-size: 0.95rem;
+}
+
+.headerBar .noteMetaRow {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: 0.35rem 0.8rem;
+  padding-left: 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.headerBar .noteMetaFolder,
+.headerBar .noteMetaRow .noteFolderAdd {
+  height: 26px;
+  font-weight: 500;
+}
+
+.headerBar .noteMetaFolder select {
+  font-weight: 500;
+}
+
+.headerBar .noteFolderAddText {
+  display: none;
+}
+
+.headerBar .editorDate {
+  font-size: 0.7rem;
+  font-weight: 300;
+}
+
+.headerBar .savedBadge,
+.headerBar .unsavedBadge {
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+/* ---- La hoja ---- */
+.editorCard .editorField {
+  display: flex;
+  flex-direction: column;
+}
+
+.editorCard .notePaper,
+.editorCard.editorExpanded .notePaper,
+.layout.layoutEditing .notePaper,
+.layout.layoutEditing .notePaper .editor,
+.layout.layoutEditing .notePaper .editor :global(.ql-editor) {
+  border-radius: 4px;
+}
+
+.editorCard .notePaper {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+:global(body[data-theme="light"]) .editorCard .notePaper {
+  box-shadow: 0 6px 22px rgba(20, 40, 28, 0.13);
+}
+
+.editorCard .notePaper .editor :global(.ql-editor),
+.editorCard.editorExpanded .notePaper .editor :global(.ql-editor) {
+  padding: 1.6rem clamp(1rem, 4vw, 3rem) 3rem;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.editorCard .editor :global(.ql-editor h1) {
+  font-size: 1.55em;
+  font-weight: 700;
+}
+
+.editorCard .editor :global(.ql-editor h2) {
+  font-size: 1.28em;
+}
+
+.editorCard .editor :global(.ql-editor h3) {
+  margin: 0.55em 0 0.2em;
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.editorCard .editor :global(.ql-editor table) {
+  table-layout: fixed;
+}
+
+@media (min-width: 1000px) {
+  /* Nota abierta: solo la nota. Carpetas y tablero vuelven con "Notas". */
+  .layout.layoutEditing .listCard {
+    display: none;
+  }
+
+  .layout.layoutEditing .editorCard {
+    padding: 0;
+  }
+
+  /* El ancho elegido es el de la hoja, centrada como en un documento. */
+  .layout.layoutEditing .editorCard .form {
+    width: 100%;
+  }
+
+  .layout.layoutEditing .editorCard[data-sheet="narrow"] .form {
+    max-width: 680px;
+  }
+
+  .layout.layoutEditing .editorCard[data-sheet="medium"] .form {
+    max-width: 840px;
+  }
+
+  .layout.layoutEditing .editorCard[data-sheet="wide"] .form {
+    max-width: 1080px;
+  }
+
+  .layout.layoutEditing .editorCard[data-sheet="full"] .form {
+    max-width: none;
+  }
+}
+
+@media (max-width: 999px) {
+  .editorCard .headerBar .noteMetaRow {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .headerBar .titleField {
+    flex: 1 1 0;
+  }
+
+  .headerBar .titleField .titleGhost {
+    flex: 1 1 0;
+    width: 100%;
+  }
+
+  .editorCard .notePaper .editor :global(.ql-editor) {
+    padding: 1rem 0.9rem 2.5rem;
+  }
+}
+
+/* En pantalla completa el título sigue a la vista */
+.editorCard.editorExpanded .headerBar .titleField {
+  display: flex;
+}
