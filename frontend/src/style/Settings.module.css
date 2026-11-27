@@ -2282,3 +2282,146 @@
   font-size: 0.76rem;
 }
 .ajustes .businessHeader + .wipeBlock { padding-top: 0; border-top: none; }
+
+/* =====================================================================
+   Perfil: más chico y fino, bordes cuadrados, sin sombras, verde #75f94c
+   y borrados en rojo. (Menda solo tiene Medium y Bold: <600 = fino)
+   ===================================================================== */
+.perfil { gap: 0.8rem; padding: 1.2rem 1.4rem 2rem; }
+.perfil .card { gap: 0.7rem; padding: 0.95rem 1.1rem; border-radius: 12px; background: transparent; box-shadow: none; }
+.perfil .cardProfile { padding: 0; border: none; }
+.perfil .businessHeader { padding-bottom: 0.45rem; }
+.perfil .businessHeader .kicker,
+.perfil .profileBannerTitle .kicker { display: none; }
+.perfil .businessHeader h2,
+.perfil .profileBannerTitle h2 { margin: 0; font-size: 0.95rem; font-weight: 500; }
+.perfil .kicker { font-size: 0.7rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.perfil .profileBannerHead { padding: 0.75rem 0.9rem; }
+
+.perfil .viewToggle,
+.perfil .cardProfile .viewToggle { gap: 3px; padding: 3px; border-radius: 10px; box-shadow: none; }
+.perfil .viewToggleBtn,
+.perfil .cardProfile .viewToggleBtn { min-height: 26px; padding: 0 0.65rem; border-radius: 7px; font-size: 0.68rem; font-weight: 400; }
+.perfil .viewToggleBtn svg { width: 12px; height: 12px; }
+.perfil .viewToggle .viewToggleActive { background: #75f94c; color: #06210a; }
+
+.perfil .profileCard { border-radius: 12px; box-shadow: none; background: transparent; }
+.perfil .cardProfile .profileBanner { height: 150px; border-radius: 12px; }
+.perfil .profileBanner { height: 110px; }
+.perfil .profileTopRow,
+.perfil .cardProfile .profileTopRow { margin-top: -36px; padding: 0 0.9rem; }
+.perfil .profileAvatar { width: 72px; height: 72px; border-width: 3px; }
+.perfil .profileAvatar span { font-size: 1.1rem; font-weight: 500; }
+.perfil .profileActions { margin-top: 42px; }
+.perfil .editProfileBtn,
+.perfil .cardProfile .profileActions .editProfileBtn {
+  min-height: 30px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+.perfil .profileTopRow > .editProfileBtn { margin-top: 42px; }
+.perfil .editProfileBtn:hover { border-color: #75f94c; }
+.perfil .profileGlobeBtn { width: 30px; height: 30px; font-size: 1rem; }
+
+.perfil .profileIdentity { padding: 0.5rem 0.9rem 0.9rem; gap: 0.15rem; }
+.perfil .profileName { font-size: 0.95rem; font-weight: 500; }
+.perfil .profileHandle { font-size: 0.72rem; }
+.perfil .profileBio,
+.perfil .profileBioEmpty { margin: 0.35rem 0 0; font-size: 0.74rem; line-height: 1.5; }
+.perfil .profileStats,
+.perfil .cardProfile .profileStats { margin-top: 0.55rem; font-size: 0.7rem; }
+.perfil .profileStats strong,
+.perfil .cardProfile .profileStats strong { font-size: 0.76rem; font-weight: 500; }
+.perfil .profileMeta { font-size: 0.7rem; }
+.perfil .profileMeta svg { width: 12px; height: 12px; }
+.perfil .privacidadRow { margin-top: 0.6rem; padding: 0.3rem 0.6rem; border-radius: 8px; background: transparent; font-size: 0.68rem; font-weight: 400; }
+.perfil .postsSection { margin-top: 0.8rem; }
+.perfil .postsLabel { font-size: 0.7rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* ---- Negocios ---- */
+.perfil .businessForm,
+.perfil .businessDetail { margin-top: 0; gap: 0.55rem; }
+.perfil .secondaryButton,
+.perfil .detailBack,
+.perfil .saveButton,
+.perfil .ghostButton {
+  min-height: 30px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+.perfil .secondaryButton,
+.perfil .detailBack { background: transparent; border: 1px solid var(--border-color); color: var(--color-text); }
+.perfil .saveButton { border: 1px solid #75f94c; background: #75f94c; color: #06210a; }
+.perfil .detailBack svg { width: 12px; height: 12px; }
+.perfil .businessList { gap: 0.4rem; }
+.perfil .businessRow { border-radius: 10px; background: transparent; box-shadow: none; }
+.perfil .businessRowMain { padding: 0.5rem 0.7rem; gap: 0.6rem; }
+.perfil .businessRowAvatar { width: 34px; height: 34px; border-radius: 8px; }
+.perfil .businessRowAvatar svg { width: 15px; height: 15px; }
+.perfil .accordionLabel { font-size: 0.6rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.perfil .accordionName { font-size: 0.78rem; font-weight: 500; }
+.perfil .accordionSub { font-size: 0.66rem; }
+.perfil .businessRowArrow { width: 15px; height: 15px; }
+.perfil .accordionDelete,
+.perfil .accordionDelete:hover { width: 36px; border: none; background: transparent; color: #e03625; }
+.perfil .accordionDelete:hover { background: rgba(224, 54, 37, 0.1); }
+.perfil .emptyBusiness { min-height: 70px; padding: 0.7rem; border-radius: 10px; font-size: 0.72rem; }
+
+/* ---- Ventanas de edición ---- */
+.perfil .modalCard { max-width: 460px; border-radius: 12px; box-shadow: none; background: var(--background-color, #071821); }
+.perfil .modalCard:not(.editModalCard) { padding: 0.95rem 1.05rem; }
+.perfil .modalHead h3,
+.perfil .editModalHead h3 { margin: 0; font-size: 0.86rem; font-weight: 500; }
+.perfil .modalClose { width: 26px; height: 26px; border-radius: 7px; background: transparent; }
+.perfil .editModalHead { padding: 0.5rem 0.7rem; background: var(--background-color, #071821); }
+.perfil .editModalSave { min-height: 28px; padding: 0 0.8rem; border-radius: 7px; background: #75f94c; color: #06210a; font-size: 0.7rem; font-weight: 400; }
+.perfil .editModalBody { padding: 0.8rem 0.9rem; gap: 0.7rem; }
+.perfil .field > span { font-size: 0.66rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.perfil .field input,
+.perfil .field select { height: 32px; min-height: 32px; padding: 0 0.65rem; border-radius: 8px; background: transparent; box-shadow: none; font-size: 0.76rem; }
+.perfil .field input:focus,
+.perfil .field select:focus,
+.perfil .handleField:focus-within,
+.perfil .bioInput:focus { border-color: #75f94c; box-shadow: none; }
+.perfil .handleField { border-radius: 8px; background: transparent; padding: 0 0.55rem; }
+.perfil .field .handleField input { border: none; padding: 0 0.25rem; }
+.perfil .handleHint,
+.perfil .bioCounter { font-size: 0.64rem; }
+.perfil .bioInput { border-radius: 8px; background: transparent; font-size: 0.76rem; }
+.perfil .uploadAvatar { width: 52px; height: 52px; }
+.perfil .uploadBtn { min-height: 28px; padding: 0 0.7rem; border-radius: 7px; font-size: 0.68rem; font-weight: 400; background: transparent; }
+.perfil .uploadRemove,
+.perfil .uploadRemove:hover { font-size: 0.68rem; font-weight: 400; color: #e03625; }
+.perfil .uploadBanner { min-height: 90px; border-radius: 10px; }
+/* Sobre la foto de portada los botones siguen con fondo oscuro para leerse */
+.perfil .uploadBanner .uploadBtn { background: rgba(0, 0, 0, 0.72); color: #fff; box-shadow: none; }
+.perfil .uploadBanner .uploadRemove { background: rgba(0, 0, 0, 0.72); color: #fff; border-radius: 7px; }
+
+@media (max-width: 640px) {
+  .perfil { padding: 0.8rem 0.6rem 5rem; }
+  .perfil .saveButton { width: 100%; }
+}
+
+/* La foto va por delante de la portada */
+.perfil .profileTopRow { position: relative; z-index: 2; }
+
+/* Campos sin fondo propio, y el usuario con una sola caja */
+:global(body) .perfil .field input,
+:global(body) .perfil .field select,
+:global(body) .perfil .handleField,
+:global(body) .perfil .bioInput { background: transparent; }
+:global(body) .perfil .field .handleField input { height: 28px; min-height: 28px; border: none; box-shadow: none; }
+
+/* La foto sin transparencia: si no, se pierde sobre la portada */
+:global(body) .perfil .profileAvatar {
+  background: var(--background-color, #071821);
+  border-color: var(--background-color, #071821);
+}
