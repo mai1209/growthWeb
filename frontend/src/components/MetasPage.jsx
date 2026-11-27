@@ -206,6 +206,7 @@ function MetasPage({ activeWorkspace }) {
   const [detalle, setDetalle] = useState(null); // meta abierta
   const [extMenu, setExtMenu] = useState(null); // id de la meta con el menú "Extender plazo" abierto
   const [form, setForm] = useState(null); // formulario crear/editar
+  const [porCerrar, setPorCerrar] = useState(null); // meta vencida esperando confirmación de cierre
   const [taskLink, setTaskLink] = useState(null); // hito -> tarea { meta, indice, texto }
   const [taskForm, setTaskForm] = useState(null); // datos del form de tarea
   const [taskSaving, setTaskSaving] = useState(false);
@@ -393,6 +394,16 @@ function MetasPage({ activeWorkspace }) {
     return () => document.removeEventListener("mousedown", cerrar);
   }, [extMenu]);
 
+  // El aviso de cierre se descarta con Escape.
+  useEffect(() => {
+    if (!porCerrar) return undefined;
+    const alTeclear = (e) => {
+      if (e.key === "Escape") setPorCerrar(null);
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [porCerrar]);
+
   const eliminar = async (meta) => {
     const seguro = window.confirm(`¿Eliminar la meta “${meta.titulo}”?`);
     if (!seguro) return;
@@ -551,7 +562,10 @@ function MetasPage({ activeWorkspace }) {
         <button
           type="button"
           className={`${style.btnVencida} ${style.btnCerrar}`}
-          onClick={() => cambiarEstado(meta, "no_cumplida")}
+          onClick={() => {
+            setExtMenu(null);
+            setPorCerrar(meta);
+          }}
           title="Cerrar la meta sin cumplirla (podés reactivarla después)"
         >
           <FiXCircle /> Cerrar
@@ -559,6 +573,12 @@ function MetasPage({ activeWorkspace }) {
       </div>
     );
   };
+
+  // Si alguna card visible está vencida, todas reservan la fila de botones.
+  const hayVencidas = visibles.some((m) => {
+    const dias = daysUntil(m.fechaObjetivo);
+    return m.estado === "activa" && dias !== null && dias < 0;
+  });
 
   /* ===== Render de una card ===== */
   const renderCard = (meta) => {
@@ -598,8 +618,10 @@ function MetasPage({ activeWorkspace }) {
           ) : null}
         </div>
 
-        <h3 className={style.cardTitulo}>{meta.titulo}</h3>
-        {meta.descripcion ? <p className={style.cardDesc}>{meta.descripcion}</p> : null}
+        <div className={style.cardTexto}>
+          <h3 className={style.cardTitulo} title={meta.titulo}>{meta.titulo}</h3>
+          {meta.descripcion ? <p className={style.cardDesc}>{meta.descripcion}</p> : null}
+        </div>
 
         <div className={style.progressRow}>
           <div className={style.progressTrack}>
@@ -617,7 +639,11 @@ function MetasPage({ activeWorkspace }) {
             {dueLabel(meta)}
           </span>
         </div>
-        {vencida ? renderVencidaAcciones(meta) : null}
+        {hayVencidas ? (
+          <div className={style.cardAcciones}>
+            {vencida ? renderVencidaAcciones(meta) : null}
+          </div>
+        ) : null}
       </div>
     );
   };
@@ -1204,107 +1230,28 @@ function MetasPage({ activeWorkspace }) {
             {barrasAvance.length === 0 ? (
               <p className={style.vacio}>No hay metas activas para graficar.</p>
             ) : (
-              <div className={style.candleScroll}>
-                {(() => {
-                  const LEFT = 32; // espacio para las etiquetas del eje Y (%)
-                  const COL = 92; // ancho por meta (más aire para el texto)
-                  const BODY = 10; // ancho del cuerpo de la vela (fina)
-                  const TOP = 12;
-                  const PLOT = 150;
-                  const H = 210;
-                  const W = LEFT + barrasAvance.length * COL;
-                  const yVal = (pct) => TOP + PLOT * (1 - pct / 100);
-                  return (
-                    <svg
-                      className={style.candleSvg}
-                      width={W}
-                      height={H}
-                      viewBox={`0 0 ${W} ${H}`}
-                      role="img"
-                    >
-                      {/* Grilla + eje Y en % */}
-                      {[0, 25, 50, 75, 100].map((pct) => (
-                        <g key={pct}>
-                          <line
-                            x1={LEFT}
-                            x2={W}
-                            y1={yVal(pct)}
-                            y2={yVal(pct)}
-                            stroke="var(--border-color)"
-                            strokeWidth="1"
-                            opacity="0.4"
-                          />
-                          <text
-                            x={LEFT - 6}
-                            y={yVal(pct) + 3}
-                            textAnchor="end"
-                            className={style.candleAxis}
-                          >
-                            {pct}%
-                          </text>
-                        </g>
-                      ))}
-                      {/* Velas: mecha = rango hasta 100%, cuerpo = avance */}
-                      {barrasAvance.map((b, i) => {
-                        const color = PLAZO_COLORS[b.horizonte] || "#5dc72d";
-                        const cx = LEFT + i * COL + COL / 2;
-                        const bodyTop = yVal(b.progreso);
-                        const bodyH = Math.max(3, yVal(0) - bodyTop);
-                        // Partimos el título en hasta 2 líneas para que entre debajo de la vela.
-                        const palabras = b.titulo.split(" ");
-                        let l1 = "";
-                        let l2 = "";
-                        palabras.forEach((w) => {
-                          if (!l2 && `${l1} ${w}`.trim().length <= 13) l1 = `${l1} ${w}`.trim();
-                          else l2 = `${l2} ${w}`.trim();
-                        });
-                        if (l2.length > 13) l2 = `${l2.slice(0, 12)}…`;
-                        return (
-                          <g key={b.id}>
-                            <title>{`${b.titulo} · ${b.progreso}%`}</title>
-                            {/* Cuerpo: avance */}
-                            <rect
-                              x={cx - BODY / 2}
-                              y={bodyTop}
-                              width={BODY}
-                              height={bodyH}
-                              rx="3"
-                              fill={color}
-                            />
-                            {/* % arriba de la barra */}
-                            <text
-                              x={cx}
-                              y={Math.max(bodyTop - 6, 10)}
-                              textAnchor="middle"
-                              className={style.candleValue}
-                              fill={color}
-                            >
-                              {b.progreso}%
-                            </text>
-                            <text
-                              x={cx}
-                              y={H - 18}
-                              textAnchor="middle"
-                              className={style.candleLabelText}
-                            >
-                              {l1}
-                            </text>
-                            {l2 ? (
-                              <text
-                                x={cx}
-                                y={H - 6}
-                                textAnchor="middle"
-                                className={style.candleLabelText}
-                              >
-                                {l2}
-                              </text>
-                            ) : null}
-                          </g>
-                        );
-                      })}
-                    </svg>
-                  );
-                })()}
+              <div className={style.avanceScroll}>
+                <div className={style.avanceEje} aria-hidden="true">
+                  {[100, 75, 50, 25, 0].map((pct) => (
+                    <span key={pct} style={{ bottom: `${pct}%` }}>{pct}%</span>
+                  ))}
+                </div>
+                <div className={style.avanceColumnas}>
+                  {barrasAvance.map((b) => {
+                    const color = PLAZO_COLORS[b.horizonte] || "#5dc72d";
+                    return (
+                      <div key={b.id} className={style.avanceCol} title={`${b.titulo} · ${b.progreso}%`}>
+                        <div className={style.avancePlot}>
+                          <span className={style.avanceValor} style={{ bottom: `${b.progreso}%`, color }}>
+                            {b.progreso}%
+                          </span>
+                          <i style={{ height: `${b.progreso}%`, background: color }} />
+                        </div>
+                        <p className={style.avanceNombre}>{b.titulo}</p>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </article>
@@ -1371,6 +1318,43 @@ function MetasPage({ activeWorkspace }) {
 
       {detalle ? renderDetalle() : null}
       {form ? renderForm() : null}
+
+      {/* Confirmación antes de cerrar una meta sin cumplirla */}
+      {porCerrar ? (
+        <div className={`${style.overlay} ${style.confirmOverlay}`} onClick={() => setPorCerrar(null)}>
+          <div
+            className={style.confirmCaja}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="meta-cierre-titulo"
+            aria-describedby="meta-cierre-texto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="meta-cierre-titulo" className={style.confirmTitulo}>
+              ¿Seguro que querés cerrar esta meta?
+            </h2>
+            <p className={style.confirmNombre}>{porCerrar.titulo}</p>
+            <p id="meta-cierre-texto" className={style.confirmTexto}>
+              No se borra. Pasa a “No cumplidas” y la podés reactivar cuando quieras.
+            </p>
+            <div className={style.confirmBotones}>
+              <button type="button" className={style.confirmNo} onClick={() => setPorCerrar(null)} autoFocus>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className={style.confirmSi}
+                onClick={() => {
+                  cambiarEstado(porCerrar, "no_cumplida");
+                  setPorCerrar(null);
+                }}
+              >
+                Sí, cerrar meta
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Crear tarea desde un hito (queda vinculada) */}
       {taskForm ? (
