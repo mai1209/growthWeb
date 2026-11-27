@@ -270,3 +270,36 @@
     justify-content: center;
   }
 }
+
+/* ---- Dentro de Ajustes: chico, sin brillos ni fondo animado ---- */
+.embedded { justify-content: flex-start; border-radius: 0; }
+.embedded .bg { display: none; }
+.embedded .card { max-width: 820px; gap: 0.6rem; }
+.embedded .cols { gap: 0.6rem; }
+.embedded .hero {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  text-align: left;
+  gap: 0.2rem 0.55rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: transparent;
+}
+.embedded .heroIcon { width: 20px; height: 20px; background: transparent; color: #e03625; }
+.embedded .heroIcon svg { width: 16px; height: 16px; }
+.embedded .titulo { font-size: 0.9rem; font-weight: 500; }
+.embedded .sub { flex-basis: 100%; max-width: none; font-size: 0.72rem; }
+.embedded .bloque { gap: 0.35rem; padding: 0.8rem 0.9rem; border-radius: 10px; background: transparent; }
+.embedded .bloqueTit { font-size: 0.76rem; font-weight: 500; }
+.embedded .parrafo { font-size: 0.7rem; }
+.embedded .metodos { gap: 0.4rem; margin-top: 0.3rem; }
+.embedded .metodo { padding: 0.55rem 0.65rem; border-radius: 8px; background: transparent; }
+.embedded .metodoTit { font-size: 0.74rem; font-weight: 500; }
+.embedded .metodoIcono { width: 18px; height: 18px; background: transparent; }
+.embedded .metodoIcono svg { width: 13px; height: 13px; }
+.embedded .metodoDesc { font-size: 0.66rem; }
+.embedded .metodoValor { padding: 0.15rem 0.4rem; border-radius: 5px; font-size: 0.68rem; font-weight: 400; }
+.embedded .copiarBtn { padding: 0.3rem 0.65rem; border-radius: 7px; background: #75f94c; font-size: 0.68rem; font-weight: 400; }
+.embedded .copiarBtnOk { background: transparent; color: var(--color-text); }

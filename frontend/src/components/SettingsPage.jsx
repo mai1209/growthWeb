@@ -862,7 +862,7 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
   );
 
   return (
-    <section className={style.container}>
+    <section className={`${style.container} ${perfilOnly ? "" : style.ajustes}`}>
  
       {!perfilOnly && (
         <div className={style.mobileTabs}>

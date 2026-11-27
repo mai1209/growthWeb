@@ -2154,3 +2154,131 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* =====================================================================
+   Ajustes (no el perfil): más chico y fino, bordes cuadrados, sin sombras
+   y con el verde #75f94c. (Menda solo tiene Medium y Bold: <600 = fino)
+   ===================================================================== */
+.ajustes { gap: 0.8rem; padding: 1.2rem 1.4rem 2rem; }
+.ajustes .card {
+  gap: 0.7rem;
+  max-width: 640px;
+  padding: 0.95rem 1.1rem 1.1rem;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.ajustes .pwCard { max-width: 460px; }
+.ajustes .businessHeader { padding-bottom: 0.45rem; }
+.ajustes .businessHeader .kicker { display: none; }
+.ajustes h2 { margin: 0; font-size: 0.9rem; font-weight: 500; }
+.ajustes .themeIntro { margin: 0; font-size: 0.72rem; line-height: 1.5; }
+.ajustes .themeIntro strong { font-weight: 700; }
+
+.ajustes .themeOptions { margin: 0; padding: 0; gap: 0.5rem; }
+.ajustes .themeOption {
+  flex: 0 1 150px;
+  gap: 0.4rem;
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+.ajustes .themeOption:hover { transform: none; border-color: #75f94c; }
+.ajustes .themeOption svg { width: 14px; height: 14px; }
+.ajustes .themeOptionActive { border-color: #75f94c; background: #75f94c; color: #06210a; }
+
+.ajustes .field { gap: 0.25rem; font-size: 0.68rem; }
+.ajustes .field > span,
+.ajustes .field label { font-size: 0.68rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ajustes .field input,
+.ajustes .field select,
+.ajustes .wipeInput {
+  min-height: 34px;
+  height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.76rem;
+}
+.ajustes .field input:focus,
+.ajustes .field select:focus { border-color: #75f94c; box-shadow: none; }
+.ajustes .passwordField input { padding-right: 2.4rem; }
+.ajustes .eyeButton { background: transparent; }
+.ajustes .pwChecks li { font-size: 0.66rem; font-weight: 400; }
+.ajustes .pwActions { gap: 0.7rem; }
+.ajustes .pwForgot { font-size: 0.68rem; font-weight: 400; }
+.ajustes .pwDone { padding: 0.55rem 0.7rem; border-radius: 8px; font-size: 0.74rem; }
+.ajustes .pwDone p { font-size: 0.68rem; }
+.ajustes .pwDoneBtn { font-size: 0.68rem; font-weight: 400; }
+.ajustes .pwResetHint { font-size: 0.68rem; }
+
+.ajustes .saveButton,
+.ajustes .ghostButton,
+.ajustes .secondaryButton,
+.ajustes .wipeBtn,
+.ajustes .wipeCancel,
+.ajustes .wipeConfirm {
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+.ajustes .saveButton { justify-self: start; border: 1px solid #75f94c; background: #75f94c; color: #06210a; }
+.ajustes .ghostButton { background: transparent; }
+
+.ajustes .googleBox { gap: 0.6rem; font-size: 0.72rem; }
+.ajustes .googleInfo p { margin: 0.15rem 0 0; font-size: 0.72rem; }
+
+/* Borrar datos: el rojo de la marca, en línea */
+.ajustes .wipeBlock { gap: 0.4rem; padding: 0.7rem 0 0; }
+.ajustes .wipeTitle { margin: 0; font-size: 0.78rem; font-weight: 500; }
+.ajustes .wipeBtn { justify-self: start; border: 1px solid #e03625; background: transparent; color: #e03625; }
+.ajustes .wipeBtn:hover { background: rgba(224, 54, 37, 0.1); }
+.ajustes .wipeBtn svg { width: 13px; height: 13px; }
+.ajustes .wipeConfirm { border-color: #e03625; background: #e03625; color: #fff; }
+.ajustes .wipeOk,
+.ajustes .wipeErr { margin: 0; font-size: 0.72rem; }
+
+/* Facturación */
+.ajustes .fiscalBody { gap: 0.6rem; font-size: 0.72rem; }
+.ajustes .fiscalToggle { font-size: 0.74rem; font-weight: 400; }
+.ajustes .arcaBox { padding: 0.6rem 0.75rem; border-radius: 8px; background: transparent; }
+.ajustes .arcaHint,
+.ajustes .arcaOk { font-size: 0.68rem; }
+
+/* Ventanas (Próximamente, confirmaciones) */
+.ajustes .modalCard { max-width: 380px; padding: 0.95rem 1.05rem; gap: 0.65rem; border-radius: 12px; box-shadow: none; }
+.ajustes .modalHead h3 { margin: 0; font-size: 0.86rem; font-weight: 500; }
+.ajustes .comingSoon p { margin: 0.4rem 0 0; font-size: 0.72rem; line-height: 1.5; }
+.ajustes .comingSoonBadge { border-radius: 5px; font-size: 0.64rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+@media (max-width: 640px) {
+  .ajustes { padding: 0.9rem 0.7rem 5rem; }
+}
+
+/* La contraseña ya tiene su caja: el campo de adentro va sin borde propio */
+.ajustes .passwordField {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 0.35rem 0 0.65rem;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+}
+.ajustes .passwordField:focus-within { border-color: #75f94c; box-shadow: none; }
+.ajustes .field .passwordField input,
+.ajustes .field .passwordField input:focus {
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: none;
+  font-size: 0.76rem;
+}
+.ajustes .businessHeader + .wipeBlock { padding-top: 0; border-top: none; }

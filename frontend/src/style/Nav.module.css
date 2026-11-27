@@ -1241,3 +1241,15 @@
   background: #c92f20;
   color: #ffffff;
 }
+
+/* Ajustes (ruedita) seleccionada: sin la línea al costado, rojo de la marca */
+:global(body) .rail .railFooterActions .railAction.railActionActive {
+  border-radius: 8px;
+  background: #e03625;
+  color: #ffffff;
+  box-shadow: none;
+}
+:global(body) .rail .railFooterActions .railAction.railActionActive:hover {
+  background: #c92f20;
+  color: #ffffff;
+}

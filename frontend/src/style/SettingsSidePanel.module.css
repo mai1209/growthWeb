@@ -348,3 +348,40 @@
   width: 14px;
   height: 14px;
 }
+
+/* ---- Panel de Ajustes: fino, sin fondos; la opción abierta en el rojo del menú ---- */
+.containerOpen { box-shadow: none; background: transparent; }
+.panel { gap: 0.55rem; }
+.header,
+.headerOpen,
+.header:hover {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.containerOpen .header { padding: 0.2rem 0.3rem; }
+.iconWrap { width: 20px; height: 20px; border: none; background: transparent; color: #5dc72d; }
+.kicker { display: none; }
+.header h2 { font-size: 0.78rem; font-weight: 700; }
+.headerOpen .headerChevron { color: var(--color-muted); }
+.optionList,
+.optionListOpen { gap: 0.15rem; }
+.optionLink {
+  padding: 0.45rem 0.55rem;
+  gap: 0.5rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+}
+.optionLink:hover { transform: none; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.optionIcon { width: 14px; height: 14px; color: var(--color-muted); }
+.optionLabel { font-size: 0.72rem; font-weight: 400; white-space: normal; line-height: 1.3; }
+.optionInfo { width: 18px; height: 18px; }
+.optionInfo svg { width: 12px; height: 12px; }
+.optionInfo:hover { background: transparent; }
+.optionInfo:hover::after { font-size: 0.68rem; box-shadow: none; color: var(--color-text); }
+.container .optionLinkActive,
+.container .optionLinkActive:hover { background: #e03625; }
+.container .optionLinkActive .optionLabel,
+.container .optionLinkActive .optionIcon,
+.container .optionLinkActive .optionInfo { color: #ffffff; }
