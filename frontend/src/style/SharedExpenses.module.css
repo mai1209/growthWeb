@@ -13,7 +13,7 @@
   border: 1px solid var(--border-color);
   background: var(--panel-background);
   box-shadow: var(--shadow-soft);
-  border-radius: 24px;
+  border-radius: 10px;
 }
 
 /* Hero sin fondo: el texto queda sobre el fondo de la página */
@@ -52,7 +52,7 @@
   flex-direction: column;
   border: 1px solid var(--border-color);
   background: var(--panel-background);
-  border-radius: 18px;
+  border-radius: 10px;
   box-shadow: var(--shadow-soft);
   overflow: hidden;
   transition: transform 0.14s ease, border-color 0.14s ease;
@@ -78,12 +78,12 @@
 }
 
 .groupGridButton strong {
-  font-size: 1.05rem;
+  font-size: 0.9rem;
 }
 
 .groupGridButton span {
   color: var(--color-muted);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
 }
 
 .groupGridCard .deleteInlineButton {
@@ -99,11 +99,11 @@
   gap: 0.5rem;
   min-height: 120px;
   border: 1px dashed var(--accent-border);
-  border-radius: 18px;
+  border-radius: 10px;
   background: var(--accent-surface);
   color: var(--accent);
-  font-weight: 800;
-  font-size: 0.95rem;
+  font-weight: 500;
+  font-size: 0.82rem;
   cursor: pointer;
   transition: transform 0.14s ease, background 0.14s ease;
 }
@@ -120,7 +120,7 @@
   height: 38px;
   border-radius: 50%;
   background: rgba(159, 220, 132, 0.18);
-  font-size: 1.5rem;
+  font-size: 1.29rem;
   line-height: 1;
 }
 
@@ -130,13 +130,13 @@
 .sectionLabel {
   color: var(--color-verde);
   font-size: 0.76rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .hero h1 {
   margin: 0.45rem 0 0.8rem;
-  font-size: 1.9rem;
+  font-size: 1.63rem;
   line-height: 1.04;
 }
 
@@ -150,7 +150,7 @@
 }
 
 .heroText{
-  font-size: 0.9rem;
+  font-size: 0.83rem;
 }
 
 .sectionText {
@@ -169,7 +169,7 @@
 .modeButton,
 .navArrow {
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .newGroupButton,
@@ -180,7 +180,7 @@
   border: none;
   background: linear-gradient(135deg, rgba(59, 203, 35, 0.92), rgba(24, 84, 15, 0.96));
   color: var(--color-text);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .layout {
@@ -236,7 +236,7 @@
 .sidebarHeader h2,
 .panelHeader h2 {
   margin: 0.35rem 0 0;
-  font-size: 1.2rem;
+  font-size: 1.03rem;
 }
 
 .groupList {
@@ -251,7 +251,7 @@
   padding: 0.95rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: var(--surface-input);
-  border-radius: 18px;
+  border-radius: 10px;
 }
 
 .groupCardActive {
@@ -292,7 +292,7 @@
 
 .groupCardButton span {
   color: var(--color-muted);
-  font-size: 0.86rem;
+  font-size: 0.79rem;
 }
 
 .groupCardActions {
@@ -314,7 +314,7 @@
 
 .groupItem span {
   color: var(--color-muted);
-  font-size: 0.86rem;
+  font-size: 0.79rem;
 }
 
 .groupItemActive {
@@ -355,8 +355,8 @@
   background: var(--surface-hover);
   color: var(--color-text);
   font-size: 0.74rem;
-  font-weight: 700;
-  border-radius: 999px;
+  font-weight: 500;
+  border-radius: 8px;
 }
 
 .groupForm{
@@ -391,7 +391,7 @@
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0)),
     var(--surface-input);
-  border-radius: 22px;
+  border-radius: 10px;
   display: grid;
   gap: 1rem;
   align-content: start;
@@ -415,7 +415,7 @@
   background:
     linear-gradient(135deg, rgba(144, 211, 106, 0.12), rgba(255, 163, 108, 0.06)),
     var(--surface-input);
-  border-radius: 18px;
+  border-radius: 10px;
 }
 
 .formGrid,
@@ -441,9 +441,9 @@
 .field span {
   color: var(--color-muted);
   font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
 }
 
 .formGrid .field:first-child,
@@ -482,7 +482,7 @@
     box-shadow 0.2s ease,
     background-color 0.2s ease,
     transform 0.2s ease;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .textarea {
@@ -523,7 +523,7 @@
 }
 
 .participantList span{
-  font-size: 0.8rem;
+  font-size: 0.74rem;
 }
 
 .participantRow,
@@ -550,7 +550,7 @@
   padding: 0.9rem 1rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 16px;
+  border-radius: 10px;
   text-align: left;
   cursor: pointer;
   color: var(--color-text);
@@ -563,7 +563,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid #5dc72d; /* desactivado: borde verde */
+  border: 2px solid #75f94c; /* desactivado: borde verde */
   background: transparent;
 }
 
@@ -579,12 +579,12 @@
 
 .memberChip span {
   color: var(--color-muted);
-  font-size: 0.84rem;
+  font-size: 0.77rem;
 }
 
 .memberChipActive {
-  background: linear-gradient(135deg, #9cfb43, #5dc72d);
-  border-color: #5dc72d;
+  background: linear-gradient(135deg, #9cfb43, #75f94c);
+  border-color: #75f94c;
   box-shadow: inset 0 0 0 1px rgba(156, 251, 67, 0.55);
 }
 
@@ -599,7 +599,7 @@
   background:
     linear-gradient(135deg, rgba(255, 210, 92, 0.12), rgba(144, 211, 106, 0.08)),
     var(--surface-input);
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .splitPreview {
@@ -625,24 +625,24 @@
   gap: 0.2rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .splitPreviewList strong {
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: 0.83rem;
 }
 
 .splitPreviewList span {
   color: var(--color-muted);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
 }
 
 .participantRow {
   padding: 0.85rem 0.9rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .participantRow strong,
@@ -687,8 +687,8 @@
   background: rgba(255, 192, 90, 0.14);
   color: var(--color-text);
   font-size: 0.74rem;
-  font-weight: 700;
-  border-radius: 999px;
+  font-weight: 500;
+  border-radius: 8px;
 }
 
 .debtStatusPaid {
@@ -722,12 +722,12 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid #5dc72d; /* desactivado: borde verde */
+  border: 2px solid #75f94c; /* desactivado: borde verde */
   background: transparent;
 }
 
 .memberPanel .modeButtonActive {
-  background: linear-gradient(135deg, #9cfb43, #5dc72d);
+  background: linear-gradient(135deg, #9cfb43, #75f94c);
   color: #0e2a12;
 }
 
@@ -748,7 +748,7 @@
 .allocationRow {
   padding: 0.8rem 0.85rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
-  border-radius: 16px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.02);
 }
 
@@ -781,7 +781,7 @@
   margin: 0;
   color: var(--color-muted);
   text-align: center;
-  font-size: 0.86rem;
+  font-size: 0.79rem;
 }
 
 .navArrow {
@@ -809,7 +809,7 @@
   gap: 0.4rem;
   padding: 0.3rem;
   margin-bottom: 1rem;
-  border-radius: 16px;
+  border-radius: 10px;
   border: 1px solid rgba(216, 241, 224, 0.1);
   background: var(--surface-input);
 }
@@ -822,11 +822,11 @@
   gap: 0.5rem;
   padding: 0.6rem 0.7rem;
   border: none;
-  border-radius: 16px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-muted);
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: 0.83rem;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
@@ -847,10 +847,10 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.16);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 500;
   flex: 0 0 auto;
 }
 
@@ -865,7 +865,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 0.4rem;
   padding: 0.3rem;
-  border-radius: 16px;
+  border-radius: 10px;
   border: 1px solid rgba(216, 241, 224, 0.1);
   background: var(--surface-input);
 }
@@ -877,11 +877,11 @@
   justify-content: center;
   padding: 0.6rem 0.7rem;
   border: none;
-  border-radius: 16px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-muted);
-  font-weight: 700;
-  font-size: 0.85rem;
+  font-weight: 500;
+  font-size: 0.78rem;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
@@ -913,7 +913,7 @@
 }
 
 .summaryCard strong {
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   line-height: 1.15;
 }
 
@@ -923,7 +923,7 @@
 }
 
 .balanceText {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text);
 }
 
@@ -932,14 +932,14 @@
   height: 8px;
   background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: 8px;
 }
 
 .progressFill {
   display: block;
   height: 100%;
-  background: linear-gradient(135deg, #9cfb43, #5dc72d);
-  border-radius: 999px;
+  background: linear-gradient(135deg, #9cfb43, #75f94c);
+  border-radius: 8px;
 }
 
 .expenseList {
@@ -953,7 +953,7 @@
   padding: 1rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: var(--surface-input);
-  border-radius: 22px;
+  border-radius: 10px;
 }
 
 .settlementHeader {
@@ -987,7 +987,7 @@
   background:
     linear-gradient(135deg, rgba(123, 231, 173, 0.1), rgba(255, 225, 90, 0.06)),
     var(--surface-input);
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .settlementMeta {
@@ -996,7 +996,7 @@
 }
 
 .settlementAmount {
-  font-size: 1rem;
+  font-size: 0.86rem;
   color: var(--color-text);
 }
 
@@ -1022,8 +1022,8 @@
 
 .expenseTitle {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.86rem;
+  font-weight: 500;
 }
 
 .expenseMeta {
@@ -1058,8 +1058,8 @@
 .feedbackError,
 .feedbackSuccess {
   padding: 0.95rem 1rem;
-  font-size: 0.92rem;
-  border-radius: 16px;
+  font-size: 0.82rem;
+  border-radius: 10px;
 }
 
 .feedbackError {
@@ -1189,7 +1189,7 @@
   .sidebar,
   .panel {
     padding: 1rem;
-    border-radius: 22px;
+    border-radius: 10px;
   }
 
   .hero {
@@ -1197,7 +1197,7 @@
   }
 
   .hero h1 {
-    font-size: 1.4rem;
+    font-size: 1.2rem;
   }
 
   .formGrid,
@@ -1251,7 +1251,7 @@
   }
 
   .hero h1 {
-    font-size: 1.15rem;
+    font-size: 0.99rem;
   }
 
   .hero,
@@ -1263,12 +1263,12 @@
   .debtListPanel,
   .settlementPanel {
     padding: 0.85rem;
-    border-radius: 20px;
+    border-radius: 10px;
   }
 
   .panelHeader h2,
   .sidebarHeader h2 {
-    font-size: 1.05rem;
+    font-size: 0.9rem;
   }
 
   .groupCard,
@@ -1278,7 +1278,7 @@
   .debtRow,
   .participantRow,
   .allocationRow {
-    border-radius: 16px;
+    border-radius: 10px;
     padding: 0.82rem;
   }
 
@@ -1291,12 +1291,12 @@
   .navArrow {
     min-height: 44px;
     padding: 0.72rem 0.82rem;
-    font-size: 0.9rem;
+    font-size: 0.83rem;
   }
 
   .memberChip {
     padding: 0.8rem;
-    border-radius: 14px;
+    border-radius: 10px;
   }
 
   .groupList {
@@ -1304,7 +1304,7 @@
   }
 
   .stepButton {
-    font-size: 0.82rem;
+    font-size: 0.75rem;
     padding: 0.55rem 0.4rem;
     gap: 0.35rem;
   }
@@ -1318,4 +1318,31 @@
   .subTabs {
     gap: 0.25rem;
   }
+}
+
+/* El mismo verde #75f94c en todos los botones y pestañas elegidas */
+:global(body) .newGroupButton.newGroupButton,
+:global(body) .primaryButton.primaryButton,
+:global(body) .jumpButton.jumpButton,
+:global(body) .modeButtonActive.modeButtonActive,
+:global(body) .stepButtonActive.stepButtonActive,
+:global(body) .subTabActive.subTabActive {
+  background: #75f94c;
+  border-color: #75f94c;
+  color: #06210a;
+}
+
+/* Números y títulos finos (Menda: menos de 600 = fino) */
+.groupGridButton strong,
+.hero h1,
+.sidebarHeader h2,
+.panelHeader h2,
+.groupCardButton strong,
+.participantRow strong,
+.summaryCard strong,
+.memberChip strong,
+.memberChipActive strong,
+.splitPreviewList strong,
+.expenseSide strong {
+  font-weight: 500;
 }

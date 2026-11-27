@@ -12,7 +12,7 @@
 }
 
 .titleGroup h2 {
-  font-size: 1.6rem;
+  font-size: 1.38rem;
   margin: 0.25rem 0 0.45rem;
 }
 
@@ -22,8 +22,8 @@
 }
 
 .eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  text-transform: none;
+  letter-spacing: 0;
   font-size: 0.76rem;
 }
 
@@ -84,7 +84,7 @@
   border-radius: var(--radius-2xl);
   border: 1px solid var(--border-color);
   background: var(--surface-card-strong);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -108,8 +108,7 @@
 
 .bordeIngreso {
   box-shadow:
-    inset 0 0 0 1px rgba(152, 255, 106, 0.34),
-    0 14px 28px rgba(121, 220, 76, 0.12);
+    inset 0 0 0 1px rgba(152, 255, 106, 0.34);
   background:
     linear-gradient(135deg, rgba(152, 255, 106, 0.2), rgba(24, 56, 16, 0.2)),
     var(--surface-input);
@@ -117,8 +116,7 @@
 
 .bordeEgreso {
   box-shadow:
-    inset 0 0 0 1px rgba(255, 144, 95, 0.34),
-    0 14px 28px rgba(228, 112, 61, 0.12);
+    inset 0 0 0 1px rgba(255, 144, 95, 0.34);
   background:
     linear-gradient(135deg, rgba(255, 144, 95, 0.18), rgba(78, 26, 14, 0.18)),
     var(--surface-input);
@@ -126,8 +124,7 @@
 
 .bordeAhorro {
   box-shadow:
-    inset 0 0 0 1px rgba(255, 214, 82, 0.32),
-    0 14px 28px rgba(223, 185, 70, 0.1);
+    inset 0 0 0 1px rgba(255, 214, 82, 0.32);
   background:
     linear-gradient(135deg, rgba(255, 214, 82, 0.18), rgba(80, 62, 14, 0.18)),
     var(--surface-input);
@@ -150,23 +147,23 @@
 }
 
 .categoriaTexto {
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .detalleTexto {
   margin-top: 0.25rem;
   color: var(--color-muted);
-  font-size: 0.9rem;
+  font-size: 0.83rem;
 }
 
 .currencyBadge {
-  border-radius: var(--radius-pill);
+  border-radius: 8px;
   padding: 0.4rem 0.7rem;
   background: var(--surface-hover);
   color: #d6e5d1;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .badges {
@@ -177,12 +174,12 @@
 }
 
 .recurrenceBadge {
-  border-radius: var(--radius-pill);
+  border-radius: 8px;
   padding: 0.4rem 0.7rem;
   background: rgba(59, 203, 35, 0.16);
   color: #dff8d5;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .metaBlock {
@@ -193,7 +190,7 @@
 
 .metaBlock span {
   color: var(--color-dark-text);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
 }
 
 .typeLabel {
@@ -202,7 +199,7 @@
 }
 
 .metaBlock strong {
-  font-size: 1rem;
+  font-size: 0.86rem;
 }
 
 .montoIngreso {
@@ -240,7 +237,7 @@
 
 .btnAccion:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.14);
+  box-shadow: none;
 }
 
 .btnAccion img {
@@ -301,11 +298,11 @@
   }
 
   .titleGroup h2 {
-    font-size: 1.2rem;
+    font-size: 1.03rem;
   }
 
   .titleGroup p {
-    font-size: 0.85rem;
+    font-size: 0.78rem;
   }
 
   .datePickerContainer {
@@ -320,7 +317,7 @@
   }
 
   .listShell {
-    border-radius: 22px;
+    border-radius: 10px;
   }
 
   .rowMain {
@@ -365,11 +362,11 @@
   }
 
   .categoriaTexto {
-    font-size: 0.96rem;
+    font-size: 0.83rem;
   }
 
   .detalleTexto {
-    font-size: 0.82rem;
+    font-size: 0.75rem;
   }
 
   .metaBlock span {
@@ -377,7 +374,7 @@
   }
 
   .metaBlock strong {
-    font-size: 0.92rem;
+    font-size: 0.82rem;
   }
 
   .badges {
@@ -401,7 +398,7 @@
   .datePicker {
     width: 100%;
     padding: 0.65rem 0.8rem;
-    font-size: 0.88rem;
+    font-size: 0.81rem;
   }
 
   .header {
@@ -409,7 +406,7 @@
   }
 
   .titleGroup h2 {
-    font-size: 1.05rem;
+    font-size: 0.9rem;
   }
 
   .datePickerContainer {
@@ -430,7 +427,7 @@
   }
 
   .categoriaTexto {
-    font-size: 0.96rem;
+    font-size: 0.83rem;
   }
 
   .btnAccion {
@@ -446,4 +443,11 @@
   .emptyState {
     padding: 2.4rem 1rem;
   }
+}
+
+/* Números y títulos finos (Menda: menos de 600 = fino) */
+.titleGroup h2,
+.metaBlock strong,
+.emptyState h3 {
+  font-weight: 500;
 }

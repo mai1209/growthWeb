@@ -16,7 +16,7 @@
   border: 1px solid var(--border-color);
   background: var(--panel-background);
   box-shadow: var(--shadow-soft);
-  border-radius: 24px;
+  border-radius: 10px;
 }
 
 .hero {
@@ -30,7 +30,7 @@
 .hero h1 {
   max-width: 760px;
   margin: 0.25rem 0 0.5rem;
-  font-size: clamp(1.65rem, 3vw, 1.5rem);
+  font-size: clamp(1.32rem, 3vw, 1.20rem);
   line-height: 1;
 
 }
@@ -38,15 +38,15 @@
 .hero p {
   color: var(--color-muted);
   line-height: 1.55;
-  font-size: 0.8rem;
+  font-size: 0.74rem;
 }
 
 .kicker {
   color: var(--color-verde);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  text-transform: none;
+  letter-spacing: 0;
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .currencySwitch {
@@ -57,7 +57,7 @@
   min-width: 148px;
   padding: 0.2rem;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface-input);
   isolation: isolate;
 }
@@ -69,7 +69,7 @@
   bottom: 0.2rem;
   left: 0.2rem;
   width: calc(50% - 0.3rem);
-  border-radius: 999px;
+  border-radius: 8px;
   background: linear-gradient(135deg, rgba(144, 211, 106, 0.95), rgba(81, 145, 75, 0.96));
   transition: transform 0.22s ease;
 }
@@ -83,11 +83,11 @@
   z-index: 1;
   min-height: 32px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--color-muted);
-  font-weight: 800;
-  font-size: 0.82rem;
+  font-weight: 500;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -124,10 +124,10 @@
 
 .filters label > span,
 .filters article > span {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  text-transform: none;
+  letter-spacing: 0;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .filters input,
@@ -138,14 +138,14 @@
   border: 1px solid rgba(216, 241, 224, 0.12);
   background: var(--surface-input);
   color: var(--color-text);
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .filters article {
   padding: 0.85rem 1rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: var(--surface-input);
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .summaryGrid {
@@ -170,14 +170,14 @@
 }
 
 .statCard strong {
-  font-size: 1.5rem;
+  font-size: 1.29rem;
   overflow-wrap: anywhere;
 }
 
 .statCard p {
   color: var(--color-muted);
   line-height: 1.45;
-  font-size:0.8rem ;
+  font-size:0.74rem ;
 }
 
 /* Composición angosta + Gastos por categoría ancho, como el mockup */
@@ -203,11 +203,11 @@
 
 .chartHeader h2 {
   margin-top: 0.25rem;
-  font-size: 1.3rem;
+  font-size: 1.12rem;
 }
 
 .chartHeader > strong {
-  font-size: 1.8rem;
+  font-size: 1.55rem;
 }
 
 .donutLayout {
@@ -234,7 +234,7 @@
 }
 
 .chartGrid .donut strong {
-  font-size: 1.1rem;
+  font-size: 0.95rem;
 }
 
 .chartGrid .legend {
@@ -248,8 +248,7 @@
   display: grid;
   place-items: center;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 20px 36px rgba(0, 0, 0, 0.18);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .donut > div {
@@ -264,12 +263,12 @@
 }
 
 .donut strong {
-  font-size: 1.7rem;
+  font-size: 1.46rem;
 }
 
 .donut span {
   color: var(--color-muted);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
 }
 
 .legend {
@@ -298,7 +297,7 @@
   width: 12px;
   height: 12px;
   flex: 0 0 auto;
-  border-radius: 999px;
+  border-radius: 8px;
 }
 
 .legendItem span {
@@ -322,7 +321,7 @@
   overflow-x: auto;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: var(--surface-card-strong);
-  border-radius: 18px;
+  border-radius: 10px;
 }
 
 .monthColumn {
@@ -345,7 +344,7 @@
 .bars span {
   width: 16px;
   min-height: 4px;
-  border-radius: 999px 999px 0 0;
+  border-radius: 8px 8px 0 0;
 }
 
 .incomeBar {
@@ -362,7 +361,7 @@
 
 .monthColumn strong {
   color: var(--color-muted);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
   text-transform: capitalize;
 }
 
@@ -386,7 +385,7 @@
   padding: 0.85rem;
   border: 1px solid rgba(216, 241, 224, 0.08);
   background: var(--surface-input);
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .categoryBarTrack {
@@ -394,7 +393,7 @@
   overflow: hidden;
   background: rgba(255, 255, 255, 0.08);
   /* Lado izquierdo recto: la barra arranca justo al ras, sin "espacio" redondeado */
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 8px 8px 0;
 }
 
 .categoryBarTrack span {
@@ -403,7 +402,7 @@
   min-width: 4px;
   margin: 0; /* anula el margin-left heredado de .categoryRow span (el "espacio" de 8px) */
   /* Relleno pegado al inicio (izquierda recta, derecha redondeada) */
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 8px 8px 0;
 }
 
 .emptyText {
@@ -490,7 +489,7 @@
   .timelineCard,
   .categoryPanel {
     padding: 0.85rem;
-    border-radius: 20px;
+    border-radius: 10px;
   }
 
   .summaryGrid {
@@ -500,7 +499,7 @@
 
   .statCard {
     padding: 0.8rem;
-    border-radius: 18px;
+    border-radius: 10px;
     gap: 0.3rem;
   }
 
@@ -509,7 +508,7 @@
   }
 
   .statCard strong {
-    font-size: 1.05rem;
+    font-size: 0.9rem;
   }
 
   .statCard p {
@@ -539,7 +538,7 @@
      regla general de .rankName); el monto y el % nunca se achican, así
      que no se pisan aunque el nombre sea largo. */
   .rankAmt {
-    font-size: 0.85rem;
+    font-size: 0.78rem;
   }
 }
 
@@ -567,7 +566,7 @@
 .candleLabelText {
   fill: var(--color-muted);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   text-transform: capitalize;
 }
 
@@ -594,13 +593,13 @@
 .donutCandlePct {
   fill: var(--color-text);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .donutCandleName {
   fill: var(--color-muted);
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 500;
   text-transform: capitalize;
 }
 
@@ -620,7 +619,7 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  font-size: 1rem;
+  font-size: 0.86rem;
   font-style: normal;
 }
 
@@ -628,7 +627,7 @@
   font-style: normal;
   color: var(--color-muted);
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 500;
   margin-left: 0.5rem;
 }
 
@@ -637,7 +636,7 @@
   display: inline-flex;
   gap: 0.25rem;
   padding: 0.22rem;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface-input);
   border: 1px solid var(--border-color);
 }
@@ -646,10 +645,10 @@
   border: none;
   background: transparent;
   color: var(--color-muted);
-  font-weight: 700;
-  font-size: 0.8rem;
+  font-weight: 500;
+  font-size: 0.74rem;
   padding: 0.38rem 0.85rem;
-  border-radius: 999px;
+  border-radius: 8px;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -682,7 +681,7 @@
   border: 1px solid var(--border-color);
   color: var(--color-muted);
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .rankBody {
@@ -700,15 +699,15 @@
 }
 
 .rankLabel {
-  font-weight: 700;
-  font-size: 0.88rem;
+  font-weight: 500;
+  font-size: 0.81rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .rankValue {
-  font-weight: 800;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -716,21 +715,21 @@
 .rankValue em {
   font-style: normal;
   color: var(--color-muted);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 0.76rem;
   margin-left: 0.45rem;
 }
 
 .rankTrack {
   height: 10px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface-input);
   overflow: hidden;
 }
 
 .rankFill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: 8px;
   min-width: 4px;
   transition: width 0.35s ease;
 }
@@ -746,7 +745,7 @@
 
 .pageTitle {
   margin: 0 0 0.55rem;
-  font-size: 1.9rem;
+  font-size: 1.63rem;
   line-height: 1.1;
 }
 
@@ -764,9 +763,9 @@
   border: 1px solid var(--border-color);
   background: var(--surface-input);
   color: var(--color-text);
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.88rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.81rem;
   cursor: pointer;
 }
 
@@ -804,19 +803,19 @@
 .flowLabel {
   fill: var(--color-text);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .flowMoney {
   fill: var(--color-muted);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .flowTrunkLabel {
   fill: var(--color-text);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .flowFootRow {
@@ -824,7 +823,7 @@
   justify-content: space-between;
   color: var(--color-muted);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 /* ===== Ranking con leyenda + barras verticales ===== */
@@ -851,13 +850,13 @@
 .rankAxisText {
   fill: var(--color-muted);
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rankPctText {
   fill: var(--color-text);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 @media (max-width: 1000px) {
@@ -896,7 +895,7 @@
 .compLabel {
   color: var(--color-muted);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .compRow {
@@ -913,14 +912,14 @@
 .compTrack {
   flex: 1;
   height: 12px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--surface-input);
   overflow: hidden;
 }
 
 .compFill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: 8px;
   min-width: 6px;
   transition: width 0.35s ease;
 }
@@ -929,7 +928,7 @@
   min-width: 52px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
 }
 
 /* Radar por categoría (una punta por categoría, leyenda abajo) */
@@ -966,7 +965,7 @@
 .radarAxisText {
   fill: var(--color-muted);
   font-size: 8px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .radarLegend {
@@ -981,13 +980,13 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.82rem;
+  font-size: 0.75rem;
 }
 
 .radarLegend i {
   width: 9px;
   height: 9px;
-  border-radius: 999px;
+  border-radius: 8px;
   flex: 0 0 auto;
 }
 
@@ -1032,14 +1031,14 @@
 .lineTagText {
   fill: var(--color-text);
   font-size: 11.5px;
-  font-weight: 800;
+  font-weight: 500;
   text-transform: capitalize;
 }
 
 .lineAxisText {
   fill: var(--color-muted);
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: capitalize;
 }
 
@@ -1074,22 +1073,22 @@
   background: var(--accent-surface);
   border: 1px solid var(--accent-border);
   color: var(--color-verde);
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: 0.74rem;
+  font-weight: 500;
 }
 
 .rankName {
   flex: 1;
   min-width: 0;
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: 0.83rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .rankAmt {
-  font-weight: 800;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1097,7 +1096,7 @@
 .rankAmt em {
   font-style: normal;
   color: var(--color-muted);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 0.75rem;
   margin-left: 0.45rem;
 }
@@ -1137,12 +1136,12 @@
 
 /* Barritas de composición: cada una brilla con su propio color */
 .compFill {
-  box-shadow: 0 0 12px -1px currentColor;
+  box-shadow: none;
 }
 
 /* Chip del puesto en el ranking */
 .rankChip {
-  box-shadow: 0 0 10px rgba(117, 249, 76, 0.2);
+  box-shadow: none;
 }
 
 /* Responsive: en pantallas chicas las KPI pasan a grilla 2x2 (la tira
@@ -1160,7 +1159,7 @@
   }
 
   .statCard strong {
-    font-size: 1.25rem;
+    font-size: 1.07rem;
   }
 }
 
@@ -1183,7 +1182,7 @@
   }
 
   .pageTitle {
-    font-size: 1.5rem;
+    font-size: 1.29rem;
   }
 
   .currencySwitch {
@@ -1195,7 +1194,7 @@
   .currencyButton {
     min-height: 38px;
     padding: 0.3rem 1.5rem;
-    font-size: 0.85rem;
+    font-size: 0.78rem;
   }
 }
 
@@ -1206,7 +1205,7 @@
   border: 1px solid var(--border-color);
   background: var(--panel-background);
   box-shadow: var(--shadow-soft);
-  border-radius: 24px;
+  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -1235,7 +1234,7 @@
   border: 1px solid var(--border-color);
   background: var(--panel-background);
   box-shadow: var(--shadow-soft);
-  border-radius: 24px;
+  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -1291,7 +1290,7 @@
   border: 1px solid var(--border-color);
   background: var(--panel-background);
   box-shadow: var(--shadow-soft);
-  border-radius: 24px;
+  border-radius: 10px;
 }
 
 .summaryGrid .statCard {
@@ -1497,7 +1496,7 @@
 
 .currencyButtonActive {
   color: #06210a;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 /* Selector de período y calendario */
@@ -1528,22 +1527,22 @@
 /* ---- Métricas: títulos más chicos, barras finas, rótulos en minúscula,
         calendario verde con hover de borde fino, ranking sin luz ---- */
 .pageTitle {
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.03rem;
+  font-weight: 500;
 }
 
 .chartHeader h2 {
-  font-size: 1rem;
+  font-size: 0.86rem;
 }
 
 .chartHeader > strong {
-  font-size: 1.05rem;
+  font-size: 0.9rem;
 }
 
 .kicker {
   text-transform: none;
   letter-spacing: 0.02em;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .compTrack {
@@ -1594,4 +1593,22 @@
   padding: 0 0.45rem;
   font-size: 0.72rem;
   white-space: nowrap;
+}
+
+/* El mismo verde #75f94c en todos los botones y pestañas elegidas */
+:global(body) .rankSwitchOn.rankSwitchOn {
+  background: #75f94c;
+  border-color: #75f94c;
+  color: #06210a;
+}
+
+/* Números y títulos finos (Menda: menos de 600 = fino) */
+.hero h1,
+.statCard strong,
+.chartHeader h2,
+.chartHeader > strong,
+.chartGrid .donut strong,
+.donut strong,
+.monthColumn strong {
+  font-weight: 500;
 }
