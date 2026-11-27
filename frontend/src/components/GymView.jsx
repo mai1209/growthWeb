@@ -105,7 +105,11 @@ export default function GymView() {
     const item = { id: uid(), nombre: ej.nombre, grupo: ej.grupo || "", sets: [{ kg: 0, reps: 0, hecha: false }] };
     guardarDia([...dia, item]);
   };
-  const borrarEjercicio = (id) => guardarDia(dia.filter((e) => e.id !== id));
+  const borrarEjercicio = (id) => {
+    const ej = dia.find((e) => e.id === id);
+    if (!window.confirm(`¿Seguro que querés quitar “${ej?.nombre || "este ejercicio"}” con sus series?`)) return;
+    guardarDia(dia.filter((e) => e.id !== id));
+  };
   const editarSets = (id, sets) => guardarDia(dia.map((e) => (e.id === id ? { ...e, sets } : e)));
 
   const usarRutina = (rutina) => {
@@ -503,7 +507,11 @@ function Rutinas({ rutinas, guardarRutinas, buscarEjercicios }) {
     guardarRutinas(lista);
     setEditando(null);
   };
-  const borrar = (id) => guardarRutinas(rutinas.filter((r) => r.id !== id));
+  const borrar = (id) => {
+    const rutina = rutinas.find((r) => r.id === id);
+    if (!window.confirm(`¿Seguro que querés borrar la rutina “${rutina?.nombre || ""}”? No se puede deshacer.`)) return;
+    guardarRutinas(rutinas.filter((r) => r.id !== id));
+  };
 
   if (editando) {
     return <RutinaEditor rutina={editando} onGuardar={guardar} onCancelar={() => setEditando(null)} buscarEjercicios={buscarEjercicios} />;

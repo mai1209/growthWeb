@@ -184,7 +184,7 @@ function DateNav({ fecha, setFecha, hoy, tieneDatos }) {
   );
 }
 
-function Ring({ percent, size = 130, stroke = 6, color, children }) {
+function Ring({ percent, size = 108, stroke = 5, color, children }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, percent || 0));
@@ -442,6 +442,7 @@ function RecorridosModalWeb({ hoy, onClose, onCaminatas }) {
   const [compartir, setCompartir] = useState(false);
   const borrar = () => {
     if (!sel || borrando) return;
+    if (!window.confirm("¿Seguro que querés borrar este recorrido? No se puede deshacer.")) return;
     setBorrando(true);
     saludService
       .borrarRecorrido({ fecha: sel.fecha, metros: sel.metros, secs: sel.secs })
@@ -824,6 +825,8 @@ export default function SaludPage() {
 
   // Borra una caminata (queda tombstone en el backend: no vuelve con el re-sync).
   const borrarCaminata = async (c) => {
+    const km = (c.metros / 1000).toFixed(2);
+    if (!window.confirm(`¿Seguro que querés borrar esta actividad de ${km} km? No se puede deshacer.`)) return;
     try {
       const { data: d } = await saludService.borrarRecorrido({
         fecha: c.fecha,
@@ -1298,6 +1301,8 @@ export default function SaludPage() {
   };
 
   const borrarComida = (id) => {
+    const comida = comidasDia.find((c) => c.id === id);
+    if (!window.confirm(`¿Seguro que querés borrar “${comida?.nombre || "esta comida"}”?`)) return;
     mutate({ comidas: { [fechaCal]: comidasDia.filter((c) => c.id !== id) } });
   };
 

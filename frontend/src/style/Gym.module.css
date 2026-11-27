@@ -991,3 +991,114 @@
 .chartTip {
   box-shadow: none;
 }
+
+
+/* =====================================================================
+   Gym: más chico y fino, sin rellenos, verde #75f94c y borrados en rojo
+   ===================================================================== */
+.wrap { gap: 0.8rem; padding: 1.2rem 1.4rem 2rem; }
+.inner { gap: 0.7rem; }
+.header h1 { font-size: 0.95rem; font-weight: 500; }
+.cargando,
+.vacio,
+.hint { font-size: 0.72rem; }
+.vacio { margin: 0; padding: 0.7rem 0; }
+.tabOn,
+.tabOff { padding: 0.28rem 0.7rem; font-size: 0.7rem; font-weight: 400; }
+
+.cal { padding: 0.55rem 0.65rem; }
+.calHead { margin-bottom: 0.3rem; }
+.calHead span { display: inline-block; font-size: 0.72rem; font-weight: 500; text-transform: none; }
+.calHead span::first-letter { text-transform: uppercase; }
+.calHead button { width: 22px; height: 22px; border: none; }
+.calDow { font-size: 0.58rem; font-weight: 400; }
+.calDia { max-width: 32px; border-radius: 7px; font-size: 0.68rem; font-weight: 400; }
+.calDiaSel { background: #75f94c !important; }
+.calDiaHoy { box-shadow: inset 0 0 0 1px #75f94c; }
+.calDot { width: 4px; height: 4px; bottom: 2px; background: #75f94c; }
+.calToggle { margin-top: 0.3rem; padding: 0.2rem; font-size: 0.64rem; font-weight: 400; }
+@media (min-width: 860px) {
+  .registroGrid { grid-template-columns: minmax(0, 1fr) 260px; }
+}
+
+.dayBar { padding-bottom: 0.45rem; }
+.diaSel,
+.dayBar .diaSel { display: inline-block; font-size: 0.8rem; font-weight: 500; text-transform: none; }
+.diaSel::first-letter { text-transform: uppercase; }
+.resumenDia { font-size: 0.68rem; font-weight: 400; }
+.vaciarBtn { padding: 0.22rem 0.55rem; font-size: 0.66rem; font-weight: 400; color: #e03625; border-color: rgba(224, 54, 37, 0.45); }
+.vaciarBtn:hover { color: #e03625; border-color: #e03625; }
+
+.ejercicio,
+.rutinaCard,
+.progresoCard { padding: 0.65rem 0.75rem; gap: 0.4rem; border-radius: 10px; background: transparent; }
+.ejNombre { font-size: 0.8rem; font-weight: 500; }
+.ejGrupo { margin-left: 0.4rem; padding: 0.05rem 0.4rem; border-radius: 5px; color: var(--color-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); font-size: 0.62rem; font-weight: 400; }
+.setsHead { font-size: 0.62rem; font-weight: 400; }
+.setRow input { height: 28px; padding: 0 0.4rem; border-radius: 7px; background: transparent; font-size: 0.74rem; font-weight: 400; }
+.setRowOn input { border-color: #75f94c; background: rgba(117, 249, 76, 0.1); }
+.setNum { font-size: 0.68rem; font-weight: 400; }
+.checkOn,
+.checkOff { width: 22px; height: 22px; border-width: 1.5px; }
+.checkOn { background: #75f94c; border-color: #75f94c; }
+.checkOff:hover { border-color: #75f94c; }
+.checkOn :global(svg),
+.checkOff :global(svg) { width: 12px; height: 12px; }
+.iconBtn,
+.iconBtnSm { width: 24px; height: 24px; border-radius: 6px; font-size: 0.8rem; }
+/* El primer botón de la rutina es editar (neutro); borrar y quitar van en rojo */
+.ejHead .iconBtn,
+.ejHead .iconBtn:hover { color: #e03625; }
+.rutinaCardActions .iconBtn:first-child,
+.rutinaCardActions .iconBtn:first-child:hover { color: var(--color-muted); }
+.iconBtnSm:hover { color: #e03625; }
+.addSet { padding: 0.2rem 0.55rem; border-radius: 7px; font-size: 0.66rem; font-weight: 400; }
+
+.addActions { gap: 0.4rem; }
+.addBtn,
+.rutinaBtn,
+.guardarBtn,
+.addCancel { align-self: flex-start; padding: 0.35rem 0.8rem; border-radius: 7px; font-size: 0.7rem; font-weight: 400; }
+.guardarBtn { background: #75f94c; }
+.addBox,
+.rutinaMenu { padding: 0.45rem; border-radius: 8px; }
+.addInput,
+.diaSelect { height: 32px; padding: 0 0.6rem; border-radius: 7px; background: transparent; font-size: 0.74rem; }
+.sugRow { padding: 0.3rem 0.45rem; font-size: 0.72rem; }
+.sugNombre { font-weight: 400; }
+.sugGrupo { font-size: 0.62rem; font-weight: 400; }
+
+.entrenarBtn { padding: 0.45rem 1.4rem; border-radius: 8px; font-size: 0.76rem; font-weight: 400; }
+.rutinaMenuTitulo { font-size: 0.74rem; font-weight: 500; }
+.rutinaMenuItem { padding: 0.35rem 0.55rem; border-radius: 7px; font-size: 0.74rem; }
+.rutinaMenuItem span { font-size: 0.64rem; font-weight: 400; }
+
+.rutinaEjList li { padding: 0.25rem 0; border-radius: 0; background: transparent; font-size: 0.72rem; }
+.rutinaEjMeta { font-size: 0.66rem; font-weight: 400; }
+.rutinaEjEditHead { font-size: 0.6rem; font-weight: 400; }
+.rutinaEjNombre { font-size: 0.72rem; font-weight: 400; }
+.rutinaEjEdit input { height: 28px; padding: 0 0.3rem; border-radius: 6px; background: transparent; font-size: 0.72rem; font-weight: 400; }
+
+.chipOn,
+.chipOff { padding: 0.22rem 0.6rem; border-radius: 7px; font-size: 0.68rem; font-weight: 400; }
+.chipOn { border-color: #75f94c; background: #75f94c; color: #06210a; }
+.periodoOn,
+.periodoOff { width: 26px; height: 24px; font-size: 0.68rem; font-weight: 400; }
+.progresoValor { color: var(--color-text); font-size: 1.35rem; font-weight: 500; }
+.progresoUnidad { font-size: 0.72rem; font-weight: 400; }
+.statTile { min-width: 66px; padding: 0.3rem 0.5rem; border-radius: 8px; }
+.statTile strong { font-size: 0.85rem; font-weight: 500; }
+.statTile strong small,
+.statTile span { font-size: 0.6rem; font-weight: 400; }
+.progresoLabel,
+.progresoRecord,
+.progresoSesiones { font-size: 0.66rem; font-weight: 400; }
+.deltaUp,
+.deltaDown { font-size: 0.68rem; font-weight: 400; }
+.chartTitulo { font-size: 0.7rem; font-weight: 500; }
+.chartLabels span { font-size: 0.58rem; font-weight: 400; }
+.chartTip { border-radius: 7px; font-size: 0.66rem; font-weight: 400; }
+
+@media (max-width: 640px) {
+  .wrap { padding: 0.9rem 0.7rem 5rem; }
+}
