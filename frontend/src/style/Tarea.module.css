@@ -3446,3 +3446,18 @@
 }
 
 .panelDateTitle { text-wrap: balance; }
+
+/* Aviso "Tarea creada": solo texto verde, sin fondo ni borde.
+   En claro va un verde más oscuro para que se lea. */
+.modalSuccess {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #75f94c;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+:global(body[data-theme="light"]) .modalSuccess {
+  color: #2f8a1f;
+}
