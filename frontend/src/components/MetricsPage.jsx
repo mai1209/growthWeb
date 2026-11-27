@@ -537,22 +537,23 @@ function MetricsPage({
             </div>
           </div>
 
-          {dailySeries.length > 1 ? (
+          {dailySeries.length > 1 || dailySeries[0]?.hasMov ? (
             <>
               <div className={style.lineChartWrap}>
                 {(() => {
                   const W = 560;
-                  const H = 210;
+                  const H = 160;
                   const PADX = 26;
                   const TOP = 34;
-                  const BOT = 34;
+                  const BOT = 28;
                   const series = dailySeries;
                   const vals = series.map((d) => d.balance);
                   const maxV = Math.max(...vals, 0);
                   const minV = Math.min(...vals, 0);
                   const span = maxV - minV || 1;
                   const plot = H - TOP - BOT;
-                  const xFor = (i) => PADX + ((W - PADX * 2) * i) / (series.length - 1);
+                  const xFor = (i) =>
+                    series.length > 1 ? PADX + ((W - PADX * 2) * i) / (series.length - 1) : W / 2;
                   const yFor = (v) => TOP + plot * (1 - (v - minV) / span);
                   const pts = series.map((d, i) => ({ x: xFor(i), y: yFor(d.balance), d }));
                   // Línea suave: curvas horizontales entre punto y punto
@@ -566,7 +567,10 @@ function MetricsPage({
                     .join(" ");
                   const movPts = pts.filter((p) => p.d.hasMov);
                   const showDots = movPts.length > 0 && movPts.length <= 40;
-                  const last = pts[pts.length - 1];
+                  // Con un solo día con movimientos no hay recorrido que dibujar:
+                  // se muestra ese día como un punto, con su fecha arriba.
+                  const unSoloDia = movPts.length === 1;
+                  const last = unSoloDia ? movPts[0] : pts[pts.length - 1];
                   const tagW = 84;
                   const tagX = Math.min(W - tagW - 4, Math.max(4, last.x - tagW / 2));
                   const tagY = last.y - 34 < 4 ? last.y + 12 : last.y - 34;
@@ -584,7 +588,9 @@ function MetricsPage({
                         strokeDasharray="4 5"
                         opacity="0.7"
                       />
-                      <path d={path} fill="none" stroke="var(--color-verde)" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+                      {unSoloDia ? null : (
+                        <path d={path} fill="none" stroke="var(--color-verde)" strokeWidth="2" strokeLinecap="round" opacity="0.9" />
+                      )}
                       {showDots
                         ? movPts.map((p) => (
                             <g key={p.d.key}>
@@ -594,10 +600,10 @@ function MetricsPage({
                               <circle
                                 cx={p.x}
                                 cy={p.y}
-                                r="6"
+                                r="4.5"
                                 style={{ fill: p.d.delta >= 0 ? TYPE_COLORS.ingreso : "var(--serie-negativo)" }}
                                 stroke="var(--surface-card-strong)"
-                                strokeWidth="2.5"
+                                strokeWidth="2"
                               />
                             </g>
                           ))

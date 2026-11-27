@@ -1614,3 +1614,10 @@
 }
 
 .radarArea { fill: color-mix(in srgb, var(--serie-ingreso) 18%, transparent); }
+
+/* Evolución: gráfico más bajo y sin halo */
+.lineSvg { max-height: 170px; margin: 0 auto; }
+.lineSvg path,
+.lineSvg circle { filter: none; }
+.lineTagText,
+.lineAxisText { font-size: 10px; text-transform: none; }
