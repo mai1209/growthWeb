@@ -2207,14 +2207,10 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
             {effectiveView !== "notes" && effectiveView !== "shopping" && (
               <div className={style.editorHeader}>
                 <div>
-                  {/* Journaling ya tiene su propio título adentro: no repetimos el rótulo */}
-                  {effectiveView !== "journal" ? (
+                  {/* Journaling y Afirmaciones ya tienen su título adentro: no repetimos el rótulo */}
+                  {effectiveView !== "journal" && effectiveView !== "afirmaciones" ? (
                     <p className={style.cardKicker}>
-                      {effectiveView === "shopping"
-                        ? "Listas"
-                        : effectiveView === "afirmaciones"
-                        ? "Afirmaciones"
-                        : "Notas"}
+                      {effectiveView === "shopping" ? "Listas" : "Notas"}
                     </p>
                   ) : null}
                   {/* En journal y afirmaciones no mostramos título grande: alcanza

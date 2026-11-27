@@ -145,6 +145,8 @@ function Afirmaciones() {
   };
 
   const borrarLinea = (indice) => {
+    const texto = String(lineas[indice] || "").trim();
+    if (texto && !window.confirm(`¿Seguro que querés borrar esta afirmación?\n\n“${texto}”`)) return;
     setLineas((prev) => {
       if (prev.length <= 1) return prev;
       const proximas = prev.filter((_, i) => i !== indice);
@@ -271,15 +273,18 @@ function Afirmaciones() {
     <div className={style.wrap}>
       <header className={style.header}>
         <div className={style.fechaBloque}>
-          <FiSun className={style.fechaIcono} />
-          <span className={style.fecha}>{fechaLarga(fecha)}</span>
+          <h1 className={style.titulo}>Afirmaciones</h1>
+          <span className={style.fechaDato}>
+            <FiSun className={style.fechaIcono} />
+            <span className={style.fecha}>{fechaLarga(fecha)}</span>
+          </span>
+          <span className={style.racha}>
+            {racha > 0
+              ? `🔥 Racha de ${racha} ${racha === 1 ? "día" : "días"}`
+              : "Leelas hoy y arrancá tu racha"}
+          </span>
         </div>
         <div className={style.headerAcciones}>
-          {racha > 0 ? (
-            <span className={style.racha} title={`${racha} días seguidos leyendo tus afirmaciones`}>
-              🔥 {racha} {racha === 1 ? "día" : "días"}
-            </span>
-          ) : null}
 
           <button
             type="button"
@@ -316,7 +321,7 @@ function Afirmaciones() {
             onClick={resetearAfirmaciones}
             title="Borrar todas las afirmaciones y empezar de nuevo"
           >
-            Reset
+            Borrar todas
           </button>
         </div>
       </header>

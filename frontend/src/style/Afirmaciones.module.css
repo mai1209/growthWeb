@@ -676,3 +676,97 @@
 .cartaG:hover {
   transform: none;
 }
+
+
+/* =====================================================================
+   Afirmaciones: más chico y fino, esquinas cuadradas y el verde #75f94c.
+   (Menda solo tiene Medium y Bold: menos de 600 = fino)
+   ===================================================================== */
+.header { padding: 0; }
+.fechaBloque { flex-wrap: wrap; gap: 0.8rem; }
+.titulo { margin: 0; color: var(--color-text); font-size: 0.95rem; font-weight: 500; }
+.fechaDato { display: inline-flex; align-items: center; gap: 0.35rem; }
+.fechaIcono { width: 13px; height: 13px; }
+.fecha { display: inline-block; font-size: 0.72rem; font-weight: 400; text-transform: none; }
+.fecha::first-letter { text-transform: uppercase; }
+.racha {
+  padding: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.headerAcciones { gap: 0.4rem; }
+.playBtn,
+.switch,
+.resetBtn {
+  height: 30px;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border-color: var(--border-color);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+.playBtn svg { width: 12px; height: 12px; }
+.playBtn:hover:not(:disabled),
+.playBtnOn { border-color: #75f94c; }
+.playBtnOn { background: #75f94c; color: #06210a; }
+.playBtnOn:hover:not(:disabled) { background: #75f94c; }
+.switchPista { width: 26px; height: 15px; }
+.switchBolita { width: 11px; height: 11px; }
+.switchOn .switchPista { background: #75f94c; }
+.switchOn .switchBolita { background: #06210a; transform: translateX(11px); }
+.resetBtn { color: var(--color-muted); }
+.resetBtn:hover { color: #e03625; border-color: rgba(224, 54, 37, 0.5); background: transparent; }
+
+/* ---- Tarjetas ---- */
+.cartasGrid {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0;
+}
+.cartaG { min-height: 124px; padding: 1.6rem 1rem; border-radius: 10px; }
+.cartaG:hover { transform: none; }
+.cartaInput { font-size: 0.86rem; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
+.cartaInput::placeholder { font-size: 0.76rem; font-weight: 400; }
+.cartaResaltar,
+.cartaBorrar { padding: 0.2rem; border-radius: 6px; font-size: 0.8rem; }
+.cartaResaltar { top: 6px; right: 6px; }
+.cartaBorrar { bottom: 6px; right: 6px; }
+.cartaG .cartaBorrar,
+.cartaG .cartaBorrar:hover { color: #e03625; opacity: 1; }
+.cartaGVacia { padding: 1rem; }
+.cartaLeyendo { outline: 2px solid #75f94c; }
+.guardando { min-height: 0; font-size: 0.66rem; }
+.guardando:empty { display: none; }
+
+/* ---- Botón del día: mismo verde que el resto, sin ocupar todo el ancho ---- */
+.leer {
+  align-self: center;
+  width: auto;
+  min-width: 260px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 1.1rem;
+  border: 1px solid #75f94c;
+  border-radius: 8px;
+  background: #75f94c;
+  color: #06210a;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+.leerCirculo { width: 14px; height: 14px; border-width: 1.5px; }
+.leerCirculo svg { width: 10px; height: 10px; }
+.leerHecho { background: transparent; color: var(--color-text); box-shadow: none; }
+.leerHecho .leerCirculo { border-color: #75f94c; background: #75f94c; }
+.leerHecho .leerCirculo svg { color: #06210a; }
+
+@media (max-width: 640px) {
+  .cartasGrid { grid-template-columns: minmax(0, 1fr); }
+  .cartaG { min-height: 100px; }
+  .cartaInput { font-size: 0.82rem; }
+  .leer { width: 100%; }
+}
