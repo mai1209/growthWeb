@@ -21,9 +21,7 @@ import { journalService } from "../api";
 import JournalAyuda from "./JournalAyuda";
 import style from "../style/Journaling.module.css";
 
-// Ánimo del día: 1 (muy mal) a 5 (muy bien). El 0 (sin marcar) muestra la
-// carita neutra sin boca en el pulgar.
-const CARA_VACIA = "😶";
+// Ánimo del día: 1 (muy mal) a 5 (muy bien). El 0 es sin marcar.
 const ANIMOS = [
   { valor: 1, emoji: "😞" },
   { valor: 2, emoji: "😕" },
@@ -48,11 +46,32 @@ const PREGUNTAS_DEFAULT = {
   mejor: "Lo mejor de hoy fue…",
   distinto: "¿Qué harías distinto?",
 };
-const CAMPOS = [
-  { campo: "gratitud", placeholder: "Una cosa alcanza." },
-  { campo: "mejor", placeholder: "Un momento, una persona, un logro." },
-  { campo: "distinto", placeholder: "Sin culpa: es para mañana." },
-];
+const CAMPOS = [{ campo: "gratitud" }, { campo: "mejor" }, { campo: "distinto" }];
+
+// Texto gris de ayuda según la PREGUNTA (no según el casillero), así sigue
+// teniendo sentido al cambiar de plantilla.
+const AYUDAS = {
+  "Hoy agradezco…": "Una cosa alcanza.",
+  "Lo mejor de hoy fue…": "Un momento, una persona, un logro.",
+  "¿Qué harías distinto?": "Sin culpa: es para mañana.",
+  "¿Cómo me siento hoy y por qué?": "Contá qué lo provocó…",
+  "¿Qué fue lo más importante que me pasó hoy?": "Un momento, una persona, un logro.",
+  "¿Qué necesito hoy que no me estoy dando?": "Descanso, tiempo, un límite, ayuda…",
+  "¿Por qué estoy agradecido/a hoy?": "Una cosa alcanza.",
+  "¿Qué estuvo bajo mi control hoy y qué no?": "Separá lo que dependía de vos.",
+  "¿Actué con virtud o me dominó la emoción?": "Una situación concreta.",
+  "¿Qué obstáculo de hoy puedo volver aprendizaje?": "Qué pasó y qué te llevás.",
+  "Si hoy fuera mi último día, ¿lo viví bien?": "Respondé sin vueltas.",
+  "¿Cuál fue mi tarea más importante y la completé?": "La tarea y cómo terminó.",
+  "¿Qué me dio impulso y qué me frenó hoy?": "Algo a favor y algo en contra.",
+  "¿Qué voy a hacer distinto mañana?": "Un cambio chico y concreto.",
+  "¿Cuál es la única cosa que hará que mañana valga la pena?": "Una sola.",
+};
+const ayudaDe = (texto) => AYUDAS[String(texto || "").trim()] || "Escribí tu respuesta…";
+
+// Si la primera pregunta es "¿Cómo me siento…?", ya la hace el bloque de ánimo:
+// se escribe ahí mismo y no se repite el título.
+const ES_PREGUNTA_ANIMO = /^¿?\s*c[oó]mo\s+(me\s+siento|te\s+sent[ií]s)(\s+hoy)?(\s+y\s+por\s+qu[eé])?\s*\??$/i;
 
 // Estilos de papel de la hoja (preferencia local del navegador)
 const PAPEL_ESTILOS = [
@@ -344,6 +363,15 @@ function Journaling() {
 
   const aplicarPlantilla = (pl) => {
     setPlantillasOpen(false);
+    const hayEscrito =
+      [entrada.gratitud, entrada.mejor, entrada.distinto].some((c) => String(c || "").trim()) ||
+      (entrada.extras || []).some((x) => String(x.valor || "").trim());
+    if (
+      hayEscrito &&
+      !window.confirm("Ya escribiste hoy. Las respuestas van a quedar bajo las preguntas nuevas. ¿Cambiar igual?")
+    ) {
+      return;
+    }
     aplicarPreguntas(pl.base, pl.extras.map((texto) => ({ id: nuevoId(), texto })));
   };
 
@@ -407,12 +435,6 @@ function Journaling() {
 
   // Ánimo en el tiempo (últimos 30 días con ánimo marcado).
   const animoSerie = entradas.filter((e) => Number(e.animo) > 0).slice(-30);
-
-  // La página del libro es el día activo (el que se está editando).
-  const libroIdx = useMemo(
-    () => entradas.findIndex((e) => e.fecha === fecha),
-    [entradas, fecha]
-  );
 
   // Preguntas a mostrar de una entrada: el día activo usa las actuales;
   // los días viejos usan el snapshot que quedó guardado ese día.
@@ -479,11 +501,6 @@ function Journaling() {
               <FiChevronRight />
             </button>
           </div>
-          {racha > 0 ? (
-            <span className={style.racha} title={`${racha} días seguidos escribiendo`}>
-              🔥 {racha} {racha === 1 ? "día" : "días"}
-            </span>
-          ) : null}
         </div>
 
         <div className={style.calWeekdays}>
@@ -504,13 +521,13 @@ function Journaling() {
                 type="button"
                 className={`${style.calCell} ${d.getMonth() !== mesActual ? style.calCellFuera : ""} ${
                   esHoy ? style.calCellHoy : ""
-                } ${e ? style.calCellConEntrada : ""} ${key === fecha ? style.calCellActiva : ""}`}
+                } ${tieneContenido(e) ? style.calCellConEntrada : ""} ${key === fecha ? style.calCellActiva : ""}`}
                 onClick={() => irADia(key)}
                 disabled={esFuturo}
                 title={e ? `Abrir el ${fechaLarga(key)}` : `Escribir el ${fechaLarga(key)}`}
               >
                 <span>{d.getDate()}</span>
-                {e ? (
+                {tieneContenido(e) ? (
                   <i
                     className={style.calDot}
                     style={{ background: ANIMO_COLORS[Number(e.animo)] || "#5dc72d" }}
@@ -520,10 +537,30 @@ function Journaling() {
             );
           })}
         </div>
-        <p className={style.calAyuda}>Tocá cualquier día para abrirlo y escribir; el puntito marca los que ya tienen algo.</p>
+        <p className={style.calAyuda}>El puntito marca los días escritos.</p>
       </div>
     );
   };
+
+  // Semana actual (lunes a domingo) para la racha.
+  const semana = (() => {
+    const [y, m, d] = hoyLocal().split("-").map(Number);
+    const base = new Date(y, m - 1, d);
+    const lunes = d - ((base.getDay() + 6) % 7);
+    return WEEKDAYS.map((letra, i) => {
+      const key = dayKeyOf(new Date(y, m - 1, lunes + i));
+      return { letra, key, entrada: porFecha.get(key) };
+    });
+  })();
+
+  const diaVecino = (delta) => {
+    const [y, m, d] = fecha.split("-").map(Number);
+    return dayKeyOf(new Date(y, m - 1, d + delta));
+  };
+
+  const animoActual = Number(entrada.animo) || 0;
+  const animoUnido = ES_PREGUNTA_ANIMO.test(String(preguntasActivas.gratitud || "").trim());
+  const plantillaActiva = PLANTILLAS.find((pl) => pl.id === plantillaActivaId);
 
   /* ===== Vista libro ===== */
   // Pantalla de métricas del ánimo: caritas + gráfico, se abre con el botón
@@ -813,11 +850,35 @@ function Journaling() {
       <header className={style.header}>
         <div className={style.fechaBloque}>
           <span className={style.fecha}>Journaling</span>
-          {racha > 0 ? (
-            <span className={style.racha} title={`${racha} días seguidos escribiendo`}>
-              Racha de 🔥 {racha} {racha === 1 ? "día" : "días"}
-            </span>
-          ) : null}
+          <span className={style.racha}>
+            {racha > 0
+              ? `🔥 Racha de ${racha} ${racha === 1 ? "día" : "días"}`
+              : "Escribí hoy y arrancá tu racha"}
+          </span>
+          <div className={style.semana} aria-label="Esta semana">
+            {semana.map((dia) => {
+              const escrito = tieneContenido(dia.entrada);
+              return (
+                <button
+                  key={dia.key}
+                  type="button"
+                  className={`${style.semanaDia} ${dia.key === fecha ? style.semanaDiaActivo : ""}`}
+                  onClick={() => irADia(dia.key)}
+                  disabled={dia.key > hoyLocal()}
+                  title={`${fechaLarga(dia.key)}${escrito ? " · escrito" : ""}`}
+                >
+                  <span>{dia.letra}</span>
+                  <i
+                    style={
+                      escrito
+                        ? { background: ANIMO_COLORS[Number(dia.entrada.animo)] || "#5dc72d", borderColor: "transparent" }
+                        : undefined
+                    }
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className={style.headerAcciones}>
           {/* Calendario en popup (en teléfono; en desktop está en la columna derecha) */}
@@ -904,59 +965,6 @@ function Journaling() {
                       </span>
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    className={style.utilidadItem}
-                    role="menuitem"
-                    disabled={!esHoy}
-                    onClick={() => {
-                      setUtilidadesOpen(false);
-                      setPlantillasOpen(true);
-                    }}
-                  >
-                    <span className={style.utilidadIcono}><FiGrid /></span>
-                    <span className={style.utilidadTextos}>
-                      <span className={style.utilidadLabel}>Plantillas</span>
-                      <span className={style.utilidadHint}>
-                        {esHoy ? "Sets de preguntas" : "Solo para el día de hoy"}
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              </>
-            ) : null}
-            {plantillasOpen ? (
-              <>
-                <div
-                  className={style.plantillasBackdrop}
-                  onClick={() => setPlantillasOpen(false)}
-                  role="presentation"
-                />
-                <div className={style.plantillasMenu} role="menu">
-                  <p className={style.plantillasTitulo}>Elegí un set de preguntas</p>
-                  {PLANTILLAS.map((pl) => (
-                    <button
-                      key={pl.id}
-                      type="button"
-                      className={`${style.plantillaItem} ${
-                        pl.id === plantillaActivaId ? style.plantillaItemActivo : ""
-                      }`}
-                      onClick={() => aplicarPlantilla(pl)}
-                      role="menuitem"
-                    >
-                      <span className={style.plantillaTextos}>
-                        <span className={style.plantillaNivel}>{pl.nivel}</span>
-                        <span className={style.plantillaTema}>{pl.tema}</span>
-                        <span className={style.plantillaHint}>{pl.hint}</span>
-                      </span>
-                      {pl.id === plantillaActivaId ? (
-                        <FiCheck className={style.plantillaCheck} />
-                      ) : null}
-                    </button>
-                  ))}
-                  <p className={style.plantillasPie}>
-                    Después las podés editar o escribir las tuyas.
-                  </p>
                 </div>
               </>
             ) : null}
@@ -988,11 +996,59 @@ function Journaling() {
           <div className={`${style.hoja} ${style[`papel_${papelEstilo}`] || ""}`}>
             <div className={style.hojaHead}>
               <h2 className={style.hojaTitulo}>{fechaLarga(fecha)}</h2>
-              {fecha !== hoyLocal() ? (
+              {esHoy ? (
+                <div className={style.plantillasWrap}>
+                  <button
+                    type="button"
+                    className={style.plantillaActualBtn}
+                    onClick={() => setPlantillasOpen((prev) => !prev)}
+                    aria-expanded={plantillasOpen}
+                    title="Cambiar de plantilla"
+                  >
+                    <FiGrid /> {plantillaActiva ? plantillaActiva.tema : "Mis preguntas"}
+                    <FiChevronDown />
+                  </button>
+              {plantillasOpen ? (
+                <>
+                  <div
+                    className={style.plantillasBackdrop}
+                    onClick={() => setPlantillasOpen(false)}
+                    role="presentation"
+                  />
+                  <div className={style.plantillasMenu} role="menu">
+                    <p className={style.plantillasTitulo}>Elegí un set de preguntas</p>
+                    {PLANTILLAS.map((pl) => (
+                      <button
+                        key={pl.id}
+                        type="button"
+                        className={`${style.plantillaItem} ${
+                          pl.id === plantillaActivaId ? style.plantillaItemActivo : ""
+                        }`}
+                        onClick={() => aplicarPlantilla(pl)}
+                        role="menuitem"
+                      >
+                        <span className={style.plantillaTextos}>
+                          <span className={style.plantillaNivel}>{pl.nivel}</span>
+                          <span className={style.plantillaTema}>{pl.tema}</span>
+                          <span className={style.plantillaHint}>{pl.hint}</span>
+                        </span>
+                        {pl.id === plantillaActivaId ? (
+                          <FiCheck className={style.plantillaCheck} />
+                        ) : null}
+                      </button>
+                    ))}
+                    <p className={style.plantillasPie}>
+                      Después las podés editar o escribir las tuyas.
+                    </p>
+                  </div>
+                </>
+              ) : null}
+                </div>
+              ) : (
                 <button type="button" className={style.hoyBtn} onClick={() => irADia(hoyLocal())}>
                   Volver a hoy
                 </button>
-              ) : null}
+              )}
             </div>
 
             {/* Ánimo del día, sobre el papel */}
@@ -1000,49 +1056,34 @@ function Journaling() {
               <p className={style.hojaPregunta}>
                 {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
               </p>
-              <div className={style.animoSliderRow}>
-                <div className={style.animoSliderWrap}>
-                  <input
-                    type="range"
-                    min="0"
-                    max="5"
-                    step="1"
-                    value={Number(entrada.animo) || 0}
-                    onChange={(e) => editar("animo", Number(e.target.value))}
-                    className={style.animoSlider}
-                    style={{
-                      background: `linear-gradient(to right, #5dc72d ${
-                        ((Number(entrada.animo) || 0) / 5) * 100
-                      }%, rgba(127, 137, 129, 0.3) ${((Number(entrada.animo) || 0) / 5) * 100}%)`,
-                    }}
-                    aria-label="Ánimo del día (0 sin marcar, 5 muy bien)"
-                  />
-                  {[1, 2, 3, 4, 5].map((v) => (
-                    <i
-                      key={v}
-                      className={style.animoTick}
-                      style={{ left: `calc(${(v / 5) * 100}% - ${(v / 5) * 30}px + 15px)` }}
-                      aria-hidden="true"
-                    />
-                  ))}
-                  <span
-                    className={style.animoThumb}
-                    style={{
-                      left: `calc(${((Number(entrada.animo) || 0) / 5) * 100}% - ${
-                        ((Number(entrada.animo) || 0) / 5) * 30
-                      }px)`,
-                    }}
-                    aria-hidden="true"
+              <div className={style.caritas} role="group" aria-label="Ánimo del día">
+                {ANIMOS.map((a) => (
+                  <button
+                    key={a.valor}
+                    type="button"
+                    className={`${style.carita} ${animoActual === a.valor ? style.caritaOn : ""}`}
+                    style={animoActual === a.valor ? { borderColor: ANIMO_COLORS[a.valor] } : undefined}
+                    onClick={() => editar("animo", animoActual === a.valor ? 0 : a.valor)}
+                    aria-pressed={animoActual === a.valor}
+                    aria-label={ANIMO_LABELS[a.valor]}
+                    title={ANIMO_LABELS[a.valor]}
                   >
-                    {Number(entrada.animo) > 0 ? emojiDe(entrada.animo) : CARA_VACIA}
+                    {a.emoji}
+                  </button>
+                ))}
+                {animoActual > 0 ? (
+                  <span className={style.hojaAnimoTexto}>
+                    {esHoy ? "Hoy me siento" : "Me sentí"} {ANIMO_LABELS[animoActual] || ""}
                   </span>
-                </div>
+                ) : null}
               </div>
-              {Number(entrada.animo) > 0 ? (
-                <p className={style.hojaAnimoTexto}>
-                  {esHoy ? "Hoy me siento" : "Me sentí"}{" "}
-                  {ANIMO_LABELS[Number(entrada.animo)] || ""}
-                </p>
+              {animoUnido && !(editandoPreguntas && esHoy) ? (
+                <AutoTextarea
+                  className={style.hojaInput}
+                  value={entrada.gratitud}
+                  onChange={onCap(entrada.gratitud, (v) => editar("gratitud", v))}
+                  placeholder="¿Por qué? Contá qué lo provocó…"
+                />
               ) : null}
             </div>
 
@@ -1095,14 +1136,14 @@ function Journaling() {
               </div>
             ) : (
               <>
-                {CAMPOS.map((p) => (
+                {CAMPOS.filter((p) => !(animoUnido && p.campo === "gratitud")).map((p) => (
                   <div key={p.campo} className={style.hojaBloque}>
                     <p className={style.hojaPregunta}>{preguntasActivas[p.campo]}</p>
                     <AutoTextarea
                       className={style.hojaInput}
                       value={entrada[p.campo]}
                       onChange={onCap(entrada[p.campo], (v) => editar(p.campo, v))}
-                      placeholder={p.placeholder}
+                      placeholder={ayudaDe(preguntasActivas[p.campo])}
                     />
                   </div>
                 ))}
@@ -1113,7 +1154,7 @@ function Journaling() {
                       className={style.hojaInput}
                       value={valorExtra(x.id)}
                       onChange={onCap(valorExtra(x.id), (v) => editarExtra(x.id, v))}
-                      placeholder="Escribí tu respuesta…"
+                      placeholder={ayudaDe(x.texto)}
                     />
                   </div>
                 ))}
@@ -1134,21 +1175,22 @@ function Journaling() {
               <button
                 type="button"
                 className={style.hojaNavBtn}
-                onClick={() => irADia(entradas[libroIdx - 1]?.fecha)}
-                disabled={libroIdx <= 0}
+                onClick={() => irADia(diaVecino(-1))}
                 aria-label="Día anterior"
+                title="Día anterior"
               >
                 <FiChevronLeft />
               </button>
               <span className={style.hojaPagina}>
-                Página {libroIdx + 1} de {entradas.length}
+                {esHoy ? "Hoy" : fecha.split("-").reverse().join("/")}
               </span>
               <button
                 type="button"
                 className={style.hojaNavBtn}
-                onClick={() => irADia(entradas[libroIdx + 1]?.fecha)}
-                disabled={libroIdx >= entradas.length - 1}
+                onClick={() => irADia(diaVecino(1))}
+                disabled={esHoy}
                 aria-label="Día siguiente"
+                title="Día siguiente"
               >
                 <FiChevronRight />
               </button>
@@ -1163,48 +1205,50 @@ function Journaling() {
         <div className={style.colDer}>
           {renderCalendario()}
 
-          <div className={style.railCard}>
+          <div className={style.herramientas}>
             <button
               type="button"
-              className={style.railBtn}
+              className={style.herramienta}
               onClick={compartirDia}
               disabled={!tieneContenido(entrada)}
+              title={tieneContenido(entrada) ? "Compartir este día" : "Escribí algo para poder compartir"}
+              aria-label="Compartir este día"
             >
-              <FiShare2 /> Compartir
+              <FiShare2 />
             </button>
             <button
               type="button"
-              className={style.railBtn}
+              className={style.herramienta}
               onClick={descargarPDF}
               disabled={!hayPaginasEscritas}
+              title={hayPaginasEscritas ? "Exportar en PDF" : "Todavía no hay hojas escritas"}
+              aria-label="Exportar en PDF"
             >
-              <FiDownload /> Exportar (PDF)
+              <FiDownload />
             </button>
-            <div className={style.papelRow}>
-              <span className={style.papelLabel}>Estilos de papel</span>
-              <div className={style.papelSwatches}>
-                {PAPEL_ESTILOS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`${style.papelSwatch} ${
-                      papelEstilo === p.id ? style.papelSwatchOn : ""
-                    }`}
-                    style={{ background: p.fondo }}
-                    onClick={() => elegirPapel(p.id)}
-                    title={`Papel ${p.nombre}`}
-                    aria-label={`Papel ${p.nombre}`}
-                  />
-                ))}
-              </div>
-            </div>
             <button
               type="button"
-              className={`${style.railBtn} ${metricasOpen ? style.railBtnOn : ""}`}
+              className={`${style.herramienta} ${metricasOpen ? style.herramientaOn : ""}`}
               onClick={() => setMetricasOpen((prev) => !prev)}
+              title="Métricas de ánimo"
+              aria-label="Métricas de ánimo"
+              aria-pressed={metricasOpen}
             >
-              <FiBarChart2 /> Métricas de ánimo
+              <FiBarChart2 />
             </button>
+            <div className={style.papelSwatches} aria-label="Color del papel">
+              {PAPEL_ESTILOS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`${style.papelSwatch} ${papelEstilo === p.id ? style.papelSwatchOn : ""}`}
+                  style={{ background: p.fondo }}
+                  onClick={() => elegirPapel(p.id)}
+                  title={`Papel ${p.nombre}`}
+                  aria-label={`Papel ${p.nombre}`}
+                />
+              ))}
+            </div>
           </div>
 
           {metricasOpen ? <div className={style.railCard}>{renderMetricas()}</div> : null}

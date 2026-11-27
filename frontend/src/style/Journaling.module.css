@@ -633,84 +633,6 @@
   color: var(--color-verde, #5dc72d);
 }
 
-/* Slider de ánimo: extremos fijos y la carita del nivel viaja en el pulgar */
-.animoSliderRow {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-
-.animoSliderWrap {
-  position: relative;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  height: 38px;
-}
-
-.animoSlider {
-  width: 100%;
-  height: 6px;
-  appearance: none;
-  -webkit-appearance: none;
-  border-radius: 999px;
-  /* El fondo (relleno verde hasta el pulgar) viene inline desde el componente */
-  background: rgba(127, 137, 129, 0.3);
-  cursor: pointer;
-  outline: none;
-}
-
-/* Puntito vacío en cada posición donde cambia la cara */
-.animoTick {
-  position: absolute;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 1.5px solid rgba(127, 137, 129, 0.55);
-  background: var(--surface-card, #10231d);
-  pointer-events: none;
-}
-
-/* El pulgar nativo queda invisible (la carita flotante lo reemplaza),
-   pero mantiene su tamaño para que el arrastre siga siendo cómodo. */
-.animoSlider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.animoSlider::-moz-range-thumb {
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.animoSlider:focus-visible {
-  box-shadow: 0 0 0 3px rgba(93, 199, 45, 0.25);
-}
-
-/* La carita que viaja con el pulgar */
-.animoThumb {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 30px;
-  display: grid;
-  place-items: center;
-  font-size: 1.5rem;
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
-  transition: left 0.12s ease;
-}
-
 /* ===== Campos guiados ===== */
 .campo {
   display: flex;
@@ -1663,4 +1585,158 @@
   .header {
     gap: 0.5rem;
   }
+}
+
+
+/* =====================================================================
+   Journaling: más chico y fino, sin sombras. La hoja conserva su letra
+   de diario. (Menda solo tiene Medium y Bold: menos de 600 = fino)
+   ===================================================================== */
+.fecha { font-size: 0.95rem; font-weight: 500; text-transform: none; }
+.fechaBloque { flex-wrap: wrap; gap: 0.8rem; }
+.racha { color: var(--color-muted); font-size: 0.7rem; font-weight: 400; }
+.plantillasBtn { font-size: 0.72rem; font-weight: 400; }
+
+/* Semana: letra + puntito (lleno si ese día está escrito) */
+.semana { display: inline-flex; gap: 2px; }
+.semanaDia {
+  width: 22px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 0.2rem 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+.semanaDia i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-text) 28%, transparent);
+}
+.semanaDia:disabled { opacity: 0.4; cursor: default; }
+.semanaDiaActivo { border-color: var(--border-color); color: var(--color-text); }
+
+/* ---- Hoja ---- */
+.cols { grid-template-columns: minmax(0, 1fr) 250px; gap: 1rem; }
+.hoja { padding: 1.1rem 1.35rem 0.8rem; border-radius: 12px; box-shadow: none; }
+.hojaHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.hojaTitulo { font-size: 1.05rem; text-transform: none; }
+.hojaTitulo::first-letter { text-transform: uppercase; }
+.plantillaActualBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #d9cbab;
+  border-radius: 7px;
+  background: transparent;
+  color: #3a2d24;
+  font-size: 0.68rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.plantillaActualBtn svg { width: 12px; height: 12px; }
+.plantillasMenu { color: var(--color-text); border-radius: 10px; width: 250px; }
+.plantillaItem { border-radius: 8px; }
+.plantillasTitulo { font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+.hojaAnimo { margin-bottom: 0.85rem; }
+.caritas { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; margin: 0.15rem 0 0.35rem; }
+.carita {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(58, 45, 36, 0.14);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+.carita:hover { filter: none; opacity: 1; }
+.caritaOn { filter: none; opacity: 1; border-width: 2px; background: rgba(255, 255, 255, 0.6); }
+.hojaAnimoTexto { margin: 0 0 0 0.35rem; font-size: 0.8rem; }
+
+.hojaBloque { margin-bottom: 0.65rem; }
+.hojaPregunta { font-size: 0.84rem; }
+.hojaInput { font-size: 0.88rem; padding-bottom: 0.3rem; }
+.hojaInputLibre { min-height: 56px; }
+.hojaPie { gap: 0.4rem; padding-top: 0.45rem; }
+.hojaNavBtn { width: 24px; height: 24px; border-radius: 6px; }
+.hojaPagina { font-size: 0.76rem; min-width: 3rem; text-align: center; }
+.hojaGuardado { font-size: 0.68rem; font-weight: 400; }
+.hoyBtn { font-size: 0.68rem; font-weight: 400; }
+
+/* ---- Calendario chico, sin círculos de fondo ---- */
+.calBox,
+.cols .calBox { flex: 0 0 auto; gap: 0.4rem; padding: 0.65rem; border-radius: 10px; background: transparent; }
+.calNav { justify-content: center; }
+.calNavGrupo { width: 100%; justify-content: space-between; gap: 0.3rem; }
+.calNavBtn { width: 22px; height: 22px; border: none; border-radius: 6px; }
+.calMes { display: inline-block; font-size: 0.74rem; font-weight: 500; text-transform: none; }
+.calMes::first-letter { text-transform: uppercase; }
+.calWeekdays { gap: 2px; font-size: 0.58rem; font-weight: 400; }
+.calGrid { gap: 2px; }
+.calCell {
+  min-height: 28px;
+  gap: 1px;
+  padding: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.66rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.calCell:disabled { cursor: default; opacity: 0.45; }
+.calCellFuera,
+.calCellFuera:disabled { opacity: 0.28; }
+.calCellConEntrada { background: transparent; }
+.calCellActiva { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.calDot { width: 4px; height: 4px; }
+.calAyuda { font-size: 0.6rem; }
+
+/* ---- Acciones: iconos y colores de papel ---- */
+.herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.herramienta {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.herramienta svg { width: 14px; height: 14px; }
+.herramienta:hover:not(:disabled) { border-color: #75f94c; }
+.herramienta:disabled { opacity: 0.4; cursor: default; }
+.herramientaOn { border-color: #75f94c; background: #75f94c; color: #06210a; }
+.papelSwatches { gap: 0.3rem; margin-left: auto; }
+.papelSwatch { width: 17px; height: 17px; border-radius: 5px; }
+.papelSwatchOn { outline: 1.5px solid #75f94c; outline-offset: 1px; }
+.railCard { border-radius: 10px; background: transparent; }
+.railCard .metricasTitulo { font-size: 0.78rem; font-weight: 500; }
+.railCard .metricasSub { font-size: 0.66rem; }
+
+@media (max-width: 1000px) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .hoja { padding: 0.9rem 0.85rem 0.7rem; }
 }
