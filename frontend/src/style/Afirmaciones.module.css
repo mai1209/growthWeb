@@ -745,7 +745,7 @@
 
 /* ---- Botón del día: mismo verde que el resto, sin ocupar todo el ancho ---- */
 .leer {
-  align-self: center;
+  align-self: flex-start;
   width: auto;
   min-width: 260px;
   max-width: 100%;

@@ -11,7 +11,6 @@ import SharedExpenses from "./SharedExpenses";
 import SettingsPage from "./SettingsPage";
 import MetricsPage from "./MetricsPage";
 import MetasPage from "./MetasPage";
-import PomodoroPage from "./PomodoroPage";
 import SaludPage from "./SaludPage";
 import ComunidadPage from "./ComunidadPage";
 import ApoyarPage from "./ApoyarPage";
@@ -210,7 +209,8 @@ function AppRoutes({
 
         <Route path="metas" element={<MetasPage activeWorkspace={activeWorkspace} />} />
         <Route path="compartidos" element={<SharedExpenses />} />
-        <Route path="pomodoro" element={<PomodoroPage />} />
+        {/* La pantalla la dibuja MainLayout, para que el reloj siga al cambiar de sección */}
+        <Route path="pomodoro" element={<></>} />
         <Route path="salud" element={<SaludPage />} />
         {COMUNIDAD_HABILITADA ? (
           <Route path="comunidad" element={<ComunidadPage />} />

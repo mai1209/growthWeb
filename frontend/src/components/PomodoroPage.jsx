@@ -142,10 +142,11 @@ export default function PomodoroPage() {
   const [remaining, setRemaining] = useState(settings.focus * 60);
   const [notes, setNotes] = useState(() => loadJSON(NOTES_KEY, []));
   const [noteText, setNoteText] = useState("");
-  const [completed, setCompleted] = useState(() => {
-    const saved = loadJSON(COUNT_KEY, null);
-    return saved && saved.date === todayKey() ? saved.count : 0;
-  });
+  // El contador va con su fecha: la página queda viva aunque pase la medianoche.
+  const [conteo, setConteo] = useState(
+    () => loadJSON(COUNT_KEY, null) || { date: todayKey(), count: 0 }
+  );
+  const completed = conteo.date === todayKey() ? conteo.count : 0;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const durations = { focus: settings.focus, short: settings.short, long: settings.long };
@@ -160,8 +161,8 @@ export default function PomodoroPage() {
     localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
   }, [notes]);
   useEffect(() => {
-    localStorage.setItem(COUNT_KEY, JSON.stringify({ date: todayKey(), count: completed }));
-  }, [completed]);
+    localStorage.setItem(COUNT_KEY, JSON.stringify(conteo));
+  }, [conteo]);
 
   const notify = useCallback((finishedMode) => {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -185,7 +186,7 @@ export default function PomodoroPage() {
     let autostart;
     if (mode === "focus") {
       const newCount = completed + 1;
-      setCompleted(newCount);
+      setConteo({ date: todayKey(), count: newCount });
       const interval = Math.max(1, settings.longBreakInterval);
       next = newCount % interval === 0 ? "long" : "short";
       autostart = settings.autoStartBreaks;
@@ -231,6 +232,15 @@ export default function PomodoroPage() {
       targetRef.current = Date.now() + remaining * 1000;
       setRunning(true);
     }
+  };
+
+  // Saltar: pasa a la fase siguiente sin contar el pomodoro ni sonar.
+  const saltar = () => {
+    const next = mode === "focus" ? "short" : "focus";
+    targetRef.current = null;
+    setMode(next);
+    setRemaining(durations[next] * 60);
+    setRunning(mode === "focus" ? settings.autoStartBreaks : settings.autoStartPomodoros);
   };
 
   const reset = () => {
@@ -374,9 +384,9 @@ export default function PomodoroPage() {
             <button
               type="button"
               className={style.secondaryBtn}
-              onClick={handleComplete}
-              title="Saltar"
-              aria-label="Saltar"
+              onClick={saltar}
+              title="Saltar sin contar"
+              aria-label="Saltar sin contar"
             >
               <FiSkipForward size={20} />
             </button>

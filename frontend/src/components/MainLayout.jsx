@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Nav from "./Nav";
 import LeftsSite from "./LeftsSite";
 import SettingsSidePanel from "./SettingsSidePanel";
+import PomodoroPage from "./PomodoroPage";
 import { googleService } from "../api";
 import style from "../style/MainLayout.module.css";
 
@@ -20,6 +21,11 @@ function MainLayout({
   onWorkspaceChange,
 }) {
   const location = useLocation();
+  // Una vez abierto, el Pomodoro queda montado (oculto) para que el reloj
+  // siga corriendo y suene aunque estés en otra sección.
+  const enPomodoro = location.pathname.replace(/\/+$/, "") === "/pomodoro";
+  const [pomodoroAbierto, setPomodoroAbierto] = useState(enPomodoro);
+  if (enPomodoro && !pomodoroAbierto) setPomodoroAbierto(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobilePanelOpen, setIsMobilePanelOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(
@@ -147,6 +153,11 @@ function MainLayout({
         ) : null}
 
         <div className={style.content}>
+          {pomodoroAbierto ? (
+            <div hidden={!enPomodoro}>
+              <PomodoroPage />
+            </div>
+          ) : null}
           <Outlet />
         </div>
       </main>
