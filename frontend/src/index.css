@@ -231,3 +231,24 @@ code {
   color: var(--color-muted);
   text-decoration: line-through;
 }
+
+/* Colores de datos de Finanzas (gráficos, iconos y textos de color).
+   En oscuro van claros; sobre fondo blanco necesitan ser más intensos. */
+:root {
+  --serie-ingreso: #9cfb43;
+  --serie-egreso: #ff915c;
+  --serie-ahorro: #58eba4;
+  --serie-deuda: #ffd55c;
+  --serie-azul: #69a7ff;
+  --serie-rosa: #f070b8;
+  --serie-negativo: #ff6e6e;
+}
+body[data-theme="light"] {
+  --serie-ingreso: #2f8a1f;
+  --serie-egreso: #cf522a;
+  --serie-ahorro: #0d7f66;
+  --serie-deuda: #97701a;
+  --serie-azul: #2563c9;
+  --serie-rosa: #bb2f7c;
+  --serie-negativo: #e03625;
+}

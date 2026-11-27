@@ -348,15 +348,15 @@
 }
 
 .incomeBar {
-  background: linear-gradient(180deg, #9cfb43, #4d8d32);
+  background: var(--serie-ingreso);
 }
 
 .expenseBar {
-  background: linear-gradient(180deg, #ff915c, #9a3d29);
+  background: var(--serie-egreso);
 }
 
 .savingsBar {
-  background: linear-gradient(180deg, #58eba4, #1f7658);
+  background: var(--serie-ahorro);
 }
 
 .monthColumn strong {
@@ -1612,3 +1612,5 @@
 .monthColumn strong {
   font-weight: 500;
 }
+
+.radarArea { fill: color-mix(in srgb, var(--serie-ingreso) 18%, transparent); }

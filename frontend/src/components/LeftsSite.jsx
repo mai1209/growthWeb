@@ -772,7 +772,7 @@ function LeftSite({
                       </span>
                       <strong
                         className={style.typeItemAmount}
-                        style={{ color: m.tipo === "deuda" ? "#e6bc3f" : "#35cfa4" }}
+                        style={{ color: m.tipo === "deuda" ? "var(--serie-deuda)" : "var(--serie-ahorro)" }}
                       >
                         {areTotalsVisible
                           ? `${m.desdeAhorro ? "- " : ""}${formatMoney(m.monto, m.moneda || "ARS")}`

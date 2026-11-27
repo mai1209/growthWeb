@@ -51,10 +51,10 @@ const movementIcon = (m) => {
 
 // Colores por tipo (mismos que Métricas) para el resumen y la distribución
 const TYPE_COLORS = {
-  ingreso: "#9cfb43",
-  egreso: "#ff915c",
-  ahorro: "#58eba4",
-  deuda: "#ffd55c",
+  ingreso: "var(--serie-ingreso)",
+  egreso: "var(--serie-egreso)",
+  ahorro: "var(--serie-ahorro)",
+  deuda: "var(--serie-deuda)",
 };
 
 const buildConicGradient = (items) => {
@@ -94,7 +94,7 @@ const Spark = ({ data, color, amp = 1 }) => {
       <path
         d={d}
         fill="none"
-        stroke={color}
+        style={{ stroke: color }}
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"

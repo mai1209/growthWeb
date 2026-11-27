@@ -23,19 +23,19 @@ const PERIOD_OPTIONS = [
 ];
 
 const TYPE_COLORS = {
-  ingreso: "#9cfb43",
-  egreso: "#ff915c",
-  ahorro: "#58eba4",
-  deuda: "#ffd55c",
+  ingreso: "var(--serie-ingreso)",
+  egreso: "var(--serie-egreso)",
+  ahorro: "var(--serie-ahorro)",
+  deuda: "var(--serie-deuda)",
 };
 
 const CATEGORY_COLORS = [
-  "#9cfb43",
-  "#ff915c",
-  "#58eba4",
-  "#ffd55c",
-  "#69a7ff",
-  "#f070b8",
+  "var(--serie-ingreso)",
+  "var(--serie-egreso)",
+  "var(--serie-ahorro)",
+  "var(--serie-deuda)",
+  "var(--serie-azul)",
+  "var(--serie-rosa)",
 ];
 
 const getMonthInputValue = (date = new Date()) => {
@@ -195,7 +195,7 @@ const RadarCard = ({ title, subtitle, items, emptyLabel, currency }) => {
               <path d={polygonPath} className={style.radarArea} />
               {valuePoints.map((p, i) =>
                 axes[i].vacio ? null : (
-                  <circle key={`pt-${i}`} cx={p.x} cy={p.y} r="3.5" fill={axes[i].color} className={style.radarDot} />
+                  <circle key={`pt-${i}`} cx={p.x} cy={p.y} r="3.5" style={{ fill: axes[i].color }} className={style.radarDot} />
                 )
               )}
               {axisPoints.map((p, i) => {
@@ -436,7 +436,7 @@ function MetricsPage({
         <article className={style.statCard}>
           <div className={style.statHead}>
             <span>Balance</span>
-            <i className={style.statIcon} style={{ background: "rgba(105, 167, 255, 0.16)", color: "#69a7ff" }}>
+            <i className={style.statIcon} style={{ background: "color-mix(in srgb, var(--serie-azul) 14%, transparent)", color: "var(--serie-azul)" }}>
               <FiDollarSign />
             </i>
           </div>
@@ -446,7 +446,7 @@ function MetricsPage({
         <article className={style.statCard}>
           <div className={style.statHead}>
             <span>Ingresos</span>
-            <i className={style.statIcon} style={{ background: "rgba(156, 251, 67, 0.16)", color: "#9cfb43" }}>
+            <i className={style.statIcon} style={{ background: "color-mix(in srgb, var(--serie-ingreso) 14%, transparent)", color: "var(--serie-ingreso)" }}>
               <FiTrendingUp />
             </i>
           </div>
@@ -456,7 +456,7 @@ function MetricsPage({
         <article className={style.statCard}>
           <div className={style.statHead}>
             <span>Egresos</span>
-            <i className={style.statIcon} style={{ background: "rgba(255, 145, 92, 0.16)", color: "#ff915c" }}>
+            <i className={style.statIcon} style={{ background: "color-mix(in srgb, var(--serie-egreso) 14%, transparent)", color: "var(--serie-egreso)" }}>
               <FiTrendingDown />
             </i>
           </div>
@@ -466,7 +466,7 @@ function MetricsPage({
         <article className={style.statCard}>
           <div className={style.statHead}>
             <span>Deuda pendiente</span>
-            <i className={style.statIcon} style={{ background: "rgba(255, 213, 92, 0.16)", color: "#ffd55c" }}>
+            <i className={style.statIcon} style={{ background: "color-mix(in srgb, var(--serie-deuda) 14%, transparent)", color: "var(--serie-deuda)" }}>
               <FiClock />
             </i>
           </div>
@@ -595,7 +595,7 @@ function MetricsPage({
                                 cx={p.x}
                                 cy={p.y}
                                 r="6"
-                                fill={p.d.delta >= 0 ? TYPE_COLORS.ingreso : "#ff6e6e"}
+                                style={{ fill: p.d.delta >= 0 ? TYPE_COLORS.ingreso : "var(--serie-negativo)" }}
                                 stroke="var(--surface-card-strong)"
                                 strokeWidth="2.5"
                               />
@@ -625,7 +625,7 @@ function MetricsPage({
                   Día con saldo a favor
                 </span>
                 <span>
-                  <i style={{ background: "#ff6e6e" }} />
+                  <i style={{ background: "var(--serie-negativo)" }} />
                   Día con más gastos
                 </span>
               </div>

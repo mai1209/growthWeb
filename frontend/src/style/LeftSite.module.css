@@ -329,7 +329,7 @@
 }
 
 .infoButton:hover {
-  color: #5dc72d;
+  color: var(--serie-ingreso);
   border-color: rgba(93, 199, 45, 0.5);
   background: rgba(93, 199, 45, 0.12);
 }
@@ -474,7 +474,7 @@
   border-radius: 8px;
   padding: 0.55rem 0.9rem;
   background: rgba(20, 217, 95, 0.1);
-  color: #14d95f;
+  color: var(--serie-ingreso);
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
@@ -487,7 +487,7 @@
 
 .typePot {
   margin: 0.15rem 0 0;
-  color: #14d95f;
+  color: var(--serie-ingreso);
   font-size: 0.75rem;
   font-weight: 500;
 }
@@ -570,7 +570,7 @@
 
 .typeChipPartial {
   background: rgba(20, 217, 95, 0.14);
-  color: #14d95f;
+  color: var(--serie-ingreso);
 }
 
 .typeChipPaid {
@@ -1556,11 +1556,11 @@ border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .tonoAhorro {
-  color: #35cfa4;
+  color: var(--serie-ahorro);
 }
 
 .tonoDeuda {
-  color: #e6bc3f;
+  color: var(--serie-deuda);
 }
 
 :global(body[data-theme="light"]) .mesTop,
@@ -1813,7 +1813,7 @@ border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 0;
   border: none;
   background: transparent;
-  color: #75f94c;
+  color: var(--serie-ingreso);
   font-size: 0.74rem;
   font-weight: 500;
   cursor: pointer;
@@ -1912,7 +1912,7 @@ border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .ieDeltaOk {
-  color: #75f94c;
+  color: var(--serie-ingreso);
 }
 
 .ieDeltaBad {
@@ -1959,7 +1959,7 @@ border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .resSlimRow:hover span {
-  color: #75f94c;
+  color: var(--serie-ingreso);
 }
 
 .resSlimRow .resSlimChevron {
@@ -2064,7 +2064,7 @@ border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .movRight small {
-  color: #e6bc3f;
+  color: var(--serie-deuda);
   font-size: 0.68rem;
 }
 

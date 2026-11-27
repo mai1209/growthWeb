@@ -1131,12 +1131,12 @@
 
 .amountDeuda {
   background: rgba(224, 179, 46, 0.16);
-  color: #e6bc3f;
+  color: var(--serie-deuda);
 }
 
 .amountAhorro {
   background: rgba(43, 184, 136, 0.16);
-  color: #35cfa4;
+  color: var(--serie-ahorro);
 }
 
 :global(body[data-theme="light"]) .amountIngreso {
@@ -1581,10 +1581,10 @@
   font-style: normal;
 }
 
-.summaryIncome .summaryIcon { color: #9cfb43; }
-.summaryExpense .summaryIcon { color: #ff915c; }
-.summarySavings .summaryIcon { color: #58eba4; }
-.summaryDebt .summaryIcon { color: #ffd55c; }
+.summaryIncome .summaryIcon { color: var(--serie-ingreso); }
+.summaryExpense .summaryIcon { color: var(--serie-egreso); }
+.summarySavings .summaryIcon { color: var(--serie-ahorro); }
+.summaryDebt .summaryIcon { color: var(--serie-deuda); }
 
 .summaryBody {
   display: flex;
@@ -1606,13 +1606,13 @@
 }
 
 .summaryDelta {
-  color: #9cfb43;
+  color: var(--serie-ingreso);
   font-size: 0.72rem;
   font-weight: 500;
 }
 
 .summaryDeltaNeg {
-  color: #ff6e6e;
+  color: var(--serie-negativo);
 }
 
 .summaryDebt .summaryDelta {
@@ -2185,7 +2185,7 @@
 }
 
 .tblRow.debtRow .rowIcon {
-  color: #e6bc3f;
+  color: var(--serie-deuda);
   background: rgba(224, 179, 46, 0.1);
 }
 
@@ -2528,10 +2528,10 @@
   height: 20px;
 }
 
-.incomeRow .rowIcon { color: #75f94c; background: transparent; }
-.expenseRow .rowIcon { color: #ff7b6b; background: transparent; }
-.savingsRow .rowIcon { color: #58eba4; background: transparent; }
-.debtRow .rowIcon { color: #ffd55c; background: transparent; }
+.incomeRow .rowIcon { color: var(--serie-ingreso); background: transparent; }
+.expenseRow .rowIcon { color: var(--serie-egreso); background: transparent; }
+.savingsRow .rowIcon { color: var(--serie-ahorro); background: transparent; }
+.debtRow .rowIcon { color: var(--serie-deuda); background: transparent; }
 
 /* Categoría / método: solo ícono y texto con borde, sin relleno */
 .tblRow .tblPill {
@@ -2555,7 +2555,7 @@
   font-size: 0.76rem;
 }
 
-.tblRow .badgeWarning { color: #ffd55c; }
+.tblRow .badgeWarning { color: var(--serie-deuda); }
 .tblRow .badgeAccent { color: var(--accent, #75f94c); }
 .tblRow .badge,
 .tblRow .badgeNeutral { color: var(--color-muted); }
@@ -2564,8 +2564,8 @@
 .tblRow .tblPayBtn,
 .tblRow .facturaBtn {
   background: transparent;
-  border: 1px solid #ffd55c;
-  color: #ffd55c;
+  border: 1px solid var(--serie-deuda);
+  color: var(--serie-deuda);
   font-weight: 500;
 }
 
@@ -2575,17 +2575,17 @@
 }
 
 .incomeRow .tblPayBtn,
-.incomeRow .facturaBtn { border-color: #75f94c; color: #75f94c; }
+.incomeRow .facturaBtn { border-color: var(--serie-ingreso); color: var(--serie-ingreso); }
 .incomeRow .tblPayBtn:hover,
 .incomeRow .facturaBtn:hover { background: rgba(117, 249, 76, 0.12); }
 
 .expenseRow .tblPayBtn,
-.expenseRow .facturaBtn { border-color: #ff7b6b; color: #ff7b6b; }
+.expenseRow .facturaBtn { border-color: var(--serie-egreso); color: var(--serie-egreso); }
 .expenseRow .tblPayBtn:hover,
 .expenseRow .facturaBtn:hover { background: rgba(255, 123, 107, 0.12); }
 
 .savingsRow .tblPayBtn,
-.savingsRow .facturaBtn { border-color: #58eba4; color: #58eba4; }
+.savingsRow .facturaBtn { border-color: var(--serie-ahorro); color: var(--serie-ahorro); }
 .savingsRow .tblPayBtn:hover,
 .savingsRow .facturaBtn:hover { background: rgba(88, 235, 164, 0.12); }
 
@@ -2928,3 +2928,12 @@
 .resumenRow strong {
   font-weight: 500;
 }
+
+/* Las líneas chicas sin halo y un poco más marcadas en claro */
+.sparkSvg { filter: none; opacity: 1; }
+
+/* Flechas de cada movimiento: también intensas en claro */
+:global(body[data-theme="light"]) .tblRow.incomeRow .rowIcon { color: var(--serie-ingreso); }
+:global(body[data-theme="light"]) .tblRow.expenseRow .rowIcon { color: var(--serie-egreso); }
+:global(body[data-theme="light"]) .tblRow.savingsRow .rowIcon { color: var(--serie-ahorro); }
+:global(body[data-theme="light"]) .tblRow.debtRow .rowIcon { color: var(--serie-deuda); }
