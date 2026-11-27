@@ -6137,3 +6137,14 @@ button.folderItem {
   font-size: 0.66rem;
   font-weight: 300;
 }
+
+/* Cesto de las tarjetas en el rojo de la marca */
+.noteCard .noteCardFootLeft .noteCardDelete,
+.noteCard .noteCardFootLeft .noteCardDelete:hover,
+.noteCard .noteCardTrashActions .noteCardTrashDanger,
+.noteCard .noteCardTrashActions .noteCardTrashDanger:hover,
+.fcRow .fcDelete,
+.fcRow .fcDelete:hover {
+  color: #e03625 !important;
+  opacity: 1;
+}
