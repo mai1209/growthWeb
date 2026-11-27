@@ -1061,19 +1061,19 @@
 }
 
 /* ---- Menú lateral al estilo del panel de BarberApp ----
-   Título del grupo: ícono + nombre en el color del texto, flecha a la derecha,
-   todo del mismo tamaño. Ítems del desplegable: con ícono, indentados y más
-   chicos. El grupo con la sección activa lleva una pastilla verde. */
+   Título del grupo: ícono de color + nombre en negrita, flecha a la derecha,
+   sin borde ni fondo. Ítems del desplegable: con ícono, indentados y más
+   chicos. El seleccionado lleva solo un fondo naranja, sin barrita. */
 .navGroupTitle {
   gap: 0.6rem;
   height: 38px;
   padding: 0 0.75rem;
   margin-top: 0;
-  border: 1px solid transparent;
+  border: none;
   border-radius: 11px;
   color: var(--color-text);
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1082,23 +1082,9 @@
   background: rgba(255, 255, 255, 0.05);
 }
 
-.navGroupTitleActive {
-  border-color: rgba(117, 249, 76, 0.5);
-  background: rgba(117, 249, 76, 0.08);
-}
-
-.navGroupTitleActive:hover {
-  background: rgba(117, 249, 76, 0.12);
-}
-
 .navGroupIcon {
   font-size: 1rem;
-  color: var(--color-muted);
-}
-
-.navGroupTitle:hover .navGroupIcon,
-.navGroupTitleActive .navGroupIcon {
-  color: #75f94c;
+  color: #5dc72d;
 }
 
 .navGroupChevron {
@@ -1137,14 +1123,40 @@
   text-transform: none;
 }
 
-/* Ítem activo: tinte y barrita verdes, como el resto del nuevo estilo */
+/* Seleccionado (menú abierto o cerrado): fondo naranja, sin barrita */
+.railLinkActive,
 .railExpanded .railLinkActive {
-  background: rgba(117, 249, 76, 0.1);
-  box-shadow: inset 3px 0 0 #75f94c;
+  background: rgba(207, 82, 42, 0.16);
+  box-shadow: none;
 }
 
+.railLinkActive:hover,
 .railExpanded .railLinkActive:hover {
-  background: rgba(117, 249, 76, 0.16);
+  background: rgba(207, 82, 42, 0.24);
+}
+
+/* Menú cerrado: ícono del grupo de color con la flecha al lado, sin fondo */
+.railGroupBtn {
+  gap: 1px;
+}
+
+.railGroupBtnOpen,
+.railGroupBtnActive {
+  background: transparent;
+}
+
+.railGroupBtn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.railLink .railChevron {
+  font-size: 0.68rem;
+  opacity: 0.6;
+  transition: transform 0.2s ease;
+}
+
+.railLink .railChevronOpen {
+  transform: rotate(180deg);
 }
 
 /* Menú mobile: mismo criterio de tamaños */
@@ -1159,12 +1171,12 @@
 }
 
 .activeLink {
-  background: rgba(117, 249, 76, 0.1);
-  box-shadow: inset 3px 0 0 #75f94c;
+  background: rgba(207, 82, 42, 0.16);
+  box-shadow: none;
 }
 
 .activeLink:hover {
-  background: rgba(117, 249, 76, 0.16);
+  background: rgba(207, 82, 42, 0.24);
 }
 
 /* Tema claro */
@@ -1172,20 +1184,16 @@
   background: rgba(0, 0, 0, 0.04);
 }
 
-:global(body[data-theme="light"]) .navGroupTitleActive {
-  border-color: rgba(47, 111, 53, 0.45);
-  background: rgba(59, 203, 35, 0.1);
-}
-
-:global(body[data-theme="light"]) .navGroupTitle:hover .navGroupIcon,
-:global(body[data-theme="light"]) .navGroupTitleActive .navGroupIcon {
-  color: #2f6f35;
-}
-
+:global(body[data-theme="light"]) .railLinkActive,
 :global(body[data-theme="light"]) .railExpanded .railLinkActive,
 :global(body[data-theme="light"]) .activeLink {
-  background: rgba(59, 203, 35, 0.12);
-  box-shadow: inset 3px 0 0 #2f6f35;
+  background: rgba(207, 82, 42, 0.15);
+  box-shadow: none;
+}
+
+:global(body[data-theme="light"]) .railGroupBtnOpen,
+:global(body[data-theme="light"]) .railGroupBtnActive {
+  background: transparent;
 }
 
 /* Tema claro: los ítems del desplegable y el ícono del grupo con un gris legible */
@@ -1202,5 +1210,5 @@
 }
 
 :global(body[data-theme="light"]) .navGroupIcon {
-  color: #4a5a50;
+  color: #3f9a2f;
 }

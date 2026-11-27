@@ -304,6 +304,10 @@ function Nav({
                   aria-expanded={open}
                 >
                   {group.icon}
+                  <FiChevronDown
+                    className={`${style.railChevron} ${open ? style.railChevronOpen : ""}`}
+                    aria-hidden="true"
+                  />
                   <span className={style.tip}>{group.title}</span>
                 </button>
                 {open && group.items.map((item) => renderLink(item, true))}
