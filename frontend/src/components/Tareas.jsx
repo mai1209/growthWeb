@@ -815,7 +815,7 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
       return (
         <p className={style.emptyMessage}>
           {visibleTasks.length === 0
-            ? "Aun no tienes tareas. Anade una para comenzar."
+            ? "Todavía no tenés tareas. Agregá una para empezar."
             : dayFilter === "pending"
               ? "No quedan tareas pendientes. ¡Bien ahí!"
               : "Todavía no completaste ninguna tarea hoy."}

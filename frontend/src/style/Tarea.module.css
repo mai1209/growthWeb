@@ -3172,3 +3172,277 @@
   font-size: 11px;
   font-weight: 800;
 }
+
+
+/* =====================================================================
+   Tareas: todo más chico y fino, bordes cuadrados, sin sombras y con el
+   mismo verde (#75f94c) de los botones de afuera.
+   Menda solo tiene Medium y Bold: menos de 600 = fino.
+   ===================================================================== */
+
+/* ---- Barra de arriba ---- */
+.dayFilterBtn, .dayFilterActive,
+.viewSwitchButton, .viewSwitchActive, .viewSwitchAction {
+  font-weight: 400;
+  font-size: 0.72rem;
+  min-height: 30px;
+}
+.dayFilterCount {
+  min-width: 18px;
+  border-radius: 5px;
+  font-size: 0.64rem;
+  font-weight: 400;
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+}
+.dayFilterCountPending { color: #e03625; }
+.dayFilterCountDone { color: var(--color-text); }
+
+/* ---- Panel del día ---- */
+.progressCard { padding: 0.85rem; border-radius: 12px; gap: 0.65rem; }
+.panelDate { gap: 0.4rem; }
+.panelDateTitle { font-size: 0.8rem; font-weight: 500; }
+.panelTodayBtn {
+  padding: 0.28rem 0.65rem;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.progressRing {
+  width: 112px;
+  background: conic-gradient(#75f94c var(--progress), rgba(127, 137, 129, 0.2) 0);
+}
+.progressRingInner { width: 100px; }
+.progressRingInner strong { font-size: 1.15rem; font-weight: 500; }
+.progressRingInner span { font-size: 0.62rem; font-weight: 400; text-transform: none; }
+.progressLabel {
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.progressStatsList li { padding: 0.45rem 0.1rem; font-size: 0.72rem; font-weight: 400; }
+.progressStatDot { width: 6px; height: 6px; border-radius: 2px; }
+.progressStatDotPending { background: #e03625; }
+.progressStatDone, .progressStatPending { font-size: 0.74rem; font-weight: 400; }
+.progressStatPending { color: #e03625; }
+.comparativaCard, .fraseCard { gap: 0.55rem; padding: 0.6rem 0.7rem; border-radius: 10px; }
+.panelIcon { width: 18px; height: 18px; border-radius: 0; background: transparent; }
+.panelIcon svg { width: 15px; height: 15px; }
+.progresoComparativa { margin: 0; font-size: 0.68rem; font-weight: 400; line-height: 1.45; }
+.progresoComparativa strong { font-weight: 500; }
+.fraseLabel { font-size: 0.72rem; font-weight: 500; }
+.fraseTexto { margin: 0; font-size: 0.68rem; font-weight: 400; line-height: 1.45; }
+
+/* ---- Lista del día ---- */
+.tasksList { padding-top: 0; gap: 0.6rem; }
+.emptyMessage, .errorMessage {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+.emptyMessage { border: 1px solid var(--border-color); background: transparent; }
+
+.agenda { gap: 0.5rem; }
+/* El riel es más ancho que la palabra más larga: "Mañana" entra entera */
+.agendaRow { grid-template-columns: 70px minmax(0, 1fr); gap: 0.6rem; }
+.agendaTime { padding: 0.75rem 0.7rem 0 0; }
+.agendaTime::before { width: 1px; height: calc(100% + 0.5rem); }
+.agendaTimeLabel,
+.agendaTimeSoft .agendaTimeLabel { font-size: 0.66rem; font-weight: 400; white-space: nowrap; }
+.agendaDot { top: 0.9rem; right: -3px; width: 7px; height: 7px; background: #75f94c; box-shadow: none; }
+
+.taskCard { padding: 0.55rem 0.75rem; border-radius: 10px; box-shadow: none; }
+.taskTop { gap: 0.65rem; }
+.taskBody { gap: 0.3rem; }
+.taskCard .taskMeta { margin: 0; font-size: 0.8rem; font-weight: 500; line-height: 1.3; }
+.taskMetaRow { gap: 0.3rem; }
+.taskChip {
+  min-height: 20px;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  font-size: 0.64rem;
+  font-weight: 400;
+}
+.taskChip svg { width: 11px; height: 11px; }
+.taskOptionsBtn { width: 26px; height: 26px; border-radius: 7px; background: transparent; }
+.taskOptionsBtn svg { width: 15px; height: 15px; }
+.taskCheckCircle { width: 20px; height: 20px; border-width: 1.5px; }
+.taskExpanded { gap: 0.4rem; margin-top: 0.55rem; padding-top: 0.55rem; }
+.taskExpandedBtn { padding: 0.3rem 0.65rem; border-radius: 7px; font-size: 0.68rem; font-weight: 400; }
+.taskExpandedBtn svg { width: 12px; height: 12px; }
+
+/* ---- Ventana de nueva tarea / editar ---- */
+.taskModal { width: min(480px, 100%); padding: 1rem 1.1rem; border-radius: 12px; }
+.taskModalHeader { margin-bottom: 0.7rem; align-items: center; }
+.taskModalHeader h2 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.taskModal .kicker { display: none; }
+.closeModalButton { width: 28px; height: 28px; border-radius: 7px; }
+.taskForm { gap: 0.7rem; }
+.formField { gap: 0.3rem; }
+.formField > span {
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:global(body) .taskModal .formField input:not([type="checkbox"]),
+:global(body) .taskModal .formField select,
+:global(body) .taskModal .formDateButton {
+  background: transparent;
+  box-shadow: none;
+}
+.taskModal .formField input:not([type="checkbox"]),
+.taskModal .formField select {
+  min-height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-radius: 8px;
+  font-size: 0.76rem;
+}
+:global(body) .taskModal .formField input:not([type="checkbox"]):focus,
+:global(body) .taskModal .formField select:focus,
+:global(body) .taskModal .formDateButton:hover,
+:global(body) .taskModal .formDateButton:focus-visible { border-color: #75f94c; }
+
+.formDateButton {
+  min-height: 42px;
+  padding: 0.3rem 0.6rem 0.3rem 0.4rem;
+  border-radius: 8px;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.formDateIcon { width: 28px; height: 28px; background: transparent; }
+.formDateCopy { gap: 0; }
+.formDateCopy small { font-size: 0.6rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.formDateCopy strong { font-size: 0.74rem; font-weight: 500; }
+
+.momentoGrid { gap: 0.35rem; }
+:global(body) .taskModal .momentoButton {
+  min-height: 29px;
+  padding: 0.2rem 0.6rem;
+  gap: 0.35rem;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+.momentoButton svg { width: 12px; height: 12px; }
+:global(body) .taskModal .momentoButton:hover { border-color: #75f94c; }
+:global(body) .taskModal .momentoButton.momentoButtonActive {
+  border-color: #75f94c;
+  background: #75f94c;
+  color: #06210a;
+}
+.prioridadDot { width: 7px; height: 7px; border-radius: 2px; }
+.prioridadEditar svg { width: 10px; height: 10px; }
+.horaSelect { min-height: 32px; font-size: 0.76rem; font-weight: 400; }
+
+.taskColorPicker { gap: 0.45rem; }
+.taskColorButton, .taskColorMas { width: 26px; height: 26px; border-radius: 7px; }
+.taskColorSelected {
+  transform: none;
+  box-shadow: 0 0 0 2px var(--panel-background), 0 0 0 3.5px #75f94c;
+}
+
+.repeatToggle { gap: 0.45rem; font-size: 0.72rem; font-weight: 400; }
+.repeatToggle input { width: 16px; height: 16px; border-width: 1.5px; border-radius: 5px; border-color: #75f94c; }
+.repeatToggle input:checked { background: #75f94c; }
+.repeatToggle input:checked::after { left: 4px; top: 1px; width: 4px; height: 8px; border-color: #06210a; }
+
+.daysPicker { gap: 0.35rem; }
+:global(body) .taskModal .dayChip span {
+  min-width: 34px;
+  min-height: 28px;
+  padding: 0 0.4rem;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.68rem;
+  font-weight: 400;
+  transform: none;
+}
+:global(body) .taskModal .dayChip input:checked + span {
+  background: #75f94c;
+  border-color: #75f94c;
+  color: #06210a;
+  box-shadow: none;
+}
+
+.modalActions { gap: 0.45rem; }
+:global(body) .taskModal .cancelButton,
+:global(body) .taskModal .saveTaskButton {
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+:global(body) .taskModal .cancelButton { background: transparent; }
+:global(body) .taskModal .saveTaskButton {
+  border: 1px solid #75f94c;
+  background: #75f94c;
+  color: #06210a;
+}
+
+.taskDatepickerPopper :global(.react-datepicker__day--selected),
+.taskDatepickerPopper :global(.react-datepicker__day--keyboard-selected) {
+  background: #75f94c;
+  color: #06210a;
+}
+
+.prioridadEditor { border-radius: 8px; background: transparent; }
+.prioridadBtnGuardar, .prioridadBtnCancelar, .prioridadBtnEliminar {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+.prioridadColorMas { width: 24px; height: 24px; }
+
+/* Ventana "Día seleccionado" del calendario: mismo verde plano */
+:global(body) .dayActionSheet .dayActionPrimary {
+  background: #75f94c;
+  border-color: #75f94c;
+  color: #06210a;
+  box-shadow: none;
+  font-weight: 400;
+}
+
+@media (max-width: 1000px) {
+  .progressRing { width: 100px; }
+  .progressRingInner { width: 88px; }
+}
+
+@media (max-width: 640px) {
+  .agendaRow { grid-template-columns: 52px minmax(0, 1fr); gap: 0.4rem; }
+  .agendaTime { padding: 0.7rem 0.45rem 0 0; }
+  .agendaTimeLabel,
+  .agendaTimeSoft .agendaTimeLabel { font-size: 0.6rem; }
+}
+
+.prioridadColor { width: 24px; height: 24px; border-radius: 7px; }
+.dayActionHeader .kicker { font-size: 0.66rem; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.dayActionHeader h2 { font-size: 0.9rem; font-weight: 500; }
+.dayActionButtons { gap: 0.45rem; }
+.dayActionSheet .dayActionPrimary,
+.dayActionSheet .dayActionSecondary {
+  min-height: 34px;
+  padding: 0 0.85rem;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+/* Los bordes de la ventana se tienen que ver en claro y en oscuro */
+:global(body) .taskModal .momentoButton:not(.momentoButtonActive):not(:hover),
+:global(body) .taskModal .formDateButton:not(:hover):not(:focus-visible),
+:global(body) .taskModal .dayChip input:not(:checked) + span,
+:global(body) .taskModal .formField input:not([type="checkbox"]):not(:focus),
+:global(body) .taskModal .cancelButton {
+  border-color: var(--border-color);
+}
+
+.panelDateTitle { text-wrap: balance; }
