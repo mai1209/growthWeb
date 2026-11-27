@@ -84,7 +84,6 @@ export default function TimeTracker() {
   const [running, setRunning] = useState(null);
   const [now, setNow] = useState(Date.now());
   const [saving, setSaving] = useState(false);
-  const [menuFor, setMenuFor] = useState(null); // id de la entrada con menú abierto
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishNotes, setFinishNotes] = useState("");
   const [expandedEntry, setExpandedEntry] = useState(null); // sesión abierta
@@ -270,7 +269,9 @@ export default function TimeTracker() {
   };
 
   const handleDeleteEntry = async (id) => {
-    setMenuFor(null);
+    const sesion = entries.find((e) => e._id === id);
+    const nombre = sesion?.descripcion || "Sin descripción";
+    if (!window.confirm(`¿Seguro que querés borrar la sesión “${nombre}”? No se puede deshacer.`)) return;
     try {
       await timeEntryService.delete(id);
       setEntries((prev) => prev.filter((e) => e._id !== id));
@@ -354,14 +355,6 @@ export default function TimeTracker() {
     setExpandedEntry(null);
   }, [openProject]);
 
-  // Cerrar el menú de 3 puntitos al hacer clic en cualquier parte
-  useEffect(() => {
-    if (!menuFor) return undefined;
-    const close = () => setMenuFor(null);
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [menuFor]);
-
   // Totales por proyecto
   const totals = useMemo(() => {
     const map = new Map();
@@ -419,6 +412,7 @@ export default function TimeTracker() {
   };
 
   const openDayAdd = (dateObj) => {
+    setError("");
     setDayAddDate(dateObj);
     setDayForm({ proyecto: NO_PROJECT, nuevo: "", descripcion: "", horas: "", minutos: "" });
   };
@@ -644,6 +638,7 @@ export default function TimeTracker() {
                   />
                 </div>
               </div>
+              {error ? <p className={style.error}>{error}</p> : null}
               <div className={style.modalActions}>
                 <button type="button" className={style.ghostBtn} onClick={() => setDayAddDate(null)}>
                   Cancelar
@@ -975,26 +970,15 @@ export default function TimeTracker() {
                       </span>
                     </button>
                     <span className={style.entryDur}>{fmtDuration(e.duracion)}</span>
-                    <div className={style.menuWrap}>
-                      <button
-                        type="button"
-                        className={style.menuBtn}
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          setMenuFor(menuFor === e._id ? null : e._id);
-                        }}
-                        aria-label="Opciones"
-                      >
-                        ⋯
-                      </button>
-                      {menuFor === e._id ? (
-                        <div className={style.menu}>
-                          <button type="button" onClick={() => handleDeleteEntry(e._id)}>
-                            <FiTrash2 /> Eliminar
-                          </button>
-                        </div>
-                      ) : null}
-                    </div>
+                    <button
+                      type="button"
+                      className={style.deleteBtn}
+                      onClick={() => handleDeleteEntry(e._id)}
+                      aria-label="Eliminar sesión"
+                      title="Eliminar sesión"
+                    >
+                      <FiTrash2 />
+                    </button>
                   </div>
 
                   {isOpen ? (
@@ -1103,6 +1087,7 @@ export default function TimeTracker() {
                 autoFocus
               />
             </div>
+            {error ? <p className={style.error}>{error}</p> : null}
             <div className={style.modalActions}>
               <button type="button" className={style.ghostBtn} onClick={handleCancelFinish}>
                 Cancelar
