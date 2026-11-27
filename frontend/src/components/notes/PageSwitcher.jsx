@@ -22,77 +22,91 @@ function PageSwitcher({
 
   return (
     <div className={style.pages} aria-label="Páginas de la nota">
-      {isEditing ? (
-        <div className={style.pageRename}>
-          <span className={style.pageNumber}>{activeIndex + 1}</span>
-          <input
-            value={editingTitle}
-            autoFocus
-            onFocus={(event) => event.target.select()}
-            onChange={(event) => setEditingTitle(event.target.value)}
-            onBlur={() => onCommitRename(activeIndex)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                onCommitRename(activeIndex);
-              }
-              if (event.key === "Escape") {
-                event.preventDefault();
-                onCancelRename();
-              }
-            }}
-            aria-label="Nombre de la página"
-          />
-        </div>
-      ) : (
-        <ToolMenu
-          title="Elegir página"
-          className={style.pageCurrent}
-          label={
-            <>
-              <span className={style.pageNumber}>{activeIndex + 1}</span>
-              <span className={style.pageName}>{getLabel(active, activeIndex)}</span>
-            </>
-          }
-        >
-          {(close) => (
-            <div className={style.pageList}>
-              {pages.map((page, index) => (
+      {/* Caja de la página: el lápiz va adentro para que se vea qué nombre edita */}
+      <div className={style.pageBox}>
+        {isEditing ? (
+          <div className={style.pageRename}>
+            <span className={style.pageNumber}>{activeIndex + 1}</span>
+            <input
+              value={editingTitle}
+              autoFocus
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => setEditingTitle(event.target.value)}
+              onBlur={() => onCommitRename(activeIndex)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  onCommitRename(activeIndex);
+                }
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  onCancelRename();
+                }
+              }}
+              aria-label="Nombre de la página"
+            />
+          </div>
+        ) : (
+          <ToolMenu
+            title="Elegir página"
+            className={style.pageCurrent}
+            label={
+              <>
+                <span className={style.pageNumber}>{activeIndex + 1}</span>
+                <span className={style.pageName}>{getLabel(active, activeIndex)}</span>
+              </>
+            }
+          >
+            {(close) => (
+              <div className={style.pageList}>
+                {pages.map((page, index) => (
+                  <button
+                    key={`page-${index}`}
+                    type="button"
+                    role="menuitem"
+                    className={`${style.menuItem} ${index === activeIndex ? style.menuItemOn : ""}`}
+                    onClick={() => {
+                      if (index !== activeIndex) onSelect(index);
+                      close();
+                    }}
+                  >
+                    <span className={style.menuItemBody}>
+                      <span className={style.pageNumber}>{index + 1}</span>
+                      <span className={style.pageName}>{getLabel(page, index)}</span>
+                    </span>
+                    {index === activeIndex ? <FiCheck aria-hidden="true" /> : null}
+                  </button>
+                ))}
+                <span className={style.menuLine} />
                 <button
-                  key={`page-${index}`}
                   type="button"
                   role="menuitem"
-                  className={`${style.menuItem} ${index === activeIndex ? style.menuItemOn : ""}`}
+                  className={style.menuItem}
                   onClick={() => {
-                    if (index !== activeIndex) onSelect(index);
+                    onAdd();
                     close();
                   }}
                 >
                   <span className={style.menuItemBody}>
-                    <span className={style.pageNumber}>{index + 1}</span>
-                    <span className={style.pageName}>{getLabel(page, index)}</span>
+                    <FiPlus /> Nueva página
                   </span>
-                  {index === activeIndex ? <FiCheck aria-hidden="true" /> : null}
                 </button>
-              ))}
-              <span className={style.menuLine} />
-              <button
-                type="button"
-                role="menuitem"
-                className={style.menuItem}
-                onClick={() => {
-                  onAdd();
-                  close();
-                }}
-              >
-                <span className={style.menuItemBody}>
-                  <FiPlus /> Nueva página
-                </span>
-              </button>
-            </div>
-          )}
-        </ToolMenu>
-      )}
+              </div>
+            )}
+          </ToolMenu>
+        )}
+        {!isEditing ? (
+          <button
+            type="button"
+            className={style.pagePencil}
+            onClick={() => onStartRename(activeIndex)}
+            title="Cambiar el nombre de la página"
+            aria-label="Cambiar el nombre de la página"
+          >
+            <FiEdit2 />
+          </button>
+        ) : null}
+      </div>
 
       <button
         type="button"
@@ -113,15 +127,6 @@ function PageSwitcher({
         aria-label="Página siguiente"
       >
         <FiChevronRight />
-      </button>
-      <button
-        type="button"
-        className={style.tool}
-        onClick={() => onStartRename(activeIndex)}
-        title="Cambiar el nombre de la página"
-        aria-label="Cambiar el nombre de la página"
-      >
-        <FiEdit2 />
       </button>
       <button
         type="button"

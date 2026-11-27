@@ -538,3 +538,47 @@
 .tool.toolDanger:hover:not(:disabled) {
   background: rgba(224, 54, 37, 0.14);
 }
+
+/* Caja de la página con su lápiz adentro */
+.pageBox {
+  display: inline-flex;
+  align-items: center;
+  width: 250px;
+  max-width: 56vw;
+  height: 30px;
+  margin-right: 4px;
+  padding-right: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+.pageBox:hover,
+.pageBox:focus-within { border-color: #75f94c; }
+.pageBox .pageCurrent,
+.pageBox .pageRename {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  border: none;
+  background: transparent;
+}
+.pagePencil {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #5dc72d;
+  cursor: pointer;
+}
+.pagePencil:hover { background: rgba(117, 249, 76, 0.12); }
+
+@media (max-width: 640px) {
+  .pageBox { flex: 1 1 auto; width: auto; min-width: 0; }
+}
