@@ -1227,3 +1227,17 @@
   opacity: 0.8;
   stroke-width: 2.25;
 }
+
+/* ---- Seleccionado del menú: rojo de la marca (#E03625), sólido ---- */
+:global(body) .rail .railLink.railLinkActive,
+:global(body) .navLink.activeLink {
+  background: #e03625;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+:global(body) .rail .railLink.railLinkActive:hover,
+:global(body) .navLink.activeLink:hover {
+  background: #c92f20;
+  color: #ffffff;
+}

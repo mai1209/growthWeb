@@ -527,3 +527,14 @@
 :global(body[data-theme="light"]) .tool.toolDanger {
   color: #d63a2f;
 }
+
+/* Mismo rojo de la marca para el cesto */
+.tool.toolDanger,
+.tool.toolDanger:hover:not(:disabled),
+:global(body[data-theme="light"]) .tool.toolDanger {
+  color: #e03625;
+}
+
+.tool.toolDanger:hover:not(:disabled) {
+  background: rgba(224, 54, 37, 0.14);
+}
