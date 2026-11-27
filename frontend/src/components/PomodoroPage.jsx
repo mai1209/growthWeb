@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FiPause, FiPlay, FiRotateCcw, FiSettings, FiSkipForward, FiX } from "react-icons/fi";
+import { FiPause, FiPlay, FiRotateCcw, FiSettings, FiSkipForward, FiTrash2, FiX } from "react-icons/fi";
 import style from "../style/Pomodoro.module.css";
 import TimeTracker from "./TimeTracker";
 
@@ -28,7 +28,12 @@ const DEFAULT_SETTINGS = {
   v: 2,
 };
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+// Fecha local: con toISOString() a secas (UTC) el contador del día se
+// reiniciaba a las 21 en Argentina.
+const todayKey = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
 
 const loadJSON = (key, fallback) => {
   try {
@@ -281,7 +286,12 @@ export default function PomodoroPage() {
   };
   const toggleNote = (id) =>
     setNotes((n) => n.map((it) => (it.id === id ? { ...it, done: !it.done } : it)));
-  const deleteNote = (id) => setNotes((n) => n.filter((it) => it.id !== id));
+  // Las pendientes piden confirmación; las ya tildadas se borran directo.
+  const deleteNote = (id) => {
+    const nota = notes.find((it) => it.id === id);
+    if (nota && !nota.done && !window.confirm(`¿Seguro que querés borrar esta nota?\n\n“${nota.text}”`)) return;
+    setNotes((n) => n.filter((it) => it.id !== id));
+  };
 
   // Anillo de progreso
   const R = 140;
@@ -329,8 +339,8 @@ export default function PomodoroPage() {
             <svg className={style.ring} viewBox="0 0 300 300">
               <defs>
                 <linearGradient id="pomoGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#5dc72d" />
-                  <stop offset="100%" stopColor="#3fa98e" />
+                  <stop offset="0%" stopColor="#75f94c" />
+                  <stop offset="100%" stopColor="#75f94c" />
                 </linearGradient>
               </defs>
               <circle className={style.ringTrack} cx="150" cy="150" r={R} />
@@ -430,8 +440,9 @@ export default function PomodoroPage() {
                     className={style.noteDelete}
                     onClick={() => deleteNote(it.id)}
                     aria-label="Eliminar nota"
+                    title="Eliminar nota"
                   >
-                    ✕
+                    <FiTrash2 />
                   </button>
                 </li>
               ))}
