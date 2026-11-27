@@ -26,6 +26,7 @@ import ShoppingLists from "./ShoppingLists";
 import Afirmaciones from "./Afirmaciones";
 import Journaling from "./Journaling";
 import style from "../style/TaskStudio.module.css";
+import { pegarEncabezadosDeTabla } from "../utils/quillTablas";
 import NoteToolbar, { FONT_OPTIONS, LINE_HEIGHT_OPTIONS } from "./notes/NoteToolbar";
 import PageSwitcher from "./notes/PageSwitcher";
 import FindReplace from "./notes/FindReplace";
@@ -742,6 +743,8 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
         table: true,
       },
     });
+
+    pegarEncabezadosDeTabla(quill);
 
     // Capitalización automática del teclado en móvil.
     quill.root.setAttribute("autocapitalize", "sentences");
