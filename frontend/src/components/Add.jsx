@@ -70,6 +70,14 @@ const MODE_CONFIG = {
   },
 };
 
+// En celular: primero los 4 tipos y debajo la variante del tipo elegido
+const MODE_GROUPS = [
+  { label: "Ingreso", options: [["ingreso", "Una vez"], ["ingreso-fijo", "Fijo"]] },
+  { label: "Egreso", options: [["egreso", "Una vez"], ["egreso-fijo", "Fijo"]] },
+  { label: "Ahorro", options: [["ahorro", "Sumar"], ["ahorro-uso", "Usar"]] },
+  { label: "Deuda", options: [["deuda", "Deuda"]] },
+];
+
 // Íconos disponibles para las categorías (emoji: funcionan igual en web y app)
 export const CATEGORY_EMOJIS = [
   // Comida y bebida
@@ -243,6 +251,9 @@ function Add({ onMovementAdded, movementToEdit, only, defaultCurrency = "ARS", i
     [selectedMode]
   );
   const isDebtMode = mode.tipo === "deuda";
+  const activeGroup =
+    MODE_GROUPS.find((group) => group.options.some(([key]) => key === selectedMode)) ||
+    MODE_GROUPS[0];
 
   const CustomDateInput = forwardRef(({ value, onClick, id }, ref) => (
     <input
@@ -438,6 +449,53 @@ function Add({ onMovementAdded, movementToEdit, only, defaultCurrency = "ARS", i
               {config.title}
             </button>
           ))}
+        </div>
+      )}
+
+      {!only && !isEditing && (
+        <div className={style.modeMobile}>
+          <div className={style.modeTypes} role="group" aria-label="Tipo de movimiento">
+            {MODE_GROUPS.map((group) => {
+              const active = group === activeGroup;
+              return (
+                <button
+                  key={group.label}
+                  type="button"
+                  aria-pressed={active}
+                  className={`${style.modeType} ${
+                    active ? style[`modeActive_${mode.tone}`] || "" : ""
+                  }`}
+                  onClick={() => {
+                    if (!active) setSelectedMode(group.options[0][0]);
+                  }}
+                >
+                  {group.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeGroup.options.length > 1 && (
+            <div
+              className={style.modeVariants}
+              role="group"
+              aria-label={`Opciones de ${activeGroup.label.toLowerCase()}`}
+            >
+              {activeGroup.options.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={selectedMode === key}
+                  className={`${style.modeVariant} ${
+                    selectedMode === key ? style.modeVariantActive : ""
+                  }`}
+                  onClick={() => setSelectedMode(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
