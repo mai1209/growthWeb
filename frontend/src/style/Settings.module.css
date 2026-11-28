@@ -137,10 +137,6 @@
   font-weight: 800;
 }
 
-.mobileTabs {
-  display: none;
-}
-
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -715,35 +711,6 @@
 
   .header h1 {
     font-size: 1.4rem;
-  }
-
-  .mobileTabs {
-    display: flex;
-    gap: 0.6rem;
-    overflow-x: auto;
-    padding-bottom: 0.2rem;
-  }
-
-  .mobileTab {
-    min-height: 42px;
-    padding: 0.65rem 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-pill);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    background: var(--surface-input);
-    color: var(--color-muted);
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
-  }
-
-  .mobileTabActive {
-    color: var(--accent);
-    background: var(--accent-surface);
-    border-color: var(--accent-border);
   }
 
   .formGrid {
@@ -2424,4 +2391,93 @@
 :global(body) .perfil .profileAvatar {
   background: var(--background-color, #071821);
   border-color: var(--background-color, #071821);
+}
+
+/* ---- Ajustes en celular: lista de secciones y cada una en su pantalla ---- */
+.mobileMenu,
+.mobileBack {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  /* El fondo lo pone la pantalla: así no queda una franja a media altura */
+  .ajustes {
+    background: transparent;
+  }
+
+  .ajustes.enLista > :not(.mobileMenu):not(.modalOverlay) {
+    display: none;
+  }
+
+  .mobileMenu {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .mobileMenu .mobileMenuTitle {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .mobileList {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .mobileRow {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.8rem;
+    border: none;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.76rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobileRow + .mobileRow {
+    border-top: 1px solid var(--border-color);
+  }
+
+  .mobileRowIcon {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    color: var(--color-muted);
+  }
+
+  .mobileRowDanger .mobileRowIcon {
+    color: #e03625;
+  }
+
+  .mobileRowArrow {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    margin-left: auto;
+    color: var(--color-muted);
+  }
+
+  .mobileBack {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 0.25rem;
+    min-height: 34px;
+    padding: 0 0.7rem 0 0.4rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
 }

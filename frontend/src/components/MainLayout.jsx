@@ -122,12 +122,7 @@ function MainLayout({
     setIsMobilePanelOpen((prev) => !prev);
   }, []);
 
-  const mobilePanelLabel =
-    location.pathname === "/notas"
-      ? "Notas"
-      : location.pathname === "/ajustes"
-        ? "Ajustes"
-        : "Dashboard";
+  const mobilePanelLabel = location.pathname === "/notas" ? "Notas" : "Dashboard";
 
   return (
     <div className={style.shell}>
@@ -139,7 +134,8 @@ function MainLayout({
         onCloseMobileMenu={handleCloseMobileMenu}
         onToggleMobilePanel={handleToggleMobilePanel}
         onCloseMobilePanel={handleCloseMobilePanel}
-        panelContent={sidebarContent}
+        // Ajustes en celular tiene su propia lista en la página, sin panel aparte
+        panelContent={location.pathname === "/ajustes" ? null : sidebarContent}
         panelLabel={mobilePanelLabel}
         theme={theme}
         onThemeToggle={onThemeToggle}

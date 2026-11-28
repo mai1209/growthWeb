@@ -32,6 +32,7 @@ import {
   FiUser,
   FiX,
   FiAlertTriangle,
+  FiChevronLeft,
 } from "react-icons/fi";
 import { authService, googleService, fiscalService, communityService, movimientoService, taskService } from "../api";
 import { GOOGLE_CALENDAR_HABILITADO } from "../featureFlags";
@@ -79,6 +80,9 @@ const TAB_META = {
   },
 };
 
+// Orden de la lista de secciones en celular (borrar datos, al final)
+const MOBILE_ORDER = ["password", "integraciones", "facturacion", "tema", "apoyar", "datos"];
+
 const getInitials = (profile) => {
   const source = profile.fullName || profile.username || profile.email || "U";
   return source
@@ -125,6 +129,11 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
     : TAB_META[searchParams.get("tab")]
     ? searchParams.get("tab")
     : "tema";
+  // En celular: sin pestaña en la URL se ve la lista de secciones. Las que están
+  // "Próximamente" son ventanas, así que se abren sobre la lista.
+  const esVentana =
+    activeTab === "facturacion" || (activeTab === "integraciones" && !GOOGLE_CALENDAR_HABILITADO);
+  const enSeccion = Boolean(TAB_META[searchParams.get("tab")]) && !esVentana;
 
   // Borrar datos de finanzas: modal con confirmación escrita
   const [wipeOpen, setWipeOpen] = useState(false);
@@ -524,6 +533,13 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
     setResetUrl("");
   };
 
+  const volverALaLista = () => {
+    setSearchParams({});
+    setError("");
+    setMessage("");
+    setResetUrl("");
+  };
+
   const handleProfileChange = (field, value) => {
     setProfile((prev) => ({ ...prev, [field]: value }));
   };
@@ -862,26 +878,40 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
   );
 
   return (
-    <section className={`${style.container} ${perfilOnly ? style.perfil : style.ajustes}`}>
- 
-      {!perfilOnly && (
-        <div className={style.mobileTabs}>
-          {Object.entries(TAB_META).map(([key, tab]) => {
-            const Icon = tab.icon;
+    <section
+      className={`${style.container} ${
+        perfilOnly
+          ? style.perfil
+          : `${style.ajustes} ${enSeccion ? style.enSeccion : style.enLista}`
+      }`}
+    >
+      {!perfilOnly && !enSeccion && (
+        <nav className={style.mobileMenu} aria-label="Secciones de ajustes">
+          <h1 className={style.mobileMenuTitle}>Ajustes</h1>
+          <div className={style.mobileList}>
+            {MOBILE_ORDER.map((key) => {
+              const { title, icon: Icon } = TAB_META[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={`${style.mobileRow} ${key === "datos" ? style.mobileRowDanger : ""}`}
+                  onClick={() => handleTabChange(key)}
+                >
+                  <Icon className={style.mobileRowIcon} />
+                  <span>{title}</span>
+                  <FiChevronRight className={style.mobileRowArrow} />
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
-            return (
-              <button
-                key={key}
-                type="button"
-                className={`${style.mobileTab} ${activeTab === key ? style.mobileTabActive : ""}`}
-                onClick={() => handleTabChange(key)}
-              >
-                <Icon />
-                {tab.title}
-              </button>
-            );
-          })}
-        </div>
+      {!perfilOnly && enSeccion && (
+        <button type="button" className={style.mobileBack} onClick={volverALaLista}>
+          <FiChevronLeft /> Ajustes
+        </button>
       )}
 
       {activeTab === "perfil" ? (
@@ -1744,7 +1774,7 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
       {activeTab === "integraciones" && !GOOGLE_CALENDAR_HABILITADO ? (
         <div
           className={style.modalOverlay}
-          onClick={() => setSearchParams({ tab: "tema" })}
+          onClick={() => setSearchParams({})}
           role="presentation"
         >
           <div
@@ -1758,7 +1788,7 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
               <button
                 type="button"
                 className={style.modalClose}
-                onClick={() => setSearchParams({ tab: "tema" })}
+                onClick={() => setSearchParams({})}
                 aria-label="Cerrar"
               >
                 <FiX />
@@ -1777,7 +1807,7 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
               <button
                 type="button"
                 className={style.saveButton}
-                onClick={() => setSearchParams({ tab: "tema" })}
+                onClick={() => setSearchParams({})}
               >
                 Entendido
               </button>
@@ -1853,7 +1883,7 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
       {activeTab === "facturacion" ? (
         <div
           className={style.modalOverlay}
-          onClick={() => setSearchParams({ tab: "perfil" })}
+          onClick={() => setSearchParams({})}
           role="presentation"
         >
           <div
@@ -1867,7 +1897,7 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
               <button
                 type="button"
                 className={style.modalClose}
-                onClick={() => setSearchParams({ tab: "perfil" })}
+                onClick={() => setSearchParams({})}
                 aria-label="Cerrar"
               >
                 <FiX />
@@ -1886,7 +1916,7 @@ function SettingsPage({ theme, onThemeToggle, mode, currentWorkspace }) {
               <button
                 type="button"
                 className={style.saveButton}
-                onClick={() => setSearchParams({ tab: "perfil" })}
+                onClick={() => setSearchParams({})}
               >
                 Entendido
               </button>
