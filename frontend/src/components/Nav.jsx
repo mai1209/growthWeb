@@ -584,7 +584,7 @@ function Nav({
           <div className={style.backdrop} onClick={onCloseMobileMenu} />
           <div className={style.drawer}>
             <div className={style.drawerHeader}>
-              <h3>Menú Principal</h3>
+              <h3>Menú principal</h3>
               <button onClick={onCloseMobileMenu}><FiX /></button>
             </div>
             <div className={style.drawerContent}>
@@ -595,7 +595,7 @@ function Nav({
                   <FiSettings /> Ajustes
                 </NavLink>
                 <button onClick={handleLogout} className={style.logoutBtnFull}>
-                  <FiLogOut /> Cerrar Sesión
+                  <FiLogOut /> Cerrar sesión
                 </button>
               </div>
             </div>
