@@ -553,93 +553,6 @@
   background-color: rgba(17, 24, 21, 0.18);
 }
 
-:global(.react-datepicker-popper) {
-  z-index: 2600 !important;
-}
-
-:global(.react-datepicker) {
-  font-family: inherit !important;
-  overflow: hidden;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.98),
-    rgba(246, 250, 244, 0.98)
-  ) !important;
-  border: 1px solid rgba(18, 24, 20, 0.1) !important;
-  border-radius: 18px !important;
-  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.2) !important;
-}
-
-/* Triángulo que apunta al campo de fecha */
-:global(.react-datepicker__triangle) {
-  display: none;
-}
-:global(.react-datepicker__triangle::before) {
-  display: none;
-}
-
-/* Cabecera (donde va el mes y las flechas) */
-:global(.react-datepicker__header) {
-  background: transparent !important;
-  border-bottom: 1px solid rgba(18, 24, 20, 0.08) !important;
-  padding: 14px 12px 8px !important;
-}
-
-/* Color del texto del mes (ej: "Septiembre 2025") */
-:global(.react-datepicker__current-month) {
-  color: #111813 !important;
-  font-size: 0.96rem !important;
-  font-weight: 800 !important;
-}
-
-/* Estilo de las flechas de navegación */
-:global(.react-datepicker__navigation-arrow) {
-  border-color: #111813 !important;
-}
-:global(
-  .react-datepicker__navigation:hover .react-datepicker__navigation-arrow
-) {
-  border-color: #3b7f26 !important;
-}
-
-/* Días de la semana (Lu, Ma, Mi...) */
-:global(.react-datepicker__day-name) {
-  color: rgba(18, 24, 20, 0.54) !important;
-  font-size: 0.72rem !important;
-  font-weight: 800 !important;
-  text-transform: uppercase;
-}
-
-/* Estilo para todos los días (los números) */
-:global(.react-datepicker__day) {
-  color: #111813 !important;
-  border-radius: 999px !important;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-
-/* Día al pasar el mouse por encima */
-:global(.react-datepicker__day:hover) {
-  background-color: rgba(144, 211, 106, 0.16) !important;
-  color: #111813 !important;
-}
-
-:global(.react-datepicker__day--selected) {
-  background: #5dc72d !important;
-  color: #111813 !important;
-  font-weight: 900 !important;
-}
-
-:global(.react-datepicker__day--today) {
-  font-weight: 900;
-  color: #2d7d1c !important;
-}
-
-:global(.react-datepicker__day--outside-month) {
-  opacity: 0.5 !important;
-}
-
 .editButton {
   position: relative;
   z-index: 2;
@@ -1485,10 +1398,6 @@
 
 .taskDatepickerPopper {
   padding-top: 0.45rem;
-}
-
-.taskDatepickerPopper :global(.react-datepicker) {
-  min-width: 286px;
 }
 
 .taskColorPicker {
@@ -3384,12 +3293,6 @@
 :global(body) .taskModal .cancelButton { background: transparent; }
 :global(body) .taskModal .saveTaskButton {
   border: 1px solid #75f94c;
-  background: #75f94c;
-  color: #06210a;
-}
-
-.taskDatepickerPopper :global(.react-datepicker__day--selected),
-.taskDatepickerPopper :global(.react-datepicker__day--keyboard-selected) {
   background: #75f94c;
   color: #06210a;
 }
