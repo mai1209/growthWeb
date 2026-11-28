@@ -349,6 +349,9 @@ function Afirmaciones() {
                       background: `${tint}1f`,
                       borderColor: resaltadas.has(i) ? tint : `${tint}59`,
                       borderWidth: resaltadas.has(i) ? 2 : 1,
+                      // Color del titileo y desfase para que no se muevan todas juntas
+                      "--tinte": tint,
+                      "--desfase": `${(i % 7) * -1.3}s`,
                     }
                   : undefined
               }
@@ -369,6 +372,11 @@ function Afirmaciones() {
               />
               {escrita ? (
                 <>
+                  <span className={style.destellos} aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
                   <button
                     type="button"
                     className={`${style.cartaResaltar} ${
