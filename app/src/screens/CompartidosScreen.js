@@ -21,6 +21,9 @@ import AddDebtModal from "../components/AddDebtModal";
 import AddMemberModal from "../components/AddMemberModal";
 import SettleDebtModal from "../components/SettleDebtModal";
 
+const AYUDA =
+  "Vinculá participantes por email, cargá quién pagó cada gasto y la app calcula cuánto le corresponde a cada uno.";
+
 const fmtDate = (value) => (value ? String(value).slice(0, 10) : "");
 const signedMoney = (amount, currency) => {
   const n = Number(amount) || 0;
@@ -414,9 +417,19 @@ export default function CompartidosScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={[]}>
       <View style={styles.listHeader}>
-        <Text style={styles.listTitle} numberOfLines={1}>
-          Grupos compartidos
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.listTitle} numberOfLines={1}>
+            Grupos compartidos
+          </Text>
+          <TouchableOpacity
+            onPress={() => Alert.alert("Gastos compartidos", AYUDA)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Cómo funciona"
+          >
+            <Ionicons name="information-circle-outline" size={19} color={colors.muted} />
+          </TouchableOpacity>
+        </View>
         <TouchableOpacity style={styles.newBtn} onPress={() => setShowCreate(true)}>
           <Ionicons name="add" size={18} color="#fff" />
           <Text style={styles.newBtnText}>Nuevo</Text>
@@ -469,15 +482,16 @@ const makeStyles = (colors) => StyleSheet.create({
     paddingTop: 2,
     paddingBottom: 8,
   },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
   listTitle: { flexShrink: 1, color: colors.text, fontSize: 17, fontWeight: "800" },
   newBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
     backgroundColor: colors.greenBright,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   newBtnText: { color: "#fff", fontWeight: "800" },
   empty: { color: colors.muted, textAlign: "center", marginTop: 30 },

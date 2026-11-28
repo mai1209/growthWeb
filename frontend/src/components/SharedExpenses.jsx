@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FiInfo, FiPlus } from "react-icons/fi";
 import style from "../style/SharedExpenses.module.css";
 import { sharedGroupsService } from "../api";
 import { CURRENCY_OPTIONS, formatMoney, formatSignedMoney } from "../utils/finance";
@@ -266,6 +267,18 @@ function SharedExpenses() {
   const expenseSectionRef = useRef(null);
   const [pendingExpenseFocus, setPendingExpenseFocus] = useState(false);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [infoAbierta, setInfoAbierta] = useState(false);
+  const infoRef = useRef(null);
+
+  // La ayuda se cierra al tocar afuera
+  useEffect(() => {
+    if (!infoAbierta) return undefined;
+    const cerrar = (event) => {
+      if (!infoRef.current?.contains(event.target)) setInfoAbierta(false);
+    };
+    document.addEventListener("pointerdown", cerrar);
+    return () => document.removeEventListener("pointerdown", cerrar);
+  }, [infoAbierta]);
 
   const isCreating = !selectedGroupId;
   // Vista principal (cards de grupos) cuando no hay grupo seleccionado ni se está creando
@@ -920,18 +933,34 @@ function SharedExpenses() {
   return (
     <section className={style.container}>
       <div className={style.hero}>
-        <div>
+        <div className={style.heroTitle} ref={infoRef}>
           <p className={style.kicker}>Gastos compartidos</p>
-          <p className={style.heroText}>
-            Vincula participantes por email, carga quién pagó cada gasto y deja que
-            el sistema calcule cuánto corresponde a cada uno.
-          </p>
+          <span className={style.heroInfo}>
+            <button
+              type="button"
+              className={style.heroInfoButton}
+              aria-label="Cómo funciona"
+              aria-expanded={infoAbierta}
+              aria-describedby="ayuda-compartidos"
+              onClick={() => setInfoAbierta((abierta) => !abierta)}
+            >
+              <FiInfo />
+            </button>
+            <span
+              id="ayuda-compartidos"
+              role="tooltip"
+              className={`${style.heroInfoText} ${infoAbierta ? style.heroInfoTextOpen : ""}`}
+            >
+              Vincula participantes por email, carga quién pagó cada gasto y deja que
+              el sistema calcule cuánto corresponde a cada uno.
+            </span>
+          </span>
         </div>
 
         <div className={style.heroActions}>
           {showLanding ? (
             <button type="button" className={style.newGroupButton} onClick={handleStartNewGroup}>
-              Nuevo grupo
+              <FiPlus /> Nuevo grupo
             </button>
           ) : (
             <button

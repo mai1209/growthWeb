@@ -1346,3 +1346,86 @@
 .expenseSide strong {
   font-weight: 500;
 }
+
+/* ---- Cabecera: título con la ayuda en una (i) y "Nuevo grupo" más bajo ---- */
+.hero {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 1rem;
+}
+
+.heroTitle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.heroTitle .kicker {
+  margin: 0;
+}
+
+.heroInfo {
+  display: inline-flex;
+}
+
+.heroInfoButton {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.heroInfoButton svg {
+  width: 14px;
+  height: 14px;
+}
+
+.heroInfoText {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: min(280px, 78vw);
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--color-text);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease, visibility 0.15s;
+}
+
+.heroInfoTextOpen,
+.heroInfoButton:focus-visible + .heroInfoText {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .heroInfo:hover .heroInfoText {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+.heroActions .newGroupButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
