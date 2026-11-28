@@ -7,7 +7,7 @@ import { capitalizarPrimera } from "../utils/texto";
 import {
   DEFAULT_PRIORIDADES,
   PRIORIDAD_COLORES,
-  colorDePrioridad,
+  colorDeTarea,
 } from "../utils/prioridades";
 import {
   filterTasksForDate,
@@ -93,19 +93,6 @@ const initialFormData = {
   esRecurrente: false,
   diasRepeticion: [],
 };
-
-const colorOptions = [
-  "color1",
-  "color2",
-  "color3",
-  "color4",
-  "color5",
-  "color6",
-  "color7",
-  "color8",
-  "color9",
-  "color10",
-];
 
 // ===== Helpers de Calendario / Historial =====
 const WEEKDAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -308,8 +295,6 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
   const [prioridadError, setPrioridadError] = useState("");
   // Colores elegidos a mano con el "+" (se suman a los 5 principales)
   const [prioridadColoresExtra, setPrioridadColoresExtra] = useState([]);
-  // Colores de tarea elegidos a mano con el "+" (se suman a los 5 principales)
-  const [taskColoresExtra, setTaskColoresExtra] = useState([]);
   const [formError, setFormError] = useState("");
   const [formSuccess, setFormSuccess] = useState("");
   const [formSaving, setFormSaving] = useState(false);
@@ -568,6 +553,9 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
     setIsTaskModalOpen(true);
   };
 
+  const existePrioridad = (nombre) =>
+    prioridades.some((p) => p.nombre.toLowerCase() === String(nombre).toLowerCase());
+
   const handleOpenNewTask = (presetDate) => {
     // Si viene una fecha válida (ej. desde el calendario), la pre-cargamos
     const fecha =
@@ -575,8 +563,12 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
         ? new Date(presetDate)
         : new Date();
 
+    const urgencia = existePrioridad(initialFormData.urgencia)
+      ? initialFormData.urgencia
+      : prioridades[0].nombre;
+
     setEditingTask(null);
-    setFormData({ ...initialFormData, fecha });
+    setFormData({ ...initialFormData, fecha, urgencia });
     setFormError("");
     setFormSuccess("");
     setIsTaskDatePickerOpen(false);
@@ -631,10 +623,6 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
     setIsTaskDatePickerOpen(false);
   };
 
-  const handleColorSelect = (color) => {
-    setFormData((prev) => ({ ...prev, color }));
-  };
-
   const abrirNuevaPrioridad = () => {
     setPrioridadError("");
     setPrioridadEditor({ original: null, nombre: "", color: PRIORIDAD_COLORES[0] });
@@ -645,8 +633,8 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
     setPrioridadEditor({ original: p.nombre, nombre: p.nombre, color: p.color });
   };
 
-  const guardarPrioridades = async (lista, nombreElegido) => {
-    const { data } = await taskService.savePrioridades(lista);
+  const guardarPrioridades = async (lista, nombreElegido, cambio) => {
+    const { data } = await taskService.savePrioridades(lista, cambio);
     const nuevas = Array.isArray(data?.prioridades) && data.prioridades.length ? data.prioridades : lista;
     setPrioridades(nuevas);
     if (nombreElegido !== undefined) {
@@ -677,7 +665,14 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
         )
       : [...prioridades, { nombre, color: prioridadEditor.color }];
     try {
-      await guardarPrioridades(lista, nombre);
+      const original = prioridadEditor.original;
+      await guardarPrioridades(
+        lista,
+        nombre,
+        original ? { de: original, nombre, color: prioridadEditor.color } : undefined
+      );
+      // Las tareas que usaban esa prioridad cambiaron en el server
+      if (original) await fetchTasks();
     } catch (err) {
       setPrioridadError(err?.response?.data?.message || "No se pudo guardar la prioridad.");
     }
@@ -753,6 +748,7 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
 
       const payload = {
         ...formData,
+        color: colorDeTarea(prioridades, formData),
         meta: formData.meta.trim(),
         tipo: "task",
         workspace: activeWorkspace,
@@ -839,17 +835,9 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
             <span className={style.agendaDot} />
           </div>
           <div
-            className={`${style.taskCard} ${
-              completed ? style.completed : ""
-            } ${style[task.color] || style.color1}`}
-            style={(() => {
-              // La tarjeta entera se pinta con el color de la prioridad; si la
-              // prioridad no tiene color, con el color propio de la tarea.
-              const fondo =
-                colorDePrioridad(prioridades, task.urgencia) ||
-                (task.color?.startsWith?.("#") ? task.color : null);
-              return fondo ? { background: fondo } : undefined;
-            })()}
+            className={`${style.taskCard} ${completed ? style.completed : ""}`}
+            // La tarjeta entera se pinta con el color de la prioridad
+            style={{ background: colorDeTarea(prioridades, task) }}
           >
             <div className={style.taskTop}>
               {/* Izquierda: opciones (tres puntitos) */}
@@ -1008,12 +996,10 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
                     return (
                       <span
                         key={t._id}
-                        className={`${style.calendarDot} ${style[t.color] || style.color1} ${
+                        className={`${style.calendarDot} ${
                           done ? style.calendarDotDone : ""
                         }`}
-                        style={
-                          t.color?.startsWith?.("#") ? { background: t.color } : undefined
-                        }
+                        style={{ background: colorDeTarea(prioridades, t) }}
                       />
                     );
                   })}
@@ -1628,6 +1614,9 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
 
               <div className={style.formField}>
                 <span>Prioridad</span>
+                <p className={style.prioridadAyuda}>
+                  Define el color de la tarea. Se cambia con el lápiz.
+                </p>
                 <div className={style.momentoGrid}>
                   {prioridades.map((p) => {
                     const activa =
@@ -1694,6 +1683,9 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
                         }
                       }}
                     />
+                    <p className={style.prioridadAyuda}>
+                      Color de todas las tareas con esta prioridad
+                    </p>
                     {/* 5 colores principales + los elegidos a mano + "+" para otro */}
                     <div className={style.prioridadColores}>
                       {[
@@ -1765,44 +1757,21 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
               </div>
 
               <div className={style.formField}>
-                <span>Color</span>
-                {/* 5 colores principales + los elegidos a mano + "+" para otro */}
-                <div className={style.taskColorPicker}>
-                  {[
-                    ...colorOptions.slice(0, 5),
-                    ...taskColoresExtra,
-                    ...(colorOptions.slice(0, 5).includes(formData.color) ||
-                    taskColoresExtra.includes(formData.color) ||
-                    !formData.color
-                      ? []
-                      : [formData.color]),
-                  ].map((color) => {
-                    const esHex = color.startsWith("#");
-                    return (
-                      <button
-                        key={color}
-                        type="button"
-                        className={`${style.taskColorButton} ${esHex ? "" : style[color]} ${
-                          formData.color === color ? style.taskColorSelected : ""
-                        }`}
-                        style={esHex ? { background: color } : undefined}
-                        onClick={() => handleColorSelect(color)}
-                        aria-label={`Elegir color ${color}`}
-                      />
-                    );
-                  })}
-                  <label className={style.taskColorMas} title="Elegir otro color">
-                    <FiPlus />
-                    <input
-                      type="color"
-                      value={formData.color?.startsWith?.("#") ? formData.color : "#5dc72d"}
-                      onChange={(e) => {
-                        const c = e.target.value.toLowerCase();
-                        setTaskColoresExtra((prev) => (prev.includes(c) ? prev : [...prev, c]));
-                        handleColorSelect(c);
-                      }}
-                    />
-                  </label>
+                <span>Así se va a ver</span>
+                <div
+                  className={style.vistaPrevia}
+                  style={{
+                    // Mientras se edita una prioridad, muestra el color que se está probando
+                    background:
+                      prioridadEditor &&
+                      (prioridadEditor.original || "").toLowerCase() ===
+                        (formData.urgencia || "").toLowerCase()
+                        ? prioridadEditor.color
+                        : colorDeTarea(prioridades, formData),
+                  }}
+                >
+                  <strong>{formData.meta.trim() || "Tu tarea"}</strong>
+                  <small>{formData.urgencia}</small>
                 </div>
               </div>
 

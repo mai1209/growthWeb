@@ -1400,28 +1400,6 @@
   padding-top: 0.45rem;
 }
 
-.taskColorPicker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-}
-
-.taskColorButton {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  cursor: pointer;
-  padding: 0;
-}
-
-.taskColorSelected {
-  transform: translateY(-2px);
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.9),
-    0 0 0 5px rgba(59, 203, 35, 0.24);
-}
-
 .repeatToggle {
   width: fit-content;
   display: inline-flex;
@@ -2637,7 +2615,6 @@
   font-size: 0.7rem;
 }
 
-
 .progressLabel {
   font-size: 0.68rem;
   letter-spacing: 0.14em;
@@ -2841,27 +2818,6 @@
 }
 
 /* "+" para elegir cualquier color de tarea (mismo tamaño que los cuadrados) */
-.taskColorMas {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  border: 1.5px dashed var(--border-color, rgba(216, 241, 224, 0.3));
-  color: var(--color-muted);
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.taskColorMas input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
 
 /* ---- Modal Nueva tarea: todo con bordes más cuadrados ---- */
 .taskModal {
@@ -2897,8 +2853,6 @@
   border-radius: 8px;
 }
 
-.taskColorButton,
-.taskColorMas,
 .prioridadColor,
 .prioridadColorMas {
   border-radius: 8px;
@@ -3082,7 +3036,6 @@
   font-weight: 800;
 }
 
-
 /* =====================================================================
    Tareas: todo más chico y fino, bordes cuadrados, sin sombras y con el
    mismo verde (#75f94c) de los botones de afuera.
@@ -3250,13 +3203,6 @@
 .prioridadEditar svg { width: 10px; height: 10px; }
 .horaSelect { min-height: 32px; font-size: 0.76rem; font-weight: 400; }
 
-.taskColorPicker { gap: 0.45rem; }
-.taskColorButton, .taskColorMas { width: 26px; height: 26px; border-radius: 7px; }
-.taskColorSelected {
-  transform: none;
-  box-shadow: 0 0 0 2px var(--panel-background), 0 0 0 3.5px #75f94c;
-}
-
 .repeatToggle { gap: 0.45rem; font-size: 0.72rem; font-weight: 400; }
 .repeatToggle input { width: 16px; height: 16px; border-width: 1.5px; border-radius: 5px; border-color: #75f94c; }
 .repeatToggle input:checked { background: #75f94c; }
@@ -3383,5 +3329,46 @@
 .historyNav span::first-letter,
 .calendarNav span::first-letter,
 .dayActionHeader h2::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---- El color de la tarea sale de la prioridad ---- */
+.prioridadAyuda {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.64rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.vistaPrevia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  color: #111813;
+}
+
+.vistaPrevia strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vistaPrevia small {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.12);
+  font-size: 0.64rem;
+  font-weight: 400;
+}
+
+.vistaPrevia small::first-letter {
   text-transform: uppercase;
 }

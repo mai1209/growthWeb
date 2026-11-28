@@ -726,6 +726,24 @@ export const getPrioridades = async (req, res) => {
   }
 };
 
+// Si se editó una prioridad (nombre o color), sus tareas la siguen: si no, al
+// renombrarla quedaban apuntando a un nombre que ya no existe y sin su color.
+const actualizarTareasDePrioridad = async (userId, cambio, lista) => {
+  const de = typeof cambio?.de === "string" ? cambio.de.trim() : "";
+  const nombre = typeof cambio?.nombre === "string" ? cambio.nombre.trim().toLowerCase() : "";
+  const nueva = lista.find((p) => p.nombre.toLowerCase() === nombre);
+  if (!de || !nueva) return;
+  const escapado = de.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await Task.updateMany(
+    {
+      user: userId,
+      tipo: { $nin: ["note", "shopping"] },
+      urgencia: new RegExp(`^${escapado}$`, "i"),
+    },
+    { $set: { urgencia: nueva.nombre, color: nueva.color } }
+  );
+};
+
 // Reemplaza la lista completa.
 export const savePrioridades = async (req, res) => {
   try {
@@ -734,6 +752,7 @@ export const savePrioridades = async (req, res) => {
       return res.status(400).json({ message: "Tiene que haber al menos una prioridad" });
     }
     await User.findByIdAndUpdate(req.user.id, { prioridadesTarea: lista });
+    await actualizarTareasDePrioridad(req.user.id, req.body?.cambio, lista);
     res.json({ prioridades: lista });
   } catch (error) {
     res.status(500).json({ message: "Error al guardar las prioridades", error: error.message });
