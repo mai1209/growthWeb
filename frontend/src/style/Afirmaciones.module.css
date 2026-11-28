@@ -770,3 +770,26 @@
   .cartaInput { font-size: 0.82rem; }
   .leer { width: 100%; }
 }
+
+/* ---- Borrados: en rojo fijo y crecen un poco con el mouse encima ---- */
+.resetBtn,
+.resetBtn:hover {
+  border-color: rgba(224, 54, 37, 0.5);
+  background: transparent;
+  color: #e03625;
+}
+
+.resetBtn,
+.cartaG .cartaBorrar {
+  transition: transform 0.15s ease;
+}
+
+.resetBtn:hover,
+.resetBtn:focus-visible {
+  transform: scale(1.06);
+}
+
+.cartaG .cartaBorrar:hover,
+.cartaG .cartaBorrar:focus-visible {
+  transform: scale(1.25);
+}
