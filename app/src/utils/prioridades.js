@@ -37,3 +37,15 @@ export const textoSobre = (hex) => {
   const b = parseInt(hex.slice(5, 7), 16);
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#16241d" : "#ffffff";
 };
+
+// Claves de color viejas de las tareas (antes se elegían a mano).
+const COLORES_VIEJOS = Object.fromEntries(
+  [...PRIORIDAD_COLORES, "#dfe6d4"].map((hex, i) => [`color${i + 1}`, hex])
+);
+
+// El color de una tarea es el de su prioridad. Solo si la prioridad ya no
+// existe (se borró) se usa el color que la tarea tenía guardado.
+export const colorDeTarea = (prioridades, tarea) =>
+  colorDePrioridad(prioridades, tarea?.urgencia) ||
+  COLORES_VIEJOS[tarea?.color] ||
+  (tarea?.color?.startsWith?.("#") ? tarea.color : PRIORIDAD_COLORES[0]);

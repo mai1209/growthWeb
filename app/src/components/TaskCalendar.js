@@ -10,9 +10,9 @@ import {
   shiftPeriod,
   WEEKDAY_LABELS,
 } from "../utils/tasks";
-import { TASK_COLORS } from "./TaskFormModal";
+import { colorDeTarea } from "../utils/prioridades";
 
-export default function TaskCalendar({ tasks, onDayPress }) {
+export default function TaskCalendar({ tasks, prioridades, onDayPress }) {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const [ref, setRef] = useState(new Date());
@@ -63,9 +63,7 @@ export default function TaskCalendar({ tasks, onDayPress }) {
                           style={[
                             styles.dot,
                             {
-                              backgroundColor:
-                                TASK_COLORS[t.color] ||
-                                (t.color?.startsWith?.("#") ? t.color : TASK_COLORS.color1),
+                              backgroundColor: colorDeTarea(prioridades, t),
                             },
                             done && { opacity: 0.35 },
                           ]}

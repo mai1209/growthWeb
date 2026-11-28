@@ -68,7 +68,9 @@ export const taskService = {
   create: (data) => api.post("/api/task", data),
   // 🎨 Prioridades personalizadas (nombre + color)
   getPrioridades: () => api.get("/api/task/prioridades"),
-  savePrioridades: (prioridades) => api.put("/api/task/prioridades", { prioridades }),
+  // "cambio" ({ de, nombre, color }) actualiza las tareas de la prioridad editada
+  savePrioridades: (prioridades, cambio) =>
+    api.put("/api/task/prioridades", { prioridades, cambio }),
   // 🏷️ Etiquetas de notas (nombre + color)
   getEtiquetasNotas: () => api.get("/api/task/etiquetas-notas"),
   saveEtiquetasNotas: (etiquetas) => api.put("/api/task/etiquetas-notas", { etiquetas }),

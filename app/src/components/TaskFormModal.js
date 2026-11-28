@@ -16,7 +16,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { taskService } from "../api";
 import { useTheme } from "../theme";
 import ColorPickerModal from "./ColorPickerModal";
-import { DEFAULT_PRIORIDADES, PRIORIDAD_COLORES } from "../utils/prioridades";
+import {
+  DEFAULT_PRIORIDADES,
+  PRIORIDAD_COLORES,
+  colorDeTarea,
+} from "../utils/prioridades";
 
 const MOMENTOS = [
   { value: "Mañana", label: "Mañana", icon: "sunny-outline" },
@@ -24,19 +28,6 @@ const MOMENTOS = [
   { value: "Noche", label: "Noche", icon: "moon-outline" },
   { value: "", label: "Indiferente", icon: "remove-outline" },
 ];
-
-export const TASK_COLORS = {
-  color1: "#5dc72d",
-  color2: "#ff7a35",
-  color3: "#f0c419",
-  color4: "#35c981",
-  color5: "#3f9fe7",
-  color6: "#ea5e9a",
-  color7: "#8b6ee8",
-  color8: "#e05252",
-  color9: "#8e9baa",
-  color10: "#dfe6d4",
-};
 
 const DAYS = ["D", "L", "M", "MI", "J", "V", "S"];
 
@@ -64,12 +55,10 @@ export default function TaskFormModal({
   const [exactTime, setExactTime] = useState(new Date());
   const [showTime, setShowTime] = useState(false);
   const [urgencia, setUrgencia] = useState("importante");
-  const [color, setColor] = useState("color1");
   const [esRecurrente, setEsRecurrente] = useState(false);
   const [dias, setDias] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
   // Prioridades del usuario (nombre + color) y mini-editor para crear/editar una
   const [prioridades, setPrioridades] = useState(DEFAULT_PRIORIDADES);
   // null = cerrado; { original: nombre|null, nombre, color }
@@ -82,14 +71,6 @@ export default function TaskFormModal({
   const editorY = useRef(0);
   const PRIORIDAD_BASE = PRIORIDAD_COLORES.slice(0, 5);
 
-  // Pocos colores a la vista + "+" que abre el selector libre (color10 blanco no se lee)
-  const allColorKeys = Object.keys(TASK_COLORS).filter((k) => k !== "color10");
-  const baseColors = allColorKeys.slice(0, 5);
-  const isCustom = typeof color === "string" && color.startsWith("#");
-  const visibleColors =
-    !isCustom && !baseColors.includes(color)
-      ? [...baseColors.slice(0, 4), color]
-      : baseColors;
   // Tilde oscura sobre colores claros, blanca sobre oscuros
   const checkColorFor = (hex) => {
     const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
@@ -137,7 +118,6 @@ export default function TaskFormModal({
         setExactTime(new Date());
       }
       setUrgencia(editTask.urgencia || "importante");
-      setColor(editTask.color || "color1");
       setEsRecurrente(Boolean(editTask.esRecurrente));
       setDias(Array.isArray(editTask.diasRepeticion) ? editTask.diasRepeticion : []);
     } else {
@@ -147,14 +127,21 @@ export default function TaskFormModal({
       setUseExact(false);
       setExactTime(new Date());
       setUrgencia("importante");
-      setColor("color1");
       setEsRecurrente(false);
       setDias([]);
     }
     setError("");
     setSaving(false);
-    setPickerOpen(false);
   }, [visible, defaultDate, editTask, prefillMeta]);
+
+  // Tarea nueva: que la prioridad elegida exista en la lista del usuario
+  useEffect(() => {
+    if (!visible || editTask) return;
+    const existe = prioridades.some(
+      (p) => p.nombre.toLowerCase() === String(urgencia).toLowerCase()
+    );
+    if (!existe && prioridades.length) setUrgencia(prioridades[0].nombre);
+  }, [visible, editTask, prioridades, urgencia]);
 
   const toggleDay = (d) =>
     setDias((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
@@ -168,14 +155,14 @@ export default function TaskFormModal({
     return () => clearTimeout(t);
   }, [prioridadEditor?.original, prioridadEditor !== null]);
 
-  const guardarPrioridades = async (lista, nombreElegido) => {
+  const guardarPrioridades = async (lista, nombreElegido, cambio) => {
     setPrioridadSaving(true);
     try {
-      const { data } = await taskService.savePrioridades(lista);
+      const { data } = await taskService.savePrioridades(lista, cambio);
       const nuevas =
         Array.isArray(data?.prioridades) && data.prioridades.length ? data.prioridades : lista;
       setPrioridades(nuevas);
-      onPrioridadesChange?.(nuevas);
+      onPrioridadesChange?.(nuevas, cambio);
       if (nombreElegido !== undefined) setUrgencia(nombreElegido);
       setPrioridadEditor(null);
     } catch (err) {
@@ -205,7 +192,12 @@ export default function TaskFormModal({
           p.nombre === prioridadEditor.original ? { nombre, color: prioridadEditor.color } : p
         )
       : [...prioridades, { nombre, color: prioridadEditor.color }];
-    guardarPrioridades(lista, nombre);
+    const original = prioridadEditor.original;
+    guardarPrioridades(
+      lista,
+      nombre,
+      original ? { de: original, nombre, color: prioridadEditor.color } : undefined
+    );
   };
 
   const eliminarPrioridad = () => {
@@ -235,7 +227,8 @@ export default function TaskFormModal({
         fecha: toYMD(fecha),
         horario,
         urgencia,
-        color,
+        // Se guarda el color de la prioridad (también lo usan los widgets)
+        color: colorDeTarea(prioridades, { urgencia, color: editTask?.color }),
         esRecurrente,
         diasRepeticion: esRecurrente ? dias : [],
       };
@@ -254,6 +247,13 @@ export default function TaskFormModal({
       setSaving(false);
     }
   };
+
+  // Mientras se edita la prioridad elegida, muestra el color que se está probando
+  const colorPrevia =
+    prioridadEditor &&
+    (prioridadEditor.original || "").toLowerCase() === urgencia.toLowerCase()
+      ? prioridadEditor.color
+      : colorDeTarea(prioridades, { urgencia, color: editTask?.color });
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -370,6 +370,7 @@ export default function TaskFormModal({
             )}
 
             <Text style={styles.label}>Prioridad</Text>
+            <Text style={styles.ayuda}>Define el color de la tarea. Se cambia con el lápiz.</Text>
             <View style={styles.wrap}>
               {prioridades.map((p) => {
                 const active = (urgencia || "").toLowerCase() === p.nombre.toLowerCase();
@@ -436,7 +437,10 @@ export default function TaskFormModal({
                   returnKeyType="done"
                   onSubmitEditing={confirmarPrioridad}
                 />
-                {/* Como el color de la tarea: 5 principales + el elegido a mano + "+" */}
+                <Text style={[styles.ayuda, { marginTop: 10, marginBottom: 0 }]}>
+                  Color de todas las tareas con esta prioridad
+                </Text>
+                {/* 5 principales + el elegido a mano + "+" */}
                 <View style={[styles.colorRow, { flexWrap: "wrap", marginTop: 10 }]}>
                   {(PRIORIDAD_BASE.includes(prioridadEditor.color)
                     ? PRIORIDAD_BASE
@@ -498,41 +502,16 @@ export default function TaskFormModal({
               </View>
             ) : null}
 
-            <Text style={styles.label}>Color</Text>
-            <View style={styles.colorRow}>
-              {visibleColors.map((key) => {
-                const active = color === key;
-                return (
-                  <TouchableOpacity
-                    key={key}
-                    style={[
-                      styles.colorDot,
-                      { backgroundColor: TASK_COLORS[key] },
-                      active && styles.colorDotActive,
-                    ]}
-                    onPress={() => setColor(key)}
-                  >
-                    {active && (
-                      <Ionicons name="checkmark" size={15} color={checkColorFor(TASK_COLORS[key])} />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-
-              {/* Color libre elegido con el picker */}
-              {isCustom && (
-                <TouchableOpacity
-                  style={[styles.colorDot, { backgroundColor: color }, styles.colorDotActive]}
-                  onPress={() => setPickerOpen(true)}
-                >
-                  <Ionicons name="checkmark" size={15} color={checkColorFor(color)} />
-                </TouchableOpacity>
-              )}
-
-              {/* "+" abre el selector completo (cuadrado + barra de matiz) */}
-              <TouchableOpacity style={styles.colorMore} onPress={() => setPickerOpen(true)}>
-                <Ionicons name="add" size={18} color={colors.muted} />
-              </TouchableOpacity>
+            <Text style={styles.label}>Así se va a ver</Text>
+            <View style={[styles.vistaPrevia, { backgroundColor: colorPrevia }]}>
+              <Text style={styles.vistaPreviaTitulo} numberOfLines={1}>
+                {meta.trim() || "Tu tarea"}
+              </Text>
+              <View style={styles.vistaPreviaChip}>
+                <Text style={styles.vistaPreviaChipText}>
+                  {urgencia.charAt(0).toUpperCase() + urgencia.slice(1)}
+                </Text>
+              </View>
             </View>
 
             <TouchableOpacity
@@ -583,13 +562,6 @@ export default function TaskFormModal({
         initialColor={prioridadEditor?.color || PRIORIDAD_BASE[0]}
         onClose={() => setPrioridadPickerOpen(false)}
         onSelect={(hex) => setPrioridadEditor((prev) => (prev ? { ...prev, color: hex } : prev))}
-      />
-
-      <ColorPickerModal
-        visible={pickerOpen}
-        initialColor={isCustom ? color : TASK_COLORS[color]}
-        onClose={() => setPickerOpen(false)}
-        onSelect={(hex) => setColor(hex)}
       />
     </Modal>
   );
@@ -667,13 +639,6 @@ const makeStyles = (colors) => StyleSheet.create({
   chipText: { color: colors.muted, fontWeight: "700", fontSize: 13 },
   chipTextActive: { color: colors.greenDark },
   colorRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  colorDot: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   colorDotActive: { borderWidth: 2.5, borderColor: colors.greenBright, transform: [{ scale: 1.06 }] },
   // Prioridades personalizadas
   prioridadDot: { width: 9, height: 9, borderRadius: 999 },
@@ -714,6 +679,24 @@ const makeStyles = (colors) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  ayuda: { color: colors.muted, fontSize: 12, marginBottom: 8 },
+  vistaPrevia: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+  },
+  vistaPreviaTitulo: { flex: 1, color: "#16241d", fontSize: 15, fontWeight: "700" },
+  vistaPreviaChip: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    backgroundColor: "rgba(0,0,0,0.12)",
+  },
+  vistaPreviaChipText: { color: "#16241d", fontSize: 11, fontWeight: "700" },
   repeatRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 18 },
   repeatText: { color: colors.text, fontSize: 15, fontWeight: "700" },
   // Check redondo (círculo verde vacío que se llena al marcar), como en la web.

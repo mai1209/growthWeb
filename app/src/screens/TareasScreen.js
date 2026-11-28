@@ -24,8 +24,8 @@ import {
 } from "../utils/tasks";
 import { loadNotifSettings } from "../utils/notifSettings";
 import { syncTaskReminders } from "../utils/taskReminders";
-import TaskFormModal, { TASK_COLORS } from "../components/TaskFormModal";
-import { DEFAULT_PRIORIDADES, colorDePrioridad } from "../utils/prioridades";
+import TaskFormModal from "../components/TaskFormModal";
+import { DEFAULT_PRIORIDADES, colorDeTarea } from "../utils/prioridades";
 import TaskCalendar from "../components/TaskCalendar";
 import TaskHistory from "../components/TaskHistory";
 import ProgressRing from "../components/ProgressRing";
@@ -130,14 +130,15 @@ export default function TareasScreen() {
       const res = await taskService.getAll({ tipo: "task" });
       const list = Array.isArray(res.data) ? res.data : [];
       setAllTasks(list);
-      taskService
+      // Las prioridades definen el color de cada tarea, también en el widget.
+      const prioridadesListas = taskService
         .getPrioridades()
         .then(({ data }) => {
-          if (Array.isArray(data?.prioridades) && data.prioridades.length) {
-            setPrioridades(data.prioridades);
-          }
+          if (!Array.isArray(data?.prioridades) || !data.prioridades.length) return [];
+          setPrioridades(data.prioridades);
+          return data.prioridades;
         })
-        .catch(() => {});
+        .catch(() => []);
       // Invitaciones a tareas compartidas (para el banner de arriba).
       taskService
         .invitaciones()
@@ -147,17 +148,20 @@ export default function TareasScreen() {
       // Espeja las tareas pendientes de hoy al widget de iOS (App Group),
       // ordenadas por horario y con la hora que muestra el widget.
       const hoy = new Date();
-      const pendientesHoy = filterTasksForDate(list, hoy)
-        .filter((t) => !isTaskCompletedOnDate(t, hoy))
-        .sort((a, b) => agendaKey(a) - agendaKey(b))
-        .map((t) => {
-          const lbl = agendaLabel(t.horario);
-          const color =
-            TASK_COLORS[t.color] ||
-            (typeof t.color === "string" && t.color.startsWith("#") ? t.color : TASK_COLORS.color1);
-          return { titulo: t.meta || "", hora: lbl === "Sin hora" ? "" : lbl, color };
-        });
-      guardarTareasWidget(pendientesHoy);
+      prioridadesListas.then((lista) => {
+        const pendientesHoy = filterTasksForDate(list, hoy)
+          .filter((t) => !isTaskCompletedOnDate(t, hoy))
+          .sort((a, b) => agendaKey(a) - agendaKey(b))
+          .map((t) => {
+            const lbl = agendaLabel(t.horario);
+            return {
+              titulo: t.meta || "",
+              hora: lbl === "Sin hora" ? "" : lbl,
+              color: colorDeTarea(lista, t),
+            };
+          });
+        guardarTareasWidget(pendientesHoy);
+      });
       // Reprogramamos los recordatorios "X min antes" con las tareas frescas.
       loadNotifSettings()
         .then((s) => syncTaskReminders(list, s))
@@ -368,7 +372,7 @@ export default function TareasScreen() {
       ) : error ? (
         <Text style={styles.error}>{error}</Text>
       ) : viewMode === "calendar" ? (
-        <TaskCalendar tasks={allTasks} onDayPress={handleDayPress} />
+        <TaskCalendar tasks={allTasks} prioridades={prioridades} onDayPress={handleDayPress} />
       ) : viewMode === "history" ? (
         <TaskHistory tasks={allTasks} />
       ) : (
@@ -550,12 +554,8 @@ export default function TareasScreen() {
             }
             renderItem={({ item }) => {
               const done = isTaskCompletedOnDate(item, selectedDate);
-              // La tarjeta entera se pinta con el color de la prioridad; si la
-              // prioridad no tiene color, con el color propio de la tarea.
-              const accent =
-                colorDePrioridad(prioridades, item.urgencia) ||
-                TASK_COLORS[item.color] ||
-                (item.color?.startsWith?.("#") ? item.color : TASK_COLORS.color1);
+              // La tarjeta entera se pinta con el color de la prioridad
+              const accent = colorDeTarea(prioridades, item);
               const menuOpen = openMenu === item._id;
               const fg = done ? colors.muted : "#16241d";
               return (
@@ -680,7 +680,11 @@ export default function TareasScreen() {
           setEditTask(null);
         }}
         onSaved={fetchTasks}
-        onPrioridadesChange={setPrioridades}
+        onPrioridadesChange={(lista, cambio) => {
+          setPrioridades(lista);
+          // Al editar una prioridad el server cambia sus tareas
+          if (cambio) fetchTasks();
+        }}
       />
 
       {compartirTask ? (
