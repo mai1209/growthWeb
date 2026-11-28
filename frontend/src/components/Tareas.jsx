@@ -1127,7 +1127,7 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
             {/* Barras finas con % arriba y eje 0–100, como "Avance" en Métricas */}
             <div className={style.historyChart}>
               {(() => {
-                const LEFT = 34;
+                const LEFT = 44;
                 const COL = buckets.length > 12 ? 34 : 56;
                 const BODY = 10;
                 const TOP = 22;

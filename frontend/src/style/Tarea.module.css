@@ -3461,3 +3461,24 @@
 :global(body[data-theme="light"]) .modalSuccess {
   color: #2f8a1f;
 }
+
+/* La vista o período elegido mantiene el texto oscuro con el mouse encima
+   (antes quedaba claro sobre el verde y no se leía) */
+.viewSwitchActive:hover {
+  background: #75f94c;
+  color: #06210a;
+  filter: brightness(1.06);
+}
+
+/* Fechas: mayúscula sólo en la primera letra ("Noviembre de 2026") */
+.historyNav span,
+.calendarNav span,
+.dayActionHeader h2 {
+  text-transform: none;
+}
+
+.historyNav span::first-letter,
+.calendarNav span::first-letter,
+.dayActionHeader h2::first-letter {
+  text-transform: uppercase;
+}
