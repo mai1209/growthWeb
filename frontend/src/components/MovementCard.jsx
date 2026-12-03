@@ -81,7 +81,6 @@ export const MovementTableHead = () => (
   <div className={style.tblHead} aria-hidden="true">
     <span>Fecha</span>
     <span>Descripción</span>
-    <span>Categoría</span>
     <span>Método</span>
     <span className={style.tblHeadRight}>Monto</span>
     <span />
@@ -257,7 +256,10 @@ export default function MovementCard({
       <div className={style.tblDesc}>
         <span className={style.rowIcon}>{movementIcon(movimiento)}</span>
         <div className={style.rowText}>
-          <p className={style.rowCategory}>{movimiento.categoria}</p>
+          <p className={style.rowCategory} title={`Categoría: ${movimiento.categoria}`}>
+            <CategoryIcon nombre={movimiento.categoria} />
+            {movimiento.categoria}
+          </p>
           <p className={style.rowDetail}>{movimiento.detalle || "Sin detalle"}</p>
           {isDebt && movimiento.deudaAcreedor ? (
             <p className={style.rowExtra}>Acreedor: {movimiento.deudaAcreedor}</p>
@@ -295,13 +297,6 @@ export default function MovementCard({
             </div>
           ) : null}
         </div>
-      </div>
-
-      <div className={`${style.tblCell} ${style.tblCellCategory}`}>
-        <span className={style.tblPill} title={`Categoría: ${movimiento.categoria}`}>
-          <CategoryIcon nombre={movimiento.categoria} />
-          <span className={style.tblPillText}>{movimiento.categoria}</span>
-        </span>
       </div>
 
       <div className={`${style.tblCell} ${style.tblCellMethod}`}>

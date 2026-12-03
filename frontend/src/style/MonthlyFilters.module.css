@@ -2331,18 +2331,8 @@
     font-size: 0.72rem;
   }
 
-  .tblCellCategory {
-    grid-column: 2;
-    grid-row: 2;
-    min-width: 0;
-    /* Se deja en "stretch" (default): así ocupa el ancho real de su
-       columna y el texto largo trunca con puntos suspensivos, en vez de
-       crecer a lo ancho de su contenido y pisar la celda de al lado
-       (eso pasaba antes con justify-self:start). */
-  }
-
   .tblCellMethod {
-    grid-column: 3;
+    grid-column: 2 / 4;
     grid-row: 2;
     min-width: 0;
   }
@@ -2736,10 +2726,9 @@
 /* ---- Tarjetas de movimiento: columnas fijas para que categoría, medio/Pagar
         y monto queden alineados en todas las filas ---- */
 .tblRow {
-  grid-template-columns: 92px minmax(0, 1fr) 150px 150px 150px 72px;
+  grid-template-columns: 92px minmax(0, 1fr) 150px 130px 72px;
 }
 
-.tblRow .tblCellCategory,
 .tblRow .tblCellMethod {
   justify-self: stretch;
 }
@@ -2755,7 +2744,7 @@
 
 @media (max-width: 1400px) {
   .tblRow {
-    grid-template-columns: 92px minmax(0, 1fr) 130px 140px 140px 72px;
+    grid-template-columns: 88px minmax(0, 1fr) 140px 120px 68px;
   }
 }
 
@@ -2937,3 +2926,12 @@
 :global(body[data-theme="light"]) .tblRow.expenseRow .rowIcon { color: var(--serie-egreso); }
 :global(body[data-theme="light"]) .tblRow.savingsRow .rowIcon { color: var(--serie-ahorro); }
 :global(body[data-theme="light"]) .tblRow.debtRow .rowIcon { color: var(--serie-deuda); }
+
+/* ---- La categoría ya es el título de la fila: su ícono va ahí, chiquito ---- */
+.rowCategory svg {
+  width: 13px;
+  height: 13px;
+  margin-right: 0.35rem;
+  color: var(--color-muted);
+  vertical-align: -2px;
+}
