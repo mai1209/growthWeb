@@ -1059,7 +1059,17 @@
 .createInput { height: 34px; padding: 0 0.7rem; border-radius: 8px; background: transparent; font-size: 0.76rem; }
 .createBtn { width: 34px; height: 34px; border-radius: 8px; background: #75f94c; color: #06210a; font-size: 1rem; }
 
-.runningBanner { padding: 0.45rem 0.7rem; border-color: #75f94c; border-radius: 8px; background: transparent; font-size: 0.74rem; }
+.runningBanner {
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  align-self: flex-start;
+  padding: 0.6rem 0.85rem;
+  border-color: #75f94c;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.74rem;
+}
 .runningBanner strong { font-weight: 500; }
 .runningDot { width: 7px; height: 7px; background: #75f94c; box-shadow: none; }
 

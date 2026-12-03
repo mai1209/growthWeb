@@ -715,7 +715,9 @@ export default function TimeTracker() {
           <p className={style.empty}>Cargando…</p>
         ) : projects.length === 0 && !noneTotals ? (
           <p className={style.empty}>
-            Todavía no tenés proyectos. Creá uno arriba para empezar a registrar tus horas.
+            {running
+              ? "Esta sesión todavía no tiene proyecto. Creá uno arriba para ordenar tus horas."
+              : "Todavía no tenés proyectos. Creá uno arriba para empezar a registrar tus horas."}
           </p>
         ) : (
           <div className={style.folderGrid}>
