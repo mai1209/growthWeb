@@ -689,11 +689,11 @@ export default function TimeTracker() {
             className={style.createInput}
             value={newProjectName}
             onChange={(e) => setNewProjectName(e.target.value)}
-            placeholder="Crear trabajo o proyecto…"
+            placeholder="Escribí el nombre de tu proyecto"
             maxLength={80}
           />
-          <button type="submit" className={style.createBtn} aria-label="Crear proyecto">
-            <FiPlus />
+          <button type="submit" className={style.createBtn}>
+            <FiPlus /> Nuevo proyecto
           </button>
         </form>
 

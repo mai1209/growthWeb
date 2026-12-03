@@ -1055,9 +1055,24 @@
 .topToggleBtn svg { width: 12px; height: 12px; }
 .topToggleActive { background: #75f94c; color: #06210a; }
 
-.createRow { gap: 0.4rem; max-width: 460px; }
+.createRow { gap: 0.4rem; max-width: 520px; }
 .createInput { height: 34px; padding: 0 0.7rem; border-radius: 8px; background: transparent; font-size: 0.76rem; }
-.createBtn { width: 34px; height: 34px; border-radius: 8px; background: #75f94c; color: #06210a; font-size: 1rem; }
+.createBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: auto;
+  height: 34px;
+  padding: 0 0.85rem;
+  border-radius: 8px;
+  background: #75f94c;
+  color: #06210a;
+  font-size: 0.74rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.createBtn svg { width: 13px; height: 13px; }
 
 .runningBanner {
   width: fit-content;
