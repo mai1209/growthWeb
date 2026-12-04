@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FiCheck,
+  FiEdit2,
   FiPlay,
   FiSquare,
   FiStar,
@@ -55,7 +56,24 @@ function Afirmaciones() {
     // Se guarda en el server para sincronizar con la app.
     afirmacionService.save({ resaltadas: [...next], fecha }).catch(() => {});
   };
+  // Tarjeta que se está editando (las demás se tocan para destacarlas)
+  const [editando, setEditando] = useState(null);
   const guardadoRef = useRef(null);
+
+  useEffect(() => {
+    if (editando == null) return;
+    const ta = document.querySelector(`#afir-card-${editando} textarea`);
+    if (!ta) return;
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }, [editando]);
+
+  // Tocar la tarjeta la destaca; no si se está editando o si se seleccionó texto
+  const alTocarTarjeta = (indice) => {
+    if (editando === indice) return;
+    if (window.getSelection?.().toString()) return;
+    toggleResaltada(indice);
+  };
 
   const aplicarRespuesta = useCallback((data) => {
     const recibidas = Array.isArray(data?.lineas) ? data.lineas : [];
@@ -344,7 +362,16 @@ function Afirmaciones() {
               id={`afir-card-${i}`}
               className={`${style.cartaG} ${escrita ? "" : style.cartaGVacia} ${
                 resaltadas.has(i) ? style.cartaDestacada : ""
-              } ${leyendoIdx === i ? style.cartaLeyendo : ""}`}
+              } ${leyendoIdx === i ? style.cartaLeyendo : ""} ${
+                escrita && editando !== i ? style.cartaTocable : ""
+              }`}
+              onClick={escrita ? () => alTocarTarjeta(i) : undefined}
+              onDoubleClick={escrita ? () => setEditando(i) : undefined}
+              title={
+                escrita && editando !== i
+                  ? "Click para destacar · doble click para editar"
+                  : undefined
+              }
               // El color de la tarjeta lo pone el CSS a partir de --tinte
               style={
                 escrita
@@ -363,6 +390,12 @@ function Afirmaciones() {
                 rows={1}
                 placeholder="Escribí tu afirmación…"
                 onChange={(e) => editarLinea(i, e.target.value)}
+                // Las escritas son de lectura hasta que se las edita
+                readOnly={escrita && editando !== i}
+                onBlur={() => setEditando((actual) => (actual === i ? null : actual))}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") e.currentTarget.blur();
+                }}
                 // El alto se recalcula en cada render (no solo al tipear):
                 // sin esto, las afirmaciones largas aparecían cortadas al cargar.
                 ref={(el) => {
@@ -383,17 +416,32 @@ function Afirmaciones() {
                     className={`${style.cartaResaltar} ${
                       resaltadas.has(i) ? style.cartaResaltarOn : ""
                     }`}
-                    onClick={() => toggleResaltada(i)}
+                    // El click sube a la tarjeta, que es la que destaca
                     title={resaltadas.has(i) ? "Quitar resaltado" : "Resaltar esta afirmación"}
                     aria-pressed={resaltadas.has(i)}
                   >
                     <FiStar />
                   </button>
+                  <button
+                    type="button"
+                    className={style.cartaEditar}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditando(i);
+                    }}
+                    aria-label="Editar afirmación"
+                    title="Editar afirmación"
+                  >
+                    <FiEdit2 />
+                  </button>
                   {lineas.length > 1 ? (
                     <button
                       type="button"
                       className={style.cartaBorrar}
-                      onClick={() => borrarLinea(i)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        borrarLinea(i);
+                      }}
                       aria-label="Borrar afirmación"
                       title="Borrar afirmación"
                     >

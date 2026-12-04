@@ -913,3 +913,44 @@
   0%, 100% { opacity: 0.15; scale: 0.5; }
   50% { opacity: 1; scale: 1; }
 }
+
+/* ---- Más aire entre tarjetas, y se destacan tocando la tarjeta entera ---- */
+.cartasGrid {
+  gap: 1.05rem;
+}
+
+.cartaTocable,
+.cartaTocable .cartaInput {
+  cursor: pointer;
+}
+
+.cartaTocable .cartaInput {
+  user-select: none;
+}
+
+/* Lápiz para editar: arriba a la izquierda, discreto como la estrella */
+.cartaEditar {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  padding: 0.2rem;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.cartaG:hover .cartaEditar,
+.cartaEditar:focus-visible {
+  opacity: 1;
+}
+
+.cartaG:not(.cartaGVacia) .cartaEditar {
+  color: #0b1f12;
+}
