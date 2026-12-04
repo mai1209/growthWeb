@@ -15,6 +15,9 @@ const MAX_RENGLONES = 30;
 
 // Tintes de las tarjetas del carrusel (paleta de la app, rotan en orden)
 const CARD_TINTS = ["#9cfb43", "#58eba4", "#ffd55c", "#69a7ff", "#f070b8"];
+// Color de los destellos sobre cada tarjeta: oscuros sobre los tintes claros
+// (blanco casi no se vería) y blancos sobre azul y rosa.
+const CARD_DESTELLOS = ["#2f7d12", "#0d7a4c", "#a86a00", "#ffffff", "#ffffff"];
 
 // Fecha local del navegador en formato YYYY-MM-DD. No usamos toISOString() a
 // secas porque eso devuelve UTC y a la noche te cambia el día antes de tiempo.
@@ -334,23 +337,21 @@ function Afirmaciones() {
           // Las vacías no se muestran, salvo la primera: esa es la card de escribir
           if (!escrita && i !== primeraVacia) return null;
           const tint = CARD_TINTS[i % CARD_TINTS.length];
+          const destello = CARD_DESTELLOS[i % CARD_DESTELLOS.length];
           return (
             <div
               key={i}
               id={`afir-card-${i}`}
               className={`${style.cartaG} ${escrita ? "" : style.cartaGVacia} ${
-                leyendoIdx === i ? style.cartaLeyendo : ""
-              }`}
+                resaltadas.has(i) ? style.cartaDestacada : ""
+              } ${leyendoIdx === i ? style.cartaLeyendo : ""}`}
+              // El color de la tarjeta lo pone el CSS a partir de --tinte
               style={
                 escrita
                   ? {
-                      /* Fondo liso (sin resplandor): tinte suave + borde del color;
-                         resaltada = borde más marcado, nada de luz */
-                      background: `${tint}1f`,
-                      borderColor: resaltadas.has(i) ? tint : `${tint}59`,
-                      borderWidth: resaltadas.has(i) ? 2 : 1,
-                      // Color del titileo y desfase para que no se muevan todas juntas
                       "--tinte": tint,
+                      "--destello": destello,
+                      // Desfase para que no se muevan todas juntas
                       "--desfase": `${(i % 7) * -1.3}s`,
                     }
                   : undefined
@@ -382,7 +383,6 @@ function Afirmaciones() {
                     className={`${style.cartaResaltar} ${
                       resaltadas.has(i) ? style.cartaResaltarOn : ""
                     }`}
-                    style={resaltadas.has(i) ? { color: tint } : undefined}
                     onClick={() => toggleResaltada(i)}
                     title={resaltadas.has(i) ? "Quitar resaltado" : "Resaltar esta afirmación"}
                     aria-pressed={resaltadas.has(i)}

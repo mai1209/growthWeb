@@ -858,3 +858,58 @@
   .cartaG:not(.cartaGVacia) { animation: none; }
   .destellos { display: none; }
 }
+
+/* ---- Tarjetas de color pleno (son para leer) y estrellitas más vivas ----
+   Todas las escritas van pintadas con su color, texto oscuro y destellos. La destacada (estrella rellena) lleva además un aro del mismo
+   color separado de la tarjeta. */
+.cartaG:not(.cartaGVacia) {
+  border: 1.5px solid var(--tinte);
+  background: var(--tinte);
+}
+
+.cartaG:not(.cartaGVacia) .cartaInput {
+  color: #0b1f12;
+}
+
+.cartaG:not(.cartaGVacia) .cartaResaltar {
+  color: #0b1f12;
+  opacity: 0.55;
+}
+
+.cartaG:not(.cartaGVacia):hover .cartaResaltar,
+.cartaG:not(.cartaGVacia) .cartaResaltarOn {
+  opacity: 1;
+}
+
+.cartaG:not(.cartaGVacia) .cartaBorrar {
+  color: #8f1d12;
+  opacity: 0.7;
+}
+
+.cartaG:not(.cartaGVacia):hover .cartaBorrar {
+  opacity: 1;
+}
+
+.cartaG.cartaDestacada {
+  box-shadow:
+    0 0 0 2px var(--background-color, #071821),
+    0 0 0 4px var(--tinte);
+}
+
+/* Destellos un poco más grandes, del color que se ve mejor sobre cada tarjeta */
+.destellos i {
+  width: 11px;
+  height: 11px;
+  background: var(--destello, #ffffff);
+}
+.destellos i:nth-child(2) { width: 8px; height: 8px; }
+.destellos i:nth-child(3) { width: 9px; height: 9px; }
+
+:global(body[data-theme="light"]) .destellos i {
+  background: var(--destello, #ffffff);
+}
+
+@keyframes titilar {
+  0%, 100% { opacity: 0.15; scale: 0.5; }
+  50% { opacity: 1; scale: 1; }
+}
