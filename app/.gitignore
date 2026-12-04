@@ -36,6 +36,18 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# generated native folders
-/ios
-/android
+# carpetas nativas: se versionan los fuentes (se mantienen a mano) pero no lo
+# generado ni los secretos. OJO: este repo es público.
+/ios/Pods/
+/ios/build/
+/ios/.xcode.env.local
+xcuserdata/
+/android/local.properties
+/android/keystore.properties
+/android/*.keystore
+/android/app/*.keystore
+/android/app/build/
+/android/app/.cxx/
+/android/.gradle/
+/android/.kotlin/
+/android/build/
