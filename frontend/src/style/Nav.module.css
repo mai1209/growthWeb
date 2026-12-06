@@ -1073,7 +1073,8 @@
   border-radius: 11px;
   color: var(--color-text);
   font-size: 0.84rem;
-  font-weight: 800;
+  /* Menda: menos de 600 = fino */
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
 }
