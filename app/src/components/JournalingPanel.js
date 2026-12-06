@@ -1419,7 +1419,7 @@ const makeStyles = (colors) =>
       width: 110,
       flexDirection: "row",
       padding: 3,
-      borderRadius: 999,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       backgroundColor: colors.card,
@@ -1481,7 +1481,7 @@ const makeStyles = (colors) =>
       top: 3,
       bottom: 3,
       left: 3,
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: colors.greenBright,
     },
     vistaBtn: {
