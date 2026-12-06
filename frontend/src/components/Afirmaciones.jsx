@@ -4,7 +4,6 @@ import {
   FiEdit2,
   FiPlay,
   FiSquare,
-  FiStar,
   FiSun,
   FiTrash2,
 } from "react-icons/fi";
@@ -177,6 +176,8 @@ function Afirmaciones() {
   };
 
   const hayEscritas = useMemo(() => lineas.some((l) => l.trim()), [lineas]);
+  const totalEscritas = lineas.filter((l) => l.trim()).length;
+  const totalMarcadas = lineas.filter((l, i) => l.trim() && resaltadas.has(i)).length;
 
   // ---- Grilla de tarjetas: se escribe directo sobre la card ----
   // La primera línea vacía hace de "Escribí tu afirmación…"; si no queda
@@ -369,7 +370,7 @@ function Afirmaciones() {
               onDoubleClick={escrita ? () => setEditando(i) : undefined}
               title={
                 escrita && editando !== i
-                  ? "Click para destacar · doble click para editar"
+                  ? "Click para marcarla como leída · doble click para editar"
                   : undefined
               }
               // El color de la tarjeta lo pone el CSS a partir de --tinte
@@ -407,20 +408,21 @@ function Afirmaciones() {
               {escrita ? (
                 <>
                   <span className={style.destellos} aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
+                    {Array.from({ length: 8 }, (_, n) => (
+                      <i key={n} />
+                    ))}
                   </span>
+                  {/* Marcar como leída hoy. El click sube a la tarjeta, que es la que marca */}
                   <button
                     type="button"
-                    className={`${style.cartaResaltar} ${
-                      resaltadas.has(i) ? style.cartaResaltarOn : ""
+                    className={`${style.cartaLeida} ${
+                      resaltadas.has(i) ? style.cartaLeidaOn : ""
                     }`}
-                    // El click sube a la tarjeta, que es la que destaca
-                    title={resaltadas.has(i) ? "Quitar resaltado" : "Resaltar esta afirmación"}
+                    title={resaltadas.has(i) ? "Quitar la marca" : "Marcar como leída"}
                     aria-pressed={resaltadas.has(i)}
                   >
-                    <FiStar />
+                    {resaltadas.has(i) ? <FiCheck /> : <span className={style.cartaLeidaCirculo} />}
+                    {resaltadas.has(i) ? "Leída" : "Marcar leída"}
                   </button>
                   <button
                     type="button"
@@ -456,6 +458,12 @@ function Afirmaciones() {
       </div>
 
       <span className={style.guardando}>{guardando ? "Guardando…" : ""}</span>
+
+      {totalEscritas > 0 ? (
+        <span className={style.progreso}>
+          {totalMarcadas} de {totalEscritas} marcadas como leídas
+        </span>
+      ) : null}
 
       <button
         type="button"

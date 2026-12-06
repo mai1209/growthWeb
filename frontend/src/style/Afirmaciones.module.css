@@ -954,3 +954,80 @@
 .cartaG:not(.cartaGVacia) .cartaEditar {
   color: #0b1f12;
 }
+
+/* ---- "Marcar leída": un botón que dice lo que hace, abajo a la izquierda ---- */
+.cartaG:not(.cartaGVacia) {
+  padding-bottom: 2.4rem;
+}
+
+.cartaLeida {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(11, 31, 18, 0.4);
+  border-radius: 7px;
+  background: transparent;
+  color: #0b1f12;
+  font-family: inherit;
+  font-size: 0.64rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cartaG:hover .cartaLeida {
+  border-color: #0b1f12;
+}
+
+.cartaLeida svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+
+.cartaLeidaCirculo {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.cartaLeidaOn {
+  border-color: #0b1f12;
+  background: #0b1f12;
+  color: var(--tinte);
+}
+
+.progreso {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+/* ---- El lápiz crece al pasar el mouse, como el cesto ---- */
+.cartaG .cartaEditar {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.cartaG .cartaEditar:hover,
+.cartaG .cartaEditar:focus-visible {
+  transform: scale(1.25);
+  color: #000000;
+  opacity: 1;
+}
+
+/* ---- Más destellos: ocho por tarjeta, alternando blancos y del tono ---- */
+.destellos i:nth-child(3) { bottom: 22%; left: 44%; }
+.destellos i:nth-child(4) { top: 8%; left: 34%; width: 7px; height: 7px; animation-delay: calc(var(--desfase, 0s) - 0.6s); }
+.destellos i:nth-child(5) { top: 11%; right: 22%; width: 10px; height: 10px; animation-delay: calc(var(--desfase, 0s) - 1.7s); }
+.destellos i:nth-child(6) { top: 50%; left: 4%; width: 8px; height: 8px; animation-delay: calc(var(--desfase, 0s) - 2.9s); }
+.destellos i:nth-child(7) { bottom: 9%; left: 62%; width: 8px; height: 8px; animation-delay: calc(var(--desfase, 0s) - 0.3s); }
+.destellos i:nth-child(8) { top: 57%; right: 4%; width: 9px; height: 9px; animation-delay: calc(var(--desfase, 0s) - 2s); }
+
+.cartaG .destellos i:nth-child(even) {
+  background: #ffffff;
+}

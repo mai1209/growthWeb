@@ -36,11 +36,16 @@ const CARD_TINTS = ["#9cfb43", "#58eba4", "#ffd55c", "#69a7ff", "#f070b8"];
 const CARD_DESTELLOS = ["#2f7d12", "#0d7a4c", "#a86a00", "#ffffff", "#ffffff"];
 const TEXTO_TARJETA = "#0b1f12";
 
-// Lugar y tamaño de los tres destellos de cada tarjeta
+// Lugar y tamaño de los destellos de cada tarjeta (los pares van en blanco)
 const DESTELLOS = [
   { top: "12%", left: "8%", size: 13, desfase: 0 },
-  { top: "30%", right: "7%", size: 10, desfase: 1100 },
-  { bottom: "12%", left: "20%", size: 11, desfase: 2300 },
+  { top: "30%", right: "7%", size: 11, desfase: 1100 },
+  { bottom: "24%", left: "42%", size: 11, desfase: 2300 },
+  { top: "7%", left: "32%", size: 9, desfase: 600 },
+  { top: "9%", right: "22%", size: 12, desfase: 1700 },
+  { top: "48%", left: "4%", size: 10, desfase: 2900 },
+  { bottom: "8%", left: "56%", size: 10, desfase: 300 },
+  { top: "56%", right: "4%", size: 11, desfase: 2000 },
 ];
 
 const capitalizar = (t) => {
@@ -671,7 +676,7 @@ export default function AfirmacionesPanel({ visible, onClose }) {
                       onLongPress={() => empezarEdicion(indice)}
                       accessibilityLabel={escrita ? linea : undefined}
                       accessibilityHint={
-                        escrita ? "Tocá para destacarla. Mantené apretado para editar." : undefined
+                        escrita ? "Tocá para marcarla como leída. Mantené apretado para editar." : undefined
                       }
                       accessibilityState={escrita ? { selected: destacada } : undefined}
                       style={[
@@ -686,7 +691,7 @@ export default function AfirmacionesPanel({ visible, onClose }) {
                               <Destello
                                 key={i}
                                 activo={enMovimiento}
-                                color={destello}
+                                color={i % 2 ? "#ffffff" : destello}
                                 size={size}
                                 desfase={desfase + (indice % 7) * 400}
                                 lugar={lugar}
@@ -729,13 +734,19 @@ export default function AfirmacionesPanel({ visible, onClose }) {
                           >
                             <Ionicons name="pencil-outline" size={15} color={TEXTO_TARJETA} />
                           </TouchableOpacity>
-                          {/* La estrella solo indica el estado: el toque es de la tarjeta */}
-                          <View style={styles.cartaStar} pointerEvents="none">
+                          {/* "Marcar leída": muestra el estado; el toque es de toda la tarjeta */}
+                          <View
+                            style={[styles.cartaLeida, destacada && styles.cartaLeidaOn]}
+                            pointerEvents="none"
+                          >
                             <Ionicons
-                              name={destacada ? "star" : "star-outline"}
-                              size={16}
-                              color={TEXTO_TARJETA}
+                              name={destacada ? "checkmark-circle" : "ellipse-outline"}
+                              size={13}
+                              color={destacada ? tint : TEXTO_TARJETA}
                             />
+                            <Text style={[styles.cartaLeidaText, destacada && { color: tint }]}>
+                              {destacada ? "Leída" : "Marcar leída"}
+                            </Text>
                           </View>
                           {lineas.length > 1 ? (
                             <TouchableOpacity
@@ -755,6 +766,12 @@ export default function AfirmacionesPanel({ visible, onClose }) {
               })}
 
               {guardando ? <Text style={styles.guardando}>Guardando…</Text> : null}
+              {hayEscritas ? (
+                <Text style={styles.progreso}>
+                  {lineas.filter((l, i) => l.trim() && resaltadas.has(i)).length} de{" "}
+                  {lineas.filter((l) => l.trim()).length} marcadas como leídas
+                </Text>
+              ) : null}
             </ScrollView>
 
             {/* Botón del día, fijo abajo */}
@@ -920,7 +937,8 @@ const makeStyles = (colors, isDark = false) =>
       borderColor: colors.cardBorder,
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: 26,
+      paddingTop: 26,
+      paddingBottom: 38,
       paddingHorizontal: 30,
       overflow: "hidden",
     },
@@ -941,7 +959,22 @@ const makeStyles = (colors, isDark = false) =>
     // Sobre el color pleno el texto va oscuro
     cartaInputEscrita: { color: TEXTO_TARJETA },
     cartaEditar: { position: "absolute", bottom: 6, right: 36, padding: 4, opacity: 0.6 },
-    cartaStar: { position: "absolute", top: 6, right: 6, padding: 4 },
+    cartaLeida: {
+      position: "absolute",
+      left: 8,
+      bottom: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingVertical: 3,
+      paddingHorizontal: 8,
+      borderRadius: 7,
+      borderWidth: 1,
+      borderColor: "rgba(11, 31, 18, 0.4)",
+    },
+    cartaLeidaOn: { backgroundColor: TEXTO_TARJETA, borderColor: TEXTO_TARJETA },
+    cartaLeidaText: { color: TEXTO_TARJETA, fontSize: 11.5, fontWeight: "400" },
+    progreso: { color: colors.muted, fontSize: 12, fontWeight: "400", textAlign: "center" },
     cartaTrash: { position: "absolute", bottom: 6, right: 6, padding: 4 },
     guardando: { color: colors.muted, fontSize: 12, textAlign: "center" },
 
