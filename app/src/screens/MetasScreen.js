@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import Svg, { Rect, Line, G, Text as SvgText } from "react-native-svg";
+import Svg, { Rect, Line, G, Circle, Text as SvgText } from "react-native-svg";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect } from "@react-navigation/native";
 import { metaService } from "../api";
@@ -56,6 +56,13 @@ const areasSugeridas = (metas) => {
 
 // Colores por plazo (los mismos que la web).
 const PLAZO_COLORS = { corto: "#5b8ad6", mediano: "#c9a23a", largo: "#b06ad6" };
+const VERDE = "#75f94c";
+
+// Primera letra en mayúscula (los títulos se muestran así en la web).
+const capitalizar = (t) => {
+  const s = String(t || "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 const FORM_VACIO = {
   id: null,
@@ -372,6 +379,8 @@ export default function MetasScreen() {
         key={meta._id}
         style={[
           styles.card,
+          // Borde del color del plazo, como en la web
+          { borderColor: `${PLAZO_COLORS[meta.horizonte] || "#5dc72d"}8c` },
           meta.estado === "completada" && styles.cardCompletada,
           meta.estado === "pausada" && { opacity: 0.6 },
         ]}
@@ -379,7 +388,7 @@ export default function MetasScreen() {
         activeOpacity={0.85}
       >
         <View style={styles.cardTop}>
-          <View style={[styles.pill, { backgroundColor: `${PLAZO_COLORS[meta.horizonte]}29` }]}>
+          <View style={styles.pill}>
             <Text style={[styles.pillText, { color: PLAZO_COLORS[meta.horizonte] }]}>
               {horizonteLabel(meta.horizonte)}
             </Text>
@@ -389,6 +398,11 @@ export default function MetasScreen() {
               <Text style={styles.pillAreaText}>{meta.area}</Text>
             </View>
           ) : null}
+          {meta.estado === "no_cumplida" ? (
+            <View style={styles.pillArea}>
+              <Text style={styles.pillAreaText}>No cumplida</Text>
+            </View>
+          ) : null}
           {meta.estado === "pausada" ? (
             <View style={styles.pillArea}>
               <Text style={styles.pillAreaText}>En pausa</Text>
@@ -396,7 +410,7 @@ export default function MetasScreen() {
           ) : null}
         </View>
 
-        <Text style={styles.cardTitulo}>{meta.titulo}</Text>
+        <Text style={styles.cardTitulo}>{capitalizar(meta.titulo)}</Text>
         {meta.descripcion ? (
           <Text style={styles.cardDesc} numberOfLines={2}>
             {meta.descripcion}
@@ -876,7 +890,7 @@ export default function MetasScreen() {
             />
           </TouchableOpacity>
           <TouchableOpacity style={styles.newBtn} onPress={abrirCrear}>
-            <Ionicons name="add" size={18} color="#fff" />
+            <Ionicons name="add" size={16} color="#06210a" />
             <Text style={styles.newBtnText}>Nueva meta</Text>
           </TouchableOpacity>
         </View>
@@ -903,15 +917,24 @@ export default function MetasScreen() {
           {/* Resumen */}
           <View style={styles.statsRow}>
             <View style={styles.stat}>
-              <Text style={styles.statNumero}>{stats.activas}</Text>
+              <View style={styles.statTop}>
+                <Ionicons name="locate-outline" size={15} color={colors.green} />
+                <Text style={styles.statNumero}>{stats.activas}</Text>
+              </View>
               <Text style={styles.statLabel}>En curso</Text>
             </View>
             <View style={styles.stat}>
-              <Text style={styles.statNumero}>{stats.completadas}</Text>
+              <View style={styles.statTop}>
+                <Ionicons name="checkmark-circle-outline" size={15} color={colors.green} />
+                <Text style={styles.statNumero}>{stats.completadas}</Text>
+              </View>
               <Text style={styles.statLabel}>Completadas</Text>
             </View>
             <View style={styles.stat}>
-              <Text style={styles.statNumero}>{stats.promedio}%</Text>
+              <View style={styles.statTop}>
+                <Ionicons name="flag-outline" size={15} color={colors.green} />
+                <Text style={styles.statNumero}>{stats.promedio}%</Text>
+              </View>
               <Text style={styles.statLabel}>Avance prom.</Text>
             </View>
           </View>
@@ -919,29 +942,54 @@ export default function MetasScreen() {
           {/* Gráfico: distribución por plazo (barra apilada) */}
           {chartsOpen && plazoItems.total > 0 ? (
             <View style={styles.box}>
-              <Text style={styles.boxLabel}>METAS POR PLAZO</Text>
-              <View style={styles.stackTrack}>
-                {plazoItems.items
-                  .filter((i) => i.value > 0)
-                  .map((i) => (
-                    <View
-                      key={i.value + i.label}
-                      style={{
-                        flex: i.value,
-                        backgroundColor: i.color,
-                      }}
-                    />
-                  ))}
-              </View>
-              <View style={styles.legendRow}>
-                {plazoItems.items.map((i) => (
-                  <View key={i.label} style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: i.color }]} />
-                    <Text style={styles.legendText}>
-                      {i.label} · {i.value}
-                    </Text>
+              <Text style={styles.boxLabel}>Metas por plazo</Text>
+              <View style={styles.donutLayout}>
+                <View style={styles.donutWrap}>
+                  {(() => {
+                    const R = 47;
+                    const C = 2 * Math.PI * R;
+                    let acumulado = 0;
+                    return (
+                      <Svg width={100} height={100} viewBox="0 0 100 100">
+                        <G rotation={-90} origin="50, 50">
+                          {plazoItems.items
+                            .filter((i) => i.value > 0)
+                            .map((i) => {
+                              const largo = (i.value / plazoItems.total) * C;
+                              const desde = acumulado;
+                              acumulado += largo;
+                              return (
+                                <Circle
+                                  key={i.label}
+                                  cx={50}
+                                  cy={50}
+                                  r={R}
+                                  fill="none"
+                                  stroke={i.color}
+                                  strokeWidth={6}
+                                  strokeDasharray={`${largo} ${C - largo}`}
+                                  strokeDashoffset={-desde}
+                                />
+                              );
+                            })}
+                        </G>
+                      </Svg>
+                    );
+                  })()}
+                  <View style={styles.donutHole}>
+                    <Text style={styles.donutNum}>{plazoItems.total}</Text>
+                    <Text style={styles.donutSub}>en curso</Text>
                   </View>
-                ))}
+                </View>
+                <View style={styles.legend}>
+                  {plazoItems.items.map((i) => (
+                    <View key={i.label} style={styles.legendItem}>
+                      <View style={[styles.legendDot, { backgroundColor: i.color }]} />
+                      <Text style={styles.legendText}>{i.label}</Text>
+                      <Text style={styles.legendNum}>{i.value}</Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             </View>
           ) : null}
@@ -949,16 +997,16 @@ export default function MetasScreen() {
           {/* Gráfico: avance de las activas */}
           {chartsOpen && barrasAvance.length > 0 ? (
             <View style={styles.box}>
-              <Text style={styles.boxLabel}>AVANCE DE TUS METAS ACTIVAS</Text>
+              <Text style={styles.boxLabel}>Avance de tus metas activas</Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingVertical: 6 }}
               >
                 {(() => {
-                  const LEFT = 30;
-                  const COL = 80;
-                  const BODY = 22;
+                  const LEFT = 32;
+                  const COL = 78;
+                  const BODY = 6;
                   const TOP = 12;
                   const PLOT = 140;
                   const H = 202;
@@ -980,6 +1028,7 @@ export default function MetasScreen() {
                             x={LEFT - 5}
                             y={yVal(pct) + 3}
                             fontSize={9}
+                            fontFamily="Menda-Medium"
                             fill={colors.muted}
                             textAnchor="end"
                           >
@@ -992,7 +1041,7 @@ export default function MetasScreen() {
                         const cx = LEFT + i * COL + COL / 2;
                         const bodyTop = yVal(b.progreso);
                         const bodyH = Math.max(3, yVal(0) - bodyTop);
-                        const palabras = b.titulo.split(" ");
+                        const palabras = capitalizar(b.titulo).split(" ");
                         let l1 = "";
                         let l2 = "";
                         palabras.forEach((w) => {
@@ -1016,7 +1065,7 @@ export default function MetasScreen() {
                               fontSize={10}
                               fill={color}
                               textAnchor="middle"
-                              fontWeight="800"
+                              fontFamily="Menda-Medium"
                             >
                               {`${b.progreso}%`}
                             </SvgText>
@@ -1024,9 +1073,9 @@ export default function MetasScreen() {
                               x={cx}
                               y={H - 16}
                               fontSize={9.5}
+                              fontFamily="Menda-Medium"
                               fill={colors.muted}
                               textAnchor="middle"
-                              fontWeight="700"
                             >
                               {l1}
                             </SvgText>
@@ -1035,9 +1084,9 @@ export default function MetasScreen() {
                                 x={cx}
                                 y={H - 5}
                                 fontSize={9.5}
+                                fontFamily="Menda-Medium"
                                 fill={colors.muted}
                                 textAnchor="middle"
-                                fontWeight="700"
                               >
                                 {l2}
                               </SvgText>
@@ -1063,6 +1112,7 @@ export default function MetasScreen() {
               { value: "activa", label: "Activas" },
               { value: "pausada", label: "Pausadas" },
               { value: "completada", label: "Completadas" },
+              { value: "no_cumplida", label: "No cumplidas" },
               { value: "todas", label: "Todas" },
             ],
             estadoFiltro,
@@ -1129,12 +1179,12 @@ const makeStyles = (colors) =>
       gap: 10,
     },
     kicker: { color: colors.greenDark, fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
-    title: { color: colors.text, fontSize: 22, fontWeight: "800", marginTop: 3 },
+    title: { color: colors.text, fontSize: 17, fontWeight: "500", marginTop: 6 },
     headerAcciones: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
     chartBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 12,
+      width: 36,
+      height: 36,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       backgroundColor: colors.card,
@@ -1146,37 +1196,48 @@ const makeStyles = (colors) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      backgroundColor: colors.greenBright,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 9,
+      backgroundColor: VERDE,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      height: 36,
     },
-    newBtnText: { color: "#fff", fontWeight: "800", fontSize: 13 },
+    newBtnText: { color: "#06210a", fontWeight: "500", fontSize: 13 },
 
     scroll: { paddingHorizontal: 16, paddingBottom: 30, gap: 10 },
 
     statsRow: { flexDirection: "row", gap: 8 },
     stat: {
       flex: 1,
-      alignItems: "center",
-      paddingVertical: 12,
-      borderRadius: 14,
+      alignItems: "flex-start",
+      gap: 3,
+      paddingVertical: 9,
+      paddingHorizontal: 10,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
+      backgroundColor: "transparent",
     },
-    statNumero: { color: colors.text, fontSize: 19, fontWeight: "800" },
-    statLabel: { color: colors.muted, fontSize: 11, fontWeight: "600", marginTop: 2 },
+    statTop: { flexDirection: "row", alignItems: "center", gap: 6 },
+    statNumero: { color: colors.text, fontSize: 16, fontWeight: "500" },
+    statLabel: { color: colors.muted, fontSize: 11, fontWeight: "400" },
 
     box: {
       padding: 12,
-      borderRadius: 14,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
-      gap: 9,
+      backgroundColor: "transparent",
+      gap: 10,
     },
-    boxLabel: { color: colors.muted, fontSize: 10, fontWeight: "800", letterSpacing: 1.2 },
+    boxLabel: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+
+    donutLayout: { flexDirection: "row", alignItems: "center", gap: 18 },
+    donutWrap: { width: 100, height: 100, alignItems: "center", justifyContent: "center" },
+    donutHole: { position: "absolute", alignItems: "center", justifyContent: "center" },
+    donutNum: { color: colors.text, fontSize: 18, fontWeight: "500" },
+    donutSub: { color: colors.muted, fontSize: 10.5, fontWeight: "400" },
+    legend: { flex: 1, gap: 7 },
+    legendNum: { color: colors.text, fontSize: 12, fontWeight: "400", minWidth: 16, textAlign: "right" },
     boxVacio: { color: colors.muted, fontSize: 13 },
 
     stackTrack: {
@@ -1187,9 +1248,9 @@ const makeStyles = (colors) =>
       backgroundColor: colors.cardSoft,
     },
     legendRow: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-    legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-    legendDot: { width: 9, height: 9, borderRadius: 3 },
-    legendText: { color: colors.muted, fontSize: 12, fontWeight: "600" },
+    legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
+    legendDot: { width: 8, height: 8, borderRadius: 2 },
+    legendText: { flex: 1, color: colors.muted, fontSize: 12, fontWeight: "400" },
 
     barRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     barNombre: { width: 110, color: colors.text, fontSize: 12, fontWeight: "700" },
@@ -1206,39 +1267,40 @@ const makeStyles = (colors) =>
     chipsRow: { gap: 7, paddingVertical: 2 },
     chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
     chip: {
-      paddingHorizontal: 13,
-      paddingVertical: 7,
-      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 9,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
+      backgroundColor: "transparent",
     },
     chipActivo: { backgroundColor: colors.greenSoft, borderColor: colors.greenBorder },
-    chipText: { color: colors.muted, fontSize: 12.5, fontWeight: "700" },
+    chipText: { color: colors.muted, fontSize: 12.5, fontWeight: "400" },
     chipTextActivo: { color: colors.green },
 
     card: {
-      padding: 14,
-      borderRadius: 16,
+      padding: 13,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
-      gap: 8,
+      backgroundColor: "transparent",
+      gap: 9,
     },
     cardCompletada: { borderColor: colors.greenBorder, backgroundColor: colors.greenSoft },
-    cardTop: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
-    pill: { paddingHorizontal: 9, paddingVertical: 3.5, borderRadius: 999 },
-    pillText: { fontSize: 10.5, fontWeight: "800" },
+    cardTop: { flexDirection: "row", flexWrap: "wrap", gap: 7, alignItems: "center" },
+    // El plazo es solo texto del color que le corresponde
+    pill: { paddingVertical: 2 },
+    pillText: { fontSize: 11, fontWeight: "400" },
     pillArea: {
       paddingHorizontal: 9,
-      paddingVertical: 3.5,
+      paddingVertical: 2.5,
       borderRadius: 999,
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
-    pillAreaText: { color: colors.muted, fontSize: 10.5, fontWeight: "700" },
-    cardTitulo: { color: colors.text, fontSize: 15.5, fontWeight: "800", lineHeight: 20 },
-    cardDesc: { color: colors.muted, fontSize: 12.5, lineHeight: 17 },
+    pillAreaText: { color: colors.muted, fontSize: 11, fontWeight: "400" },
+    cardTitulo: { color: colors.text, fontSize: 14, fontWeight: "500", lineHeight: 19 },
+    cardDesc: { color: colors.muted, fontSize: 12, lineHeight: 17 },
     cardFoot: {
       flexDirection: "row",
       alignItems: "center",
@@ -1246,24 +1308,24 @@ const makeStyles = (colors) =>
       gap: 8,
       flexWrap: "wrap",
     },
-    medida: { color: colors.muted, fontSize: 11.5, fontWeight: "600" },
-    due: { color: colors.muted, fontSize: 11.5, fontWeight: "700" },
+    medida: { color: colors.muted, fontSize: 11, fontWeight: "400" },
+    due: { color: colors.muted, fontSize: 11, fontWeight: "400" },
 
     progressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     progressTrack: {
       flex: 1,
-      height: 8,
-      borderRadius: 999,
+      height: 4,
+      borderRadius: 2,
       backgroundColor: colors.cardSoft,
       overflow: "hidden",
     },
-    progressFill: { height: "100%", borderRadius: 999, backgroundColor: colors.greenBright },
+    progressFill: { height: "100%", borderRadius: 2, backgroundColor: colors.greenBright },
     progressPct: {
-      width: 40,
+      width: 36,
       textAlign: "right",
       color: colors.text,
-      fontSize: 12.5,
-      fontWeight: "800",
+      fontSize: 11.5,
+      fontWeight: "400",
     },
 
     vacioBox: {
