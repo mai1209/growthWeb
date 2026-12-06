@@ -936,11 +936,11 @@
   margin-top: 0.3rem;
   padding: 0.8rem 1rem;
   border: none;
-  border-radius: 20px;
-  background: var(--accent, #5dc72d);
-  color: var(--accent-contrast, #0e1a0e);
-  font-size: 0.95rem;
-  font-weight: 800;
+  border-radius: 10px;
+  background: #75f94c;
+  color: #06210a;
+  font-size: 0.82rem;
+  font-weight: 500;
   cursor: pointer;
   transition: filter 0.15s ease;
 }

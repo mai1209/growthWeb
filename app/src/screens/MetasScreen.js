@@ -155,6 +155,24 @@ export default function MetasScreen() {
     };
   }, []);
   const [chartsOpen, setChartsOpen] = useState(false);
+  // Desplegable de "Área" del formulario (como el de la web)
+  const [areaOpen, setAreaOpen] = useState(false);
+  const [areaNueva, setAreaNueva] = useState(null); // texto de "+ Agregar nueva" (null = cerrado)
+  const hayForm = Boolean(form);
+  useEffect(() => {
+    setAreaOpen(false);
+    setAreaNueva(null);
+  }, [hayForm]);
+
+  const elegirArea = (area) => {
+    setForm((prev) => ({ ...prev, area }));
+    setAreaOpen(false);
+  };
+  const confirmarAreaNueva = () => {
+    const texto = String(areaNueva || "").trim().slice(0, 60);
+    if (texto) setForm((prev) => ({ ...prev, area: texto }));
+    setAreaNueva(null);
+  };
 
   const cargar = useCallback(async () => {
     try {
@@ -684,32 +702,83 @@ export default function MetasScreen() {
             </View>
 
             <Text style={styles.campoLabel}>Área</Text>
-            <TextInput
-              style={styles.input}
-              value={form.area}
-              onChangeText={(v) => setForm({ ...form, area: v })}
-              placeholder="Finanzas, Salud…"
-              placeholderTextColor={colors.muted}
-            />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.chipsRow}
-            >
-              {areasSugeridas(metas).map((a) => {
-                const activo = String(form.area || "").trim().toLowerCase() === a.toLowerCase();
-                return (
-                  <TouchableOpacity
-                    key={a}
-                    style={[styles.chip, activo && styles.chipActivo]}
-                    onPress={() => setForm({ ...form, area: a })}
-                  >
-                    <Text style={[styles.chipText, activo && styles.chipTextActivo]}>{a}</Text>
+            {areaNueva === null ? (
+              <>
+                <TouchableOpacity
+                  style={[styles.input, styles.selectBtn]}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setAreaOpen((v) => !v);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Elegir área"
+                  accessibilityState={{ expanded: areaOpen }}
+                >
+                  <Text style={form.area ? styles.dateText : styles.datePlaceholder}>
+                    {form.area || "Sin área"}
+                  </Text>
+                  <Ionicons name={areaOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
+                </TouchableOpacity>
+                {areaOpen ? (
+                  <View style={styles.selectLista}>
+                    {(() => {
+                      const sugeridas = areasSugeridas(metas);
+                      const actual = String(form.area || "").trim();
+                      const falta =
+                        actual && !sugeridas.some((a) => a.toLowerCase() === actual.toLowerCase());
+                      return ["", ...(falta ? [actual] : []), ...sugeridas];
+                    })().map((a) => {
+                      const activo = String(form.area || "").trim().toLowerCase() === a.toLowerCase();
+                      return (
+                        <TouchableOpacity
+                          key={a || "sin-area"}
+                          style={styles.selectItem}
+                          onPress={() => elegirArea(a)}
+                          accessibilityState={{ selected: activo }}
+                        >
+                          <Text style={[styles.selectItemText, activo && styles.selectItemActivo]}>
+                            {a || "Sin área"}
+                          </Text>
+                          {activo ? <Ionicons name="checkmark" size={16} color={colors.green} /> : null}
+                        </TouchableOpacity>
+                      );
+                    })}
+                    <TouchableOpacity
+                      style={styles.selectItem}
+                      onPress={() => {
+                        setAreaOpen(false);
+                        setAreaNueva("");
+                      }}
+                    >
+                      <Text style={[styles.selectItemText, styles.selectItemActivo]}>+ Agregar nueva…</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <TextInput
+                  style={styles.input}
+                  value={areaNueva}
+                  onChangeText={setAreaNueva}
+                  placeholder="Nombre del área (ej: Estudio)"
+                  placeholderTextColor={colors.muted}
+                  maxLength={60}
+                  autoFocus
+                  returnKeyType="done"
+                  onSubmitEditing={confirmarAreaNueva}
+                />
+                <View style={styles.addRow}>
+                  <TouchableOpacity style={styles.btnChico} onPress={confirmarAreaNueva}>
+                    <Ionicons name="checkmark" size={16} color={colors.green} />
+                    <Text style={styles.btnChicoText}>Agregar</Text>
                   </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                  <TouchableOpacity onPress={() => setAreaNueva(null)} hitSlop={8}>
+                    <Text style={styles.btnChicoText}>Cancelar</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
 
             <Text style={styles.campoLabel}>Fecha objetivo (opcional)</Text>
             <View style={styles.addRow}>
@@ -1509,4 +1578,22 @@ const makeStyles = (colors) =>
       marginBottom: -2,
     },
     numRow: { flexDirection: "row", gap: 8 },
+    selectBtn: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    selectLista: {
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
+      paddingVertical: 4,
+    },
+    selectItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 11,
+    },
+    selectItemText: { color: colors.text, fontSize: 14, fontWeight: "400" },
+    selectItemActivo: { color: colors.green },
   });
