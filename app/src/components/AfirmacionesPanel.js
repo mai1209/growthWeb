@@ -723,10 +723,11 @@ export default function AfirmacionesPanel({ visible, onClose }) {
                           <TouchableOpacity
                             style={styles.cartaEditar}
                             onPress={() => empezarEdicion(indice)}
-                            hitSlop={8}
+                            // Menos margen hacia el cesto para no tocarlo sin querer
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 2 }}
                             accessibilityLabel="Editar afirmación"
                           >
-                            <Ionicons name="pencil-outline" size={14} color={TEXTO_TARJETA} />
+                            <Ionicons name="pencil-outline" size={15} color={TEXTO_TARJETA} />
                           </TouchableOpacity>
                           {/* La estrella solo indica el estado: el toque es de la tarjeta */}
                           <View style={styles.cartaStar} pointerEvents="none">
@@ -741,7 +742,7 @@ export default function AfirmacionesPanel({ visible, onClose }) {
                               style={styles.cartaTrash}
                               onPress={() => borrarLinea(indice)}
                               accessibilityLabel="Borrar afirmación"
-                              hitSlop={8}
+                              hitSlop={{ top: 8, bottom: 8, left: 2, right: 8 }}
                             >
                               <Ionicons name="trash-outline" size={15} color="#8f1d12" />
                             </TouchableOpacity>
@@ -939,7 +940,7 @@ const makeStyles = (colors, isDark = false) =>
     },
     // Sobre el color pleno el texto va oscuro
     cartaInputEscrita: { color: TEXTO_TARJETA },
-    cartaEditar: { position: "absolute", top: 6, left: 6, padding: 4, opacity: 0.6 },
+    cartaEditar: { position: "absolute", bottom: 6, right: 36, padding: 4, opacity: 0.6 },
     cartaStar: { position: "absolute", top: 6, right: 6, padding: 4 },
     cartaTrash: { position: "absolute", bottom: 6, right: 6, padding: 4 },
     guardando: { color: colors.muted, fontSize: 12, textAlign: "center" },

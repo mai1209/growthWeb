@@ -928,11 +928,11 @@
   user-select: none;
 }
 
-/* Lápiz para editar: arriba a la izquierda, discreto como la estrella */
+/* Lápiz para editar: abajo a la derecha, al lado del cesto */
 .cartaEditar {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  bottom: 6px;
+  right: 32px;
   display: grid;
   place-items: center;
   padding: 0.2rem;
