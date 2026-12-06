@@ -354,7 +354,7 @@ export default function MetricasScreen() {
     },
   ];
 
-  const anchoBloque = width - 32 - 2 - 32; // pantalla - márgenes - borde - padding del bloque
+  const anchoBloque = width - 24; // pantalla - padding del bloque (12 de cada lado)
 
   // Bloque de radar por categorías + leyenda (color · categoría · % · monto)
   const renderRadarBlock = (kicker, title, items, emptyLabel) => {
@@ -798,16 +798,17 @@ const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
     fixedHeader: {
-      paddingHorizontal: 16,
+      paddingHorizontal: 12,
       paddingTop: 2,
       paddingBottom: 12,
       gap: 10,
       backgroundColor: colors.bg,
     },
     titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-    title: { color: colors.text, fontSize: 17, fontWeight: "700" },
-    content: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 30 },
-    error: { color: colors.red, marginBottom: 10 },
+    title: { color: colors.text, fontSize: 17, fontWeight: "500" },
+    // Sin márgenes a los costados: el contenido llega casi hasta el borde
+    content: { paddingTop: 6, paddingBottom: 30 },
+    error: { color: colors.red, marginBottom: 10, marginHorizontal: 12 },
 
     currencySwitch: {
       flexDirection: "row",
@@ -859,15 +860,11 @@ const makeStyles = (colors) =>
     },
     calLabel: { color: colors.text, fontSize: 13.5, fontWeight: "800", textTransform: "capitalize" },
 
-    // Panel único: mismo fondo que la pantalla + borde; adentro, líneas
-    panel: {
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: 20,
-      overflow: "hidden",
-    },
+    // Panel único: mismo fondo que la pantalla, sin marco; adentro, líneas
+    panel: {},
     block: {
-      padding: 16,
+      paddingVertical: 16,
+      paddingHorizontal: 12,
       borderTopWidth: 1,
       borderTopColor: colors.cardBorder,
     },
@@ -883,7 +880,7 @@ const makeStyles = (colors) =>
 
     // KPIs 2x2 separados por líneas
     summaryGrid: { flexDirection: "row", flexWrap: "wrap" },
-    summaryCard: { width: "50%", paddingVertical: 14, paddingHorizontal: 14, gap: 5 },
+    summaryCard: { width: "50%", paddingVertical: 14, paddingHorizontal: 12, gap: 5 },
     summaryCardLeft: { borderRightWidth: 1, borderRightColor: colors.cardBorder },
     summaryCardTop: { borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     sumHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
