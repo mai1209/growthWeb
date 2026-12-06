@@ -73,6 +73,22 @@ function ShoppingLists({ activeWorkspace = "personal" }) {
   const [compartirList, setCompartirList] = useState(null); // lista con el modal de compartir abierto
   const [invitaciones, setInvitaciones] = useState([]); // invitaciones pendientes a listas de otros
   const composerInputRef = useRef(null);
+  // Cuántas columnas entran en el tablero (según su ancho)
+  const [columnas, setColumnas] = useState(1);
+  const observadorRef = useRef(null);
+  const boardRef = useCallback((el) => {
+    observadorRef.current?.disconnect();
+    if (!el) return;
+    const medir = () => {
+      const ancho = el.clientWidth;
+      if (ancho) setColumnas(columnasPara(ancho));
+    };
+    medir();
+    if (typeof ResizeObserver !== "undefined") {
+      observadorRef.current = new ResizeObserver(medir);
+      observadorRef.current.observe(el);
+    }
+  }, []);
   const flashTimer = useRef(null);
 
   // "Nueva lista" no crea nada: lleva el foco al input y lo hace brillar
@@ -428,22 +444,28 @@ function ShoppingLists({ activeWorkspace = "personal" }) {
             </div>
           ) : null}
 
-          <div className={style.boardV2}>
-            {sortedLists.map((list) => (
-              <PreviewCard
-                key={list._id}
-                list={list}
-                menuOpen={menuId === list._id}
-                onToggleMenu={() => setMenuId((prev) => (prev === list._id ? null : list._id))}
-                onOpen={() => setOpenListId(list._id)}
-                onDeleteList={() => handleDeleteList(list._id)}
-                onLeaveList={() => handleLeaveList(list._id)}
-                onShare={() => {
-                  setMenuId(null);
-                  setCompartirList(list);
-                }}
-                onToggleItem={(itemId) => handleToggleItem(list._id, itemId)}
-              />
+          {/* Cada columna se apila sola: así no quedan huecos entre tarjetas de
+              distinto alto */}
+          <div className={style.boardV2} ref={boardRef}>
+            {repartir(sortedLists, columnas).map((columna, c) => (
+              <div key={c} className={style.boardCol}>
+                {columna.map((list) => (
+                  <PreviewCard
+                    key={list._id}
+                    list={list}
+                    menuOpen={menuId === list._id}
+                    onToggleMenu={() => setMenuId((prev) => (prev === list._id ? null : list._id))}
+                    onOpen={() => setOpenListId(list._id)}
+                    onDeleteList={() => handleDeleteList(list._id)}
+                    onLeaveList={() => handleLeaveList(list._id)}
+                    onShare={() => {
+                      setMenuId(null);
+                      setCompartirList(list);
+                    }}
+                    onToggleItem={(itemId) => handleToggleItem(list._id, itemId)}
+                  />
+                ))}
+              </div>
             ))}
           </div>
         </>
@@ -466,6 +488,35 @@ function ShoppingLists({ activeWorkspace = "personal" }) {
 // Tarjeta de vista previa: tinte del color de la lista, anillo de progreso,
 // primeros ítems tildeables, "Ver lista →" y menú ⋮.
 const PREVIEW_MAX = 4;
+const ANCHO_COLUMNA = 240;
+const SEPARACION = 16;
+
+const columnasPara = (ancho) =>
+  Math.max(1, Math.floor((ancho + SEPARACION) / (ANCHO_COLUMNA + SEPARACION)));
+
+// Alto aproximado de una tarjeta según lo que muestra.
+const altoEstimado = (list) => {
+  const n = Array.isArray(list.items) ? list.items.length : 0;
+  return (
+    180 +
+    (n ? 30 + Math.min(n, PREVIEW_MAX) * 24 : 0) +
+    (n > PREVIEW_MAX ? 22 : 0) +
+    (list.compartida ? 24 : 0)
+  );
+};
+
+// Reparte las listas en columnas, en orden, poniendo cada una en la columna que
+// va más corta.
+const repartir = (lists, columnas) => {
+  const cols = Array.from({ length: columnas }, () => []);
+  const altos = Array(columnas).fill(0);
+  lists.forEach((list) => {
+    const c = altos.indexOf(Math.min(...altos));
+    cols[c].push(list);
+    altos[c] += altoEstimado(list) + SEPARACION;
+  });
+  return cols;
+};
 function PreviewCard({ list, menuOpen, onToggleMenu, onOpen, onDeleteList, onLeaveList, onShare, onToggleItem }) {
   const esDeOtro = list.soyOwner === false;
   const items = list.items || [];

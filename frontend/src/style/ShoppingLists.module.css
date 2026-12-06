@@ -776,10 +776,18 @@
 
 /* ---- Grilla de cards ---- */
 .boardV2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  display: flex;
   gap: 1rem;
-  align-items: start;
+  align-items: flex-start;
+}
+
+/* Cada columna apila sus tarjetas sin importar el alto de las de al lado */
+.boardCol {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .cardV2 {

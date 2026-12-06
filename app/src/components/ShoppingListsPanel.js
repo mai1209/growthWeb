@@ -325,7 +325,7 @@ export default function ShoppingListsPanel({ visible, onClose }) {
             />
           ) : (
             <ScrollView
-              contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+              contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 12, paddingBottom: 40 }}
               keyboardShouldPersistTaps="handled"
               refreshControl={
                 <RefreshControl refreshing={false} onRefresh={fetchLists} tintColor={colors.green} />
@@ -334,8 +334,9 @@ export default function ShoppingListsPanel({ visible, onClose }) {
               {/* Compositor */}
               <View style={styles.composer}>
                 <View style={styles.composerRow}>
-                  <View style={[styles.composerIcon, { backgroundColor: accentOf(newColor) + "38" }]}>
-                    <Ionicons name="cart-outline" size={20} color={accentOf(newColor)} />
+                  {/* Solo el ícono, del color elegido, sin fondo */}
+                  <View style={styles.composerIcon}>
+                    <Ionicons name="cart-outline" size={21} color={accentOf(newColor)} />
                   </View>
                   <TextInput
                     style={styles.composerInput}
@@ -352,7 +353,7 @@ export default function ShoppingListsPanel({ visible, onClose }) {
                     onPress={handleCreateList}
                     disabled={!newTitle.trim() || creating}
                   >
-                    <Ionicons name="add" size={18} color="#06210a" />
+                    <Ionicons name="add" size={15} color="#06210a" />
                     <Text style={styles.createBtnText}>Crear</Text>
                   </TouchableOpacity>
                 </View>
@@ -461,8 +462,8 @@ function PreviewCard({ colors, isDark, styles, list, onOpen, onDeleteList, onTog
       onPress={onOpen}
     >
       <View style={styles.previewTop}>
-        <View style={[styles.previewIcon, { backgroundColor: acc + "30" }]}>
-          <Ionicons name="cart-outline" size={19} color={acc} />
+        <View style={styles.previewIcon}>
+          <Ionicons name="cart-outline" size={21} color={acc} />
         </View>
         <ProgressRing
           acc={acc}
@@ -592,8 +593,8 @@ function ListDetail({
       >
         {/* Hero de la lista */}
         <View style={styles.detailHero}>
-          <View style={[styles.detailHeroIcon, { backgroundColor: acc }]}>
-            <Ionicons name="cart-outline" size={24} color="#0b1a10" />
+          <View style={styles.detailHeroIcon}>
+            <Ionicons name="cart-outline" size={26} color={acc} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.detailKicker, { color: acc }]}>LISTA DE COMPRAS</Text>
@@ -770,7 +771,7 @@ const makeStyles = (colors, isDark) =>
       borderBottomColor: colors.cardBorder,
     },
     headerBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-    headerTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+    headerTitle: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "500" },
     error: { color: colors.red, paddingHorizontal: 16, paddingTop: 10 },
     btnDisabled: { opacity: 0.45 },
 
@@ -779,19 +780,14 @@ const makeStyles = (colors, isDark) =>
       backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      borderRadius: 18,
-      padding: 12,
+      borderRadius: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 8,
       gap: 10,
       marginBottom: 14,
     },
     composerRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-    composerIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 12,
-      alignItems: "center",
-      justifyContent: "center",
-    },
+    composerIcon: { width: 24, height: 34, alignItems: "center", justifyContent: "center" },
     composerInput: {
       flex: 1,
       backgroundColor: colors.cardSoft,
@@ -808,11 +804,11 @@ const makeStyles = (colors, isDark) =>
       alignItems: "center",
       gap: 4,
       backgroundColor: colors.segActive,
-      borderRadius: 12,
-      paddingHorizontal: 13,
-      paddingVertical: 11,
+      borderRadius: 8,
+      paddingHorizontal: 9,
+      height: 34,
     },
-    createBtnText: { color: "#06210a", fontWeight: "800", fontSize: 14 },
+    createBtnText: { color: "#06210a", fontWeight: "400", fontSize: 12.5 },
     swatchRow: { flexDirection: "row", gap: 9, flexWrap: "wrap" },
     swatch: {
       width: 26,
