@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import * as SecureStore from "expo-secure-store";
 import { taskService } from "../api";
 import { useTheme } from "../theme";
@@ -232,6 +233,8 @@ export default function TareasScreen() {
 
   // Filtro de la lista del día: todas / pendientes / completadas
   const [dayFilter, setDayFilter] = useState("all");
+  // Tamaño de la tarjeta de la frase, para dibujarle el degradado de fondo
+  const [fraseSize, setFraseSize] = useState({ w: 0, h: 0 });
   // Progreso/frase del panel: plegado por defecto, se abre al tocar
   const [panelAbierto, setPanelAbierto] = useState(false);
 
@@ -471,7 +474,7 @@ export default function TareasScreen() {
                     <Text style={styles.statCompletadas}>{completedCount}</Text>
                   </View>
                   <View style={[styles.statRow, styles.statRowLast]}>
-                    <View style={[styles.statDot, { backgroundColor: "#EB3223" }]} />
+                    <View style={[styles.statDot, { backgroundColor: "#e03625" }]} />
                     <Text style={styles.statLabel}>Tareas pendientes</Text>
                     <Text style={styles.statPendientes}>{pendingCount}</Text>
                   </View>
@@ -479,7 +482,7 @@ export default function TareasScreen() {
                   {comparativaMes.total > 0 || comparativaMes.totalAnt > 0 ? (
                     <View style={styles.panelCard}>
                       <View style={styles.panelIcon}>
-                        <Ionicons name="locate-outline" size={16} color={colors.greenBright} />
+                        <Ionicons name="locate-outline" size={15} color={colors.greenBright} />
                       </View>
                       <Text style={styles.comparativa}>
                         Este mes cumpliste el{" "}
@@ -490,9 +493,26 @@ export default function TareasScreen() {
                     </View>
                   ) : null}
 
-                  <View style={[styles.panelCard, styles.fraseCard]}>
+                  <View
+                    style={[styles.panelCard, styles.fraseCard]}
+                    onLayout={(e) =>
+                      setFraseSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
+                    }
+                  >
+                    {fraseSize.w > 0 ? (
+                      <Svg width={fraseSize.w} height={fraseSize.h} style={StyleSheet.absoluteFill}>
+                        <Defs>
+                          <LinearGradient id="fraseGrad" x1="0" y1="0" x2="1" y2="1">
+                            <Stop offset="0" stopColor="#3bcb23" />
+                            <Stop offset="0.5" stopColor="#75f94c" />
+                            <Stop offset="1" stopColor="#cf522a" />
+                          </LinearGradient>
+                        </Defs>
+                        <Rect width={fraseSize.w} height={fraseSize.h} fill="url(#fraseGrad)" />
+                      </Svg>
+                    ) : null}
                     <View style={styles.panelIcon}>
-                      <Ionicons name="locate-outline" size={16} color={colors.greenBright} />
+                      <Ionicons name="sparkles-outline" size={15} color="#0b1f12" />
                     </View>
                     <View style={{ flex: 1, gap: 3 }}>
                       <Text style={styles.fraseLabel}>Frase del día</Text>
@@ -529,7 +549,7 @@ export default function TareasScreen() {
                             <Text
                               style={[
                                 styles.filterCountText,
-                                { color: f.tone === "done" ? "#75F94C" : "#ff6b5e" },
+                                { color: f.tone === "done" ? colors.text : "#e03625" },
                                 active && { color: "#06210a" },
                               ]}
                             >
@@ -855,15 +875,13 @@ const makeStyles = (colors) => StyleSheet.create({
     gap: 5,
     paddingVertical: 4,
   },
-  panelToggleText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+  panelToggleText: { color: colors.muted, fontSize: 12, fontWeight: "400" },
   panelRing: { alignItems: "center", marginTop: 6 },
   panelKicker: {
     textAlign: "center",
     color: colors.muted,
-    fontSize: 10.5,
-    fontWeight: "900",
-    letterSpacing: 1.6,
-    textTransform: "uppercase",
+    fontSize: 12,
+    fontWeight: "400",
   },
   statRow: {
     flexDirection: "row",
@@ -874,53 +892,57 @@ const makeStyles = (colors) => StyleSheet.create({
     borderColor: colors.cardBorder,
   },
   statRowLast: { borderBottomWidth: 1, marginTop: -10 },
-  statDot: { width: 9, height: 9, borderRadius: 999 },
-  statLabel: { flex: 1, color: colors.text, fontSize: 13.5, fontWeight: "600" },
-  statCompletadas: { color: "#75F94C", fontSize: 16, fontWeight: "800" },
-  statPendientes: { color: "#EB3223", fontSize: 16, fontWeight: "800" },
+  statDot: { width: 6, height: 6, borderRadius: 2 },
+  statLabel: { flex: 1, color: colors.text, fontSize: 12.5, fontWeight: "400" },
+  statCompletadas: { color: "#75F94C", fontSize: 13, fontWeight: "400" },
+  statPendientes: { color: "#e03625", fontSize: 13, fontWeight: "400" },
   // Tarjetas con ícono redondo (comparativa del mes y frase del día)
   panelCard: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
-    padding: 12,
-    borderRadius: 14,
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 11,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
-  panelIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(93,199,45,0.14)",
-  },
-  comparativa: { flex: 1, color: colors.text, fontSize: 12.5, lineHeight: 18, fontWeight: "600" },
-  comparativaStrong: { fontWeight: "800" },
-  fraseCard: { borderColor: "rgba(93,199,45,0.35)" },
-  fraseLabel: { color: colors.greenBright, fontSize: 14, fontWeight: "800" },
-  fraseTexto: { color: colors.muted, fontSize: 13, lineHeight: 19, fontWeight: "600" },
+  // Ícono solo, sin círculo de fondo (como en la web)
+  panelIcon: { width: 18, height: 18, alignItems: "center", justifyContent: "center" },
+  comparativa: { flex: 1, color: colors.text, fontSize: 12, lineHeight: 17, fontWeight: "400" },
+  comparativaStrong: { fontWeight: "500" },
+  // Frase del día: degradado verde → naranja de Growth, con texto oscuro
+  fraseCard: { borderWidth: 0, overflow: "hidden", backgroundColor: "#75f94c" },
+  fraseLabel: { color: "#0b1f12", fontSize: 12.5, fontWeight: "500" },
+  fraseTexto: { color: "#0b1f12", opacity: 0.85, fontSize: 12, lineHeight: 17, fontWeight: "400" },
   // Filtros de la lista del día
-  filtersRow: { flexDirection: "row", gap: 6, marginBottom: 6 },
+  // Un solo control segmentado, como en la web
+  filtersRow: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    gap: 3,
+    padding: 3,
+    marginBottom: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+  },
   filterBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 7,
+    paddingVertical: 6,
     paddingHorizontal: 11,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
   },
-  filterBtnActive: { backgroundColor: "#75F94C", borderColor: "#75F94C" },
-  filterText: { color: colors.muted, fontSize: 12.5, fontWeight: "600" },
-  filterTextActive: { color: "#06210a", fontWeight: "800" },
-  filterCount: { minWidth: 20, paddingHorizontal: 5, borderRadius: 999, alignItems: "center" },
-  filterCountPending: { backgroundColor: "rgba(235,50,35,0.18)" },
-  filterCountDone: { backgroundColor: "rgba(117,249,76,0.18)" },
+  filterBtnActive: { backgroundColor: "#75F94C" },
+  filterText: { color: colors.muted, fontSize: 12.5, fontWeight: "400" },
+  filterTextActive: { color: "#06210a" },
+  filterCount: { minWidth: 18, paddingHorizontal: 5, borderRadius: 5, alignItems: "center" },
+  filterCountPending: { backgroundColor: "rgba(127,137,129,0.18)" },
+  filterCountDone: { backgroundColor: "rgba(127,137,129,0.18)" },
   filterCountActive: { backgroundColor: "rgba(6,33,10,0.18)" },
-  filterCountText: { fontSize: 11, fontWeight: "800", lineHeight: 17 },
+  filterCountText: { fontSize: 11, fontWeight: "400", lineHeight: 17 },
 
   card: {
     borderRadius: 16,
