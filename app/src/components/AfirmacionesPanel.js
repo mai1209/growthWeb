@@ -13,6 +13,9 @@ import {
   Switch,
   Alert,
   Keyboard,
+  Animated,
+  Easing,
+  AccessibilityInfo,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -28,6 +31,95 @@ const MAX_RENGLONES = 30;
 
 // Tintes de las cards (misma paleta y rotación que la web)
 const CARD_TINTS = ["#9cfb43", "#58eba4", "#ffd55c", "#69a7ff", "#f070b8"];
+// Color de los destellos sobre cada tarjeta: oscuros sobre los tintes claros
+// (en blanco casi no se verían) y blancos sobre azul y rosa. Igual que la web.
+const CARD_DESTELLOS = ["#2f7d12", "#0d7a4c", "#a86a00", "#ffffff", "#ffffff"];
+const TEXTO_TARJETA = "#0b1f12";
+
+// Lugar y tamaño de los tres destellos de cada tarjeta
+const DESTELLOS = [
+  { top: "12%", left: "8%", size: 13, desfase: 0 },
+  { top: "30%", right: "7%", size: 10, desfase: 1100 },
+  { bottom: "12%", left: "20%", size: 11, desfase: 2300 },
+];
+
+const capitalizar = (t) => {
+  const txt = String(t || "");
+  return txt.charAt(0).toUpperCase() + txt.slice(1);
+};
+
+// Sube y baja apenas, sin parar (las tarjetas escritas "flotan").
+function Flotar({ activo, desfase = 0, style, children }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!activo) {
+      v.setValue(0);
+      return undefined;
+    }
+    const mitad = (toValue) =>
+      Animated.timing(v, {
+        toValue,
+        duration: 3000,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: true,
+      });
+    const loop = Animated.loop(Animated.sequence([mitad(1), mitad(0)]));
+    const t = setTimeout(() => loop.start(), desfase);
+    return () => {
+      clearTimeout(t);
+      loop.stop();
+    };
+  }, [activo, desfase, v]);
+  return (
+    <Animated.View
+      style={[
+        style,
+        { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }] },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+// Estrellita que titila
+function Destello({ activo, color, desfase, size, lugar }) {
+  const v = useRef(new Animated.Value(activo ? 0 : 1)).current;
+  useEffect(() => {
+    if (!activo) {
+      v.setValue(1);
+      return undefined;
+    }
+    const mitad = (toValue) =>
+      Animated.timing(v, {
+        toValue,
+        duration: 1700,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: true,
+      });
+    const loop = Animated.loop(Animated.sequence([mitad(1), mitad(0)]));
+    const t = setTimeout(() => loop.start(), desfase);
+    return () => {
+      clearTimeout(t);
+      loop.stop();
+    };
+  }, [activo, desfase, v]);
+  return (
+    <Animated.Text
+      pointerEvents="none"
+      style={[
+        { position: "absolute", color, fontSize: size, lineHeight: size + 2, fontFamily: "System" },
+        lugar,
+        {
+          opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }),
+          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }],
+        },
+      ]}
+    >
+      ✦
+    </Animated.Text>
+  );
+}
 
 // Fecha local del teléfono en formato YYYY-MM-DD. No usamos toISOString() a
 // secas porque devuelve UTC y a la noche cambia el día antes de tiempo.
@@ -90,6 +182,21 @@ export default function AfirmacionesPanel({ visible, onClose }) {
   // Renglones resaltados (fijos): se prenden/apagan al tocar el número, así no
   // hace falta abrir el teclado para marcarlos.
   const [resaltadas, setResaltadas] = useState(() => new Set());
+  // Tarjeta que se está editando: las escritas se tocan para destacarlas y se
+  // editan con el lápiz (o manteniéndolas apretadas), como en la web.
+  const [editando, setEditando] = useState(null);
+  const inputs = useRef({});
+  const empezarEdicion = (indice) => {
+    setEditando(indice);
+    setTimeout(() => inputs.current[indice]?.focus(), 60);
+  };
+  // Sin animaciones si el teléfono tiene "Reducir movimiento"
+  const [animar, setAnimar] = useState(true);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reducir) => setAnimar(!reducir))
+      .catch(() => {});
+  }, []);
 
   const toggleResaltada = (indice) => {
     const next = new Set(resaltadas);
@@ -204,8 +311,8 @@ export default function AfirmacionesPanel({ visible, onClose }) {
   // Borra TODAS las afirmaciones y arranca de cero (con confirmación).
   const resetearAfirmaciones = () => {
     Alert.alert(
-      "Reset",
-      "Se borrarán TODAS las afirmaciones para empezar de nuevo.",
+      "Borrar todas",
+      "Se van a borrar todas las afirmaciones para empezar de nuevo.",
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -365,7 +472,9 @@ export default function AfirmacionesPanel({ visible, onClose }) {
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={styles.kicker}>AFIRMACIONES</Text>
+            <Text style={styles.title} numberOfLines={1}>
+              Afirmaciones
+            </Text>
           </View>
           <TouchableOpacity
             style={[styles.playBtn, hablando && styles.playBtnOn, !hayEscritas && { opacity: 0.4 }]}
@@ -376,15 +485,14 @@ export default function AfirmacionesPanel({ visible, onClose }) {
             <Ionicons
               name={hablando ? "stop" : "play"}
               size={13}
-              color={hablando ? "#0e1a0e" : colors.green}
+              color={hablando ? "#0e1a0e" : colors.text}
             />
             <Text style={[styles.playBtnText, hablando && styles.playBtnTextOn]}>
               {hablando ? "Detener" : "Escuchar"}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.resetBtn} onPress={resetearAfirmaciones}>
-            <Ionicons name="refresh" size={13} color={colors.muted} />
-            <Text style={styles.resetBtnText}>Reset</Text>
+            <Text style={styles.resetBtnText}>Borrar todas</Text>
           </TouchableOpacity>
         </View>
 
@@ -405,15 +513,17 @@ export default function AfirmacionesPanel({ visible, onClose }) {
               {/* El día de hoy */}
               <View style={styles.fechaCard}>
                 <View style={styles.fechaLeft}>
-                  <Ionicons name="sunny" size={20} color="#FFD60A" />
-                  <Text style={styles.fecha}>{fechaLarga(fecha)}</Text>
+                  <Ionicons name="sunny-outline" size={15} color={colors.greenBright} />
+                  <View style={{ flexShrink: 1 }}>
+                    <Text style={styles.fecha}>{capitalizar(fechaLarga(fecha))}</Text>
+                    <Text style={styles.rachaText}>
+                      {racha > 0
+                        ? `🔥 Racha de ${racha} ${racha === 1 ? "día" : "días"}`
+                        : "Leelas hoy y arrancá tu racha"}
+                    </Text>
+                  </View>
                 </View>
                 <View style={styles.fechaRight}>
-                  {racha > 0 ? (
-                    <View style={styles.rachaPill}>
-                      <Text style={styles.rachaText}>🔥 {racha}</Text>
-                    </View>
-                  ) : null}
                   <TouchableOpacity
                     style={[styles.bellBtn, ajustesOpen && styles.bellBtnOn]}
                     onPress={() => setAjustesOpen((o) => !o)}
@@ -537,56 +647,109 @@ export default function AfirmacionesPanel({ visible, onClose }) {
                 const escrita = Boolean(linea.trim());
                 if (!escrita && indice !== primeraVacia) return null;
                 const tint = CARD_TINTS[indice % CARD_TINTS.length];
-                const activa = focoIdx === indice || leyendoIdx === indice;
+                const destello = CARD_DESTELLOS[indice % CARD_DESTELLOS.length];
+                const enEdicion = editando === indice || focoIdx === indice;
+                const destacada = escrita && resaltadas.has(indice);
+                const leyendo = leyendoIdx === indice;
+                const enMovimiento = escrita && animar && !enEdicion;
                 return (
-                  <View
+                  <Flotar
                     key={ids[indice] ?? `l${indice}`}
+                    activo={enMovimiento}
+                    desfase={(indice % 7) * 650}
+                    // Aro separado de la tarjeta: destacada (su color) o leyéndose (blanco)
                     style={[
-                      styles.carta,
-                      escrita
-                        ? { backgroundColor: tint + "1f", borderColor: tint + "59" }
-                        : styles.cartaVacia,
-                      escrita && resaltadas.has(indice) && { borderColor: tint, borderWidth: 1.5 },
-                      activa && { borderColor: colors.greenBright, borderWidth: 1.5 },
+                      styles.aro,
+                      destacada && { borderColor: tint },
+                      escrita && leyendo && { borderColor: colors.text },
                     ]}
                   >
-                    <TextInput
-                      style={styles.cartaInput}
-                      value={linea}
-                      onChangeText={(valor) => editarLinea(indice, valor)}
-                      onFocus={() => setFocoIdx(indice)}
-                      onBlur={() => setFocoIdx((prev) => (prev === indice ? null : prev))}
-                      placeholder="Escribí tu afirmación…"
-                      placeholderTextColor={colors.muted}
-                      multiline
-                    />
-                    {escrita ? (
-                      <>
-                        <TouchableOpacity
-                          style={styles.cartaStar}
-                          onPress={() => toggleResaltada(indice)}
-                          hitSlop={8}
-                          accessibilityLabel="Resaltar afirmación"
-                        >
-                          <Ionicons
-                            name={resaltadas.has(indice) ? "star" : "star-outline"}
-                            size={17}
-                            color={resaltadas.has(indice) ? tint : colors.muted}
-                          />
-                        </TouchableOpacity>
-                        {lineas.length > 1 ? (
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      disabled={!escrita || enEdicion}
+                      onPress={() => toggleResaltada(indice)}
+                      onLongPress={() => empezarEdicion(indice)}
+                      accessibilityLabel={escrita ? linea : undefined}
+                      accessibilityHint={
+                        escrita ? "Tocá para destacarla. Mantené apretado para editar." : undefined
+                      }
+                      accessibilityState={escrita ? { selected: destacada } : undefined}
+                      style={[
+                        styles.carta,
+                        escrita ? { backgroundColor: tint, borderColor: tint } : styles.cartaVacia,
+                      ]}
+                    >
+                      {escrita
+                        ? DESTELLOS.map((d, i) => {
+                            const { size, desfase, ...lugar } = d;
+                            return (
+                              <Destello
+                                key={i}
+                                activo={enMovimiento}
+                                color={destello}
+                                size={size}
+                                desfase={desfase + (indice % 7) * 400}
+                                lugar={lugar}
+                              />
+                            );
+                          })
+                        : null}
+                      {/* Las escritas son de lectura hasta que se las edita: así el
+                          toque llega a la tarjeta y la destaca */}
+                      <View
+                        style={{ alignSelf: "stretch" }}
+                        pointerEvents={escrita && !enEdicion ? "none" : "auto"}
+                      >
+                        <TextInput
+                          ref={(el) => {
+                            inputs.current[indice] = el;
+                          }}
+                          style={[styles.cartaInput, escrita && styles.cartaInputEscrita]}
+                          value={linea}
+                          onChangeText={(valor) => editarLinea(indice, valor)}
+                          onFocus={() => setFocoIdx(indice)}
+                          onBlur={() => {
+                            setFocoIdx((prev) => (prev === indice ? null : prev));
+                            setEditando((prev) => (prev === indice ? null : prev));
+                          }}
+                          editable={!escrita || enEdicion}
+                          placeholder="Escribí tu afirmación…"
+                          placeholderTextColor={colors.muted}
+                          multiline
+                        />
+                      </View>
+                      {escrita ? (
+                        <>
                           <TouchableOpacity
-                            style={styles.cartaTrash}
-                            onPress={() => borrarLinea(indice)}
-                            accessibilityLabel="Borrar afirmación"
+                            style={styles.cartaEditar}
+                            onPress={() => empezarEdicion(indice)}
                             hitSlop={8}
+                            accessibilityLabel="Editar afirmación"
                           >
-                            <Ionicons name="trash-outline" size={15} color={colors.muted} />
+                            <Ionicons name="pencil-outline" size={14} color={TEXTO_TARJETA} />
                           </TouchableOpacity>
-                        ) : null}
-                      </>
-                    ) : null}
-                  </View>
+                          {/* La estrella solo indica el estado: el toque es de la tarjeta */}
+                          <View style={styles.cartaStar} pointerEvents="none">
+                            <Ionicons
+                              name={destacada ? "star" : "star-outline"}
+                              size={16}
+                              color={TEXTO_TARJETA}
+                            />
+                          </View>
+                          {lineas.length > 1 ? (
+                            <TouchableOpacity
+                              style={styles.cartaTrash}
+                              onPress={() => borrarLinea(indice)}
+                              accessibilityLabel="Borrar afirmación"
+                              hitSlop={8}
+                            >
+                              <Ionicons name="trash-outline" size={15} color="#8f1d12" />
+                            </TouchableOpacity>
+                          ) : null}
+                        </>
+                      ) : null}
+                    </TouchableOpacity>
+                  </Flotar>
                 );
               })}
 
@@ -606,9 +769,7 @@ export default function AfirmacionesPanel({ visible, onClose }) {
                 disabled={!hayEscritas}
               >
                 <View style={[styles.leerCirculo, leidoHoy && styles.leerCirculoHecho]}>
-                  {leidoHoy ? (
-                    <Ionicons name="checkmark" size={14} color="#fff" />
-                  ) : null}
+                  {leidoHoy ? <Ionicons name="checkmark" size={12} color="#06210a" /> : null}
                 </View>
                 <Text style={[styles.leerText, leidoHoy && styles.leerTextHecho]}>
                   {leidoHoy ? "Leídas hoy" : "Leí mis afirmaciones de hoy"}
@@ -636,7 +797,7 @@ const makeStyles = (colors, isDark = false) =>
     },
     backBtn: { padding: 4 },
     kicker: { color: colors.greenDark, fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
-    title: { color: colors.text, fontSize: 20, fontWeight: "800", marginTop: 2 },
+    title: { color: colors.text, fontSize: 16, fontWeight: "500" },
     rachaPill: {
       paddingHorizontal: 10,
       paddingVertical: 5,
@@ -645,7 +806,7 @@ const makeStyles = (colors, isDark = false) =>
       borderColor: colors.greenBorder,
       backgroundColor: colors.greenSoft,
     },
-    rachaText: { color: colors.green, fontSize: 13, fontWeight: "800" },
+    rachaText: { color: colors.muted, fontSize: 11.5, fontWeight: "400", marginTop: 2 },
 
     fechaRight: { flexDirection: "row", alignItems: "center", gap: 8 },
     bellBtn: {
@@ -664,15 +825,14 @@ const makeStyles = (colors, isDark = false) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: 999,
+      paddingHorizontal: 11,
+      height: 30,
+      borderRadius: 8,
       borderWidth: 1,
-      borderColor: colors.greenBorder,
-      backgroundColor: colors.greenSoft,
+      borderColor: colors.cardBorder,
     },
-    playBtnOn: { backgroundColor: colors.greenBright, borderColor: colors.greenBright },
-    playBtnText: { color: colors.green, fontSize: 12.5, fontWeight: "800" },
+    playBtnOn: { backgroundColor: "#75f94c", borderColor: "#75f94c" },
+    playBtnText: { color: colors.text, fontSize: 12, fontWeight: "400" },
     playBtnTextOn: { color: "#0e1a0e" },
 
     loading: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -687,12 +847,7 @@ const makeStyles = (colors, isDark = false) =>
       paddingHorizontal: 2,
     },
     fechaLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
-    fecha: {
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: "800",
-      textTransform: "capitalize",
-    },
+    fecha: { color: colors.text, fontSize: 13, fontWeight: "400" },
 
 
     switchRow: {
@@ -713,13 +868,13 @@ const makeStyles = (colors, isDark = false) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      paddingVertical: 6,
+      height: 30,
       paddingHorizontal: 10,
-      borderRadius: 999,
+      borderRadius: 8,
       borderWidth: 1,
-      borderColor: colors.cardBorder,
+      borderColor: "rgba(224, 54, 37, 0.5)",
     },
-    resetBtnText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+    resetBtnText: { color: "#e03625", fontSize: 12, fontWeight: "400" },
     horaBtn: {
       flexDirection: "row",
       alignItems: "center",
@@ -754,32 +909,39 @@ const makeStyles = (colors, isDark = false) =>
     horaListoText: { color: "#fff", fontSize: 13, fontWeight: "800" },
 
     // ---- Cards de afirmaciones (mismo diseño que la web) ----
+    // Aro: siempre ocupa su lugar (transparente) para que la tarjeta no se mueva
+    // al destacarla
+    aro: { padding: 2, borderRadius: 14, borderWidth: 2, borderColor: "transparent" },
     carta: {
-      minHeight: 120,
-      borderRadius: 20,
-      borderWidth: 1,
+      minHeight: 112,
+      borderRadius: 10,
+      borderWidth: 1.5,
       borderColor: colors.cardBorder,
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: 20,
-      paddingHorizontal: 18,
+      paddingVertical: 26,
+      paddingHorizontal: 30,
+      overflow: "hidden",
     },
     cartaVacia: {
       borderStyle: "dashed",
       borderColor: colors.greenBorder,
-      backgroundColor: colors.greenSoft,
+      backgroundColor: "transparent",
     },
     cartaInput: {
       alignSelf: "stretch",
       textAlign: "center",
       color: colors.text,
-      fontSize: 17,
-      fontWeight: "700",
-      lineHeight: 24,
+      fontSize: 16,
+      fontWeight: "500",
+      lineHeight: 23,
       padding: 0,
     },
-    cartaStar: { position: "absolute", top: 9, right: 9, padding: 4 },
-    cartaTrash: { position: "absolute", bottom: 9, right: 9, padding: 4 },
+    // Sobre el color pleno el texto va oscuro
+    cartaInputEscrita: { color: TEXTO_TARJETA },
+    cartaEditar: { position: "absolute", top: 6, left: 6, padding: 4, opacity: 0.6 },
+    cartaStar: { position: "absolute", top: 6, right: 6, padding: 4 },
+    cartaTrash: { position: "absolute", bottom: 6, right: 6, padding: 4 },
     guardando: { color: colors.muted, fontSize: 12, textAlign: "center" },
 
     footer: {
@@ -794,31 +956,31 @@ const makeStyles = (colors, isDark = false) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      paddingVertical: 14,
-      borderRadius: 999,
-      backgroundColor: colors.greenBright,
+      height: 44,
+      borderRadius: 10,
+      backgroundColor: "#75f94c",
     },
     // Círculo tipo check (como en Tareas/web): vacío y se llena al marcar leídas.
     leerCirculo: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      borderWidth: 2,
-      borderColor: "#fff",
+      width: 17,
+      height: 17,
+      borderRadius: 9,
+      borderWidth: 1.5,
+      borderColor: "#06210a",
       alignItems: "center",
       justifyContent: "center",
     },
     leerCirculoHecho: {
-      borderColor: colors.green,
-      backgroundColor: colors.green,
+      borderColor: "#75f94c",
+      backgroundColor: "#75f94c",
     },
     // Ya marcado: baja el peso visual, es un estado confirmado y no una acción
     leerHecho: {
-      backgroundColor: colors.greenSoft,
+      backgroundColor: "transparent",
       borderWidth: 1,
-      borderColor: colors.greenBorder,
+      borderColor: "#75f94c",
     },
     leerDisabled: { opacity: 0.45 },
-    leerText: { color: "#fff", fontSize: 15, fontWeight: "800" },
-    leerTextHecho: { color: colors.green },
+    leerText: { color: "#06210a", fontSize: 14, fontWeight: "500" },
+    leerTextHecho: { color: colors.text },
   });
