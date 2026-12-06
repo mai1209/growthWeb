@@ -3372,3 +3372,19 @@
 .vistaPrevia small::first-letter {
   text-transform: uppercase;
 }
+
+/* ---- Frase del día: degradado verde → naranja de Growth, igual que en la app ---- */
+:global(body) .fraseCard {
+  border: none;
+  background: linear-gradient(135deg, #3bcb23 0%, #75f94c 50%, #cf522a 100%);
+  color: #0b1f12;
+}
+
+:global(body) .fraseCard .panelIcon,
+:global(body) .fraseCard .fraseLabel {
+  color: #0b1f12;
+}
+
+:global(body) .fraseCard .fraseTexto {
+  color: rgba(11, 31, 18, 0.85);
+}

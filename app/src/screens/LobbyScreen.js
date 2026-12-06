@@ -1,7 +1,8 @@
-// Lobby — pantalla de entrada. Arriba una tarjeta grande para seguir en la
-// última sección que se usó (con su dato del día); abajo las cuatro secciones
-// en chico y GROWTH PRO. Tocás → entrás. "¿Qué incluye cada sección?" abre la
-// descripción de todas.
+// Lobby — pantalla de entrada. Las secciones y GROWTH PRO van en columna, cada
+// una en una franja con el degradado de la marca. Tocás → entrás.
+// Quien lo prende en Ajustes ve además, arriba, una tarjeta para seguir en la
+// última sección que usó (con su dato del día). "¿Qué incluye cada sección?"
+// abre la descripción de todas.
 import React, { useCallback, useRef, useState } from "react";
 import {
   View,
@@ -26,6 +27,7 @@ import {
   saludService,
   timeEntryService,
 } from "../api";
+import { ULTIMO_KEY, leerAtajo } from "../utils/lobbyPrefs";
 import {
   filterMovimientosByCurrency,
   formatMoney,
@@ -38,7 +40,6 @@ const VERDE = "#75f94c";
 const OSCURO = "#0b1f12"; // texto sobre el verde
 const LINEA = "#1d3540";
 const MUTED = "#8fa1a6";
-const ULTIMO_KEY = "gm_lobby_ultimo";
 
 // `grupo` es el id en NAV_GROUPS: define qué secciones muestra la barra inferior.
 // Los colores son los de la marca (verde, rojo, mostaza, oliva).
@@ -146,7 +147,9 @@ export default function LobbyScreen({ navigation }) {
   // null = todavía no sabemos; "" = nunca entró a ninguna
   const [ultimo, setUltimo] = useState(null);
   const [dato, setDato] = useState(null);
-  const [proAncho, setProAncho] = useState(0);
+  // Atajo "Seguí donde lo dejaste": cada persona lo prende en Ajustes
+  const [atajo, setAtajo] = useState(false);
+  const [anchoFila, setAnchoFila] = useState(0);
   const pedido = useRef(0);
   const [fontsLoaded] = useFonts({
     "Menda-Bold": require("../../assets/fonts/Menda-Bold.ttf"),
@@ -159,9 +162,15 @@ export default function LobbyScreen({ navigation }) {
       const turno = ++pedido.current;
       const vigente = () => pedido.current === turno;
       (async () => {
-        const guardado = (await SecureStore.getItemAsync(ULTIMO_KEY).catch(() => null)) || "";
+        const [guardadoCrudo, conAtajo] = await Promise.all([
+          SecureStore.getItemAsync(ULTIMO_KEY).catch(() => null),
+          leerAtajo(),
+        ]);
+        const guardado = guardadoCrudo || "";
         if (!vigente()) return;
         setUltimo(guardado);
+        setAtajo(conAtajo);
+        if (!conAtajo) return setDato(null);
         const grupo = guardado && guardado !== "pro" ? guardado : guardado ? null : "finanzas";
         if (!grupo) return setDato(null);
         const nuevo = await cargarDato(grupo).catch(() => null);
@@ -209,7 +218,8 @@ export default function LobbyScreen({ navigation }) {
         <Text style={styles.fecha}>{fechaLarga()}</Text>
         <Text style={styles.saludo}>{nombre ? `Hola, ${nombre}` : "Hola"}</Text>
 
-        {/* Seguir donde lo dejaste */}
+        {/* Seguir donde lo dejaste (solo si se prendió en Ajustes) */}
+        {atajo ? (
         <TouchableOpacity
           activeOpacity={0.9}
           style={styles.hero}
@@ -247,61 +257,57 @@ export default function LobbyScreen({ navigation }) {
             )}
           </View>
         </TouchableOpacity>
+        ) : null}
 
-        {/* Todas las secciones */}
-        <Text style={styles.rotulo}>Todas las secciones</Text>
-        <View style={styles.tiles}>
-          {SECCIONES.map((s) => (
+        {/* Secciones y GROWTH PRO: una debajo de la otra, cada una con el
+            degradado verde → naranja de la marca */}
+        <Text style={styles.rotulo}>{atajo ? "Todas las secciones" : "Elegí por dónde arrancar"}</Text>
+        <View style={styles.filas} onLayout={(e) => setAnchoFila(e.nativeEvent.layout.width)}>
+          {[...SECCIONES, PRO].map((s) => (
             <TouchableOpacity
               key={s.grupo}
-              activeOpacity={0.8}
-              style={[styles.tile, { borderColor: s.color }]}
+              activeOpacity={0.9}
+              style={styles.fila}
               onPress={() => irA(s.grupo)}
               accessibilityRole="button"
-              accessibilityLabel={s.titulo}
+              accessibilityLabel={`Abrir ${s.titulo}`}
             >
-              {s.glyph ? (
-                // "$" fino, igual que en la barra de navegación
-                <Text style={{ fontSize: 22, lineHeight: 24, fontWeight: "300", color: s.color }}>
-                  {s.glyph}
-                </Text>
-              ) : (
-                <Ionicons name={s.icon} size={22} color={s.color} />
-              )}
-              <Text style={styles.tileText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {s.corto}
-              </Text>
+              {anchoFila > 0 ? (
+                <Svg width={anchoFila} height={62} style={StyleSheet.absoluteFill}>
+                  <Defs>
+                    <LinearGradient id={`grad-${s.grupo}`} x1="0" y1="0" x2="1" y2="0">
+                      <Stop offset="0" stopColor="#3bcb23" />
+                      <Stop offset="0.45" stopColor={VERDE} />
+                      <Stop offset="1" stopColor="#cf522a" />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect width={anchoFila} height={62} fill={`url(#grad-${s.grupo})`} />
+                </Svg>
+              ) : null}
+              <View style={styles.filaIcono}>
+                {s.glyph ? (
+                  // "$" fino, igual que en la barra de navegación
+                  <Text style={{ fontSize: 22, lineHeight: 24, fontWeight: "300", color: OSCURO }}>
+                    {s.glyph}
+                  </Text>
+                ) : s.icon ? (
+                  <Ionicons name={s.icon} size={21} color={OSCURO} />
+                ) : (
+                  <Image
+                    source={require("../../assets/lobby-logo-pro.png")}
+                    style={{ width: 24, height: 18, tintColor: OSCURO }}
+                    resizeMode="contain"
+                  />
+                )}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.filaTitulo}>{s.titulo}</Text>
+                <Text style={styles.filaSub}>{s.resumen}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={OSCURO} />
             </TouchableOpacity>
           ))}
         </View>
-
-        {/* GROWTH PRO: degradado verde → naranja de la marca */}
-        <TouchableOpacity
-          activeOpacity={0.9}
-          style={styles.pro}
-          onPress={() => irA("pro")}
-          onLayout={(e) => setProAncho(e.nativeEvent.layout.width)}
-          accessibilityRole="button"
-          accessibilityLabel="Abrir GROWTH PRO"
-        >
-          {proAncho > 0 ? (
-            <Svg width={proAncho} height={62} style={StyleSheet.absoluteFill}>
-              <Defs>
-                <LinearGradient id="proGrad" x1="0" y1="0" x2="1" y2="0">
-                  <Stop offset="0" stopColor="#3bcb23" />
-                  <Stop offset="0.45" stopColor={VERDE} />
-                  <Stop offset="1" stopColor="#cf522a" />
-                </LinearGradient>
-              </Defs>
-              <Rect width={proAncho} height={62} fill="url(#proGrad)" />
-            </Svg>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            <Text style={styles.proTitulo}>GROWTH PRO</Text>
-            <Text style={styles.proSub}>{PRO.resumen}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={17} color={OSCURO} />
-        </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => setInfoOpen(true)}
@@ -400,32 +406,20 @@ const styles = StyleSheet.create({
   heroDetalle: { fontFamily: "Menda-Medium", fontSize: 12, color: OSCURO, opacity: 0.8, marginTop: 2 },
 
   rotulo: { fontFamily: "Menda-Medium", fontSize: 12.5, color: MUTED, marginTop: 24, marginBottom: 9 },
-  tiles: { flexDirection: "row", gap: 6 },
-  tile: {
-    flex: 1,
-    alignItems: "center",
-    gap: 7,
-    paddingTop: 14,
-    paddingBottom: 11,
-    paddingHorizontal: 3,
-    borderWidth: 1,
-    borderColor: LINEA,
-    borderRadius: 12,
-  },
-  tileText: { fontFamily: "Menda-Medium", fontSize: 10.5, color: "#c9d4d6" },
-
-  pro: {
-    marginTop: 12,
+  filas: { gap: 8 },
+  fila: {
     height: 62,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderRadius: 12,
     overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
     backgroundColor: VERDE, // respaldo hasta que el degradado mida el ancho
   },
-  proTitulo: { fontFamily: "Menda-Medium", fontSize: 15, color: OSCURO },
-  proSub: { fontFamily: "Menda-Medium", fontSize: 11.5, color: OSCURO, opacity: 0.75, marginTop: 2 },
+  filaIcono: { width: 26, alignItems: "center" },
+  filaTitulo: { fontFamily: "Menda-Medium", fontSize: 15, color: OSCURO },
+  filaSub: { fontFamily: "Menda-Medium", fontSize: 11.5, color: OSCURO, opacity: 0.75, marginTop: 2 },
 
   infoLink: {
     flexDirection: "row",

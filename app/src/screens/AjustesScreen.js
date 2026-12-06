@@ -25,6 +25,7 @@ import { useAuth } from "../auth/AuthContext";
 import { loadNotifSettings, saveNotifSettings } from "../utils/notifSettings";
 import { syncTaskReminders } from "../utils/taskReminders";
 import { DONACIONES } from "../utils/donaciones";
+import { guardarAtajo, leerAtajo } from "../utils/lobbyPrefs";
 import * as Clipboard from "expo-clipboard";
 
 export default function AjustesScreen({ navigation }) {
@@ -33,6 +34,15 @@ export default function AjustesScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { logout } = useAuth();
   const [section, setSection] = useState(null);
+  // Atajo "Seguí donde lo dejaste" de la pantalla de bienvenida (se guarda en el teléfono)
+  const [atajo, setAtajo] = useState(false);
+  useEffect(() => {
+    leerAtajo().then(setAtajo);
+  }, []);
+  const cambiarAtajo = (activo) => {
+    setAtajo(activo);
+    guardarAtajo(activo);
+  };
 
   const ROWS = [
     { key: "password", label: "Cambiar contraseña", desc: "Actualizá tu clave de acceso", icon: "lock-closed-outline" },
@@ -151,6 +161,27 @@ export default function AjustesScreen({ navigation }) {
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </TouchableOpacity>
           ))}
+        </View>
+
+        <Text style={styles.sectionLabel}>Pantalla de inicio</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={styles.rowIcon}>
+              <Ionicons name="flash-outline" size={20} color={colors.greenDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowLabel}>Atajo a tu última sección</Text>
+              <Text style={styles.rowDesc}>
+                Al abrir la app, una tarjeta para seguir donde lo dejaste
+              </Text>
+            </View>
+            <Switch
+              value={atajo}
+              onValueChange={cambiarAtajo}
+              trackColor={{ true: "#75f94c" }}
+              accessibilityLabel="Atajo a tu última sección"
+            />
+          </View>
         </View>
 
         <Text style={styles.sectionLabel}>Soporte y legal</Text>
