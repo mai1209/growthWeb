@@ -2935,3 +2935,75 @@
   color: var(--color-muted);
   vertical-align: -2px;
 }
+
+/* ---- Pagar deuda: cierre con X, método de pago y colores ---- */
+.settleHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.settleClose {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -0.2rem -0.3rem 0 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.settleClose:hover {
+  background: rgba(127, 127, 127, 0.16);
+  color: var(--color-text);
+}
+
+.settleLabel {
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+
+.settleModal .modeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-weight: 400;
+}
+
+.settleModal .modeBtn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* La opción elegida se pinta de verde y el texto queda oscuro */
+.settleModal .modeBtn.modeBtnActive {
+  border-color: #75f94c;
+  background: #75f94c;
+  color: #06210a;
+}
+
+.settleModal .modeBtn.modeBtnActive svg {
+  color: #06210a;
+}
+
+.settleActions {
+  justify-content: flex-end;
+}
+
+:global(body) .settleModal .confirmDebtButton {
+  border-color: #b68b35;
+  background: #b68b35;
+  color: #1a1203;
+  font-weight: 500;
+}
+
+:global(body) .settleModal .confirmDebtButton:hover:not(:disabled) {
+  filter: brightness(1.08);
+}

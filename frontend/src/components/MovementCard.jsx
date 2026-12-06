@@ -26,6 +26,7 @@ import {
   FiTrendingUp,
   FiTruck,
   FiUsers,
+  FiX,
   FiZap,
 } from "react-icons/fi";
 import style from "../style/MonthlyFilters.module.css";
@@ -340,11 +341,22 @@ export default function MovementCard({
             className={style.settleModal}
             onClick={(event) => event.stopPropagation()}
           >
-            <h4 className={style.settleModalTitle}>Pagar deuda</h4>
+            <div className={style.settleHeader}>
+              <h4 className={style.settleModalTitle}>Pagar deuda</h4>
+              <button
+                type="button"
+                className={style.settleClose}
+                onClick={() => setSettleOpen(false)}
+                aria-label="Cerrar"
+              >
+                <FiX />
+              </button>
+            </div>
             <p className={style.settleModalSub}>
               {movimiento.categoria} · resta {formatMoney(debtRemaining, currentCurrency)}
             </p>
 
+            <span className={style.settleLabel}>Cuánto pagás</span>
             <div className={style.modeRow}>
               <button
                 type="button"
@@ -371,6 +383,26 @@ export default function MovementCard({
               />
             ) : null}
 
+            <span className={style.settleLabel}>Cómo pagás</span>
+            <div className={style.modeRow}>
+              <button
+                type="button"
+                className={`${style.modeBtn} ${settleMethod === "efectivo" ? style.modeBtnActive : ""}`}
+                onClick={() => setSettleMethod("efectivo")}
+                aria-pressed={settleMethod === "efectivo"}
+              >
+                <FiDollarSign /> Efectivo
+              </button>
+              <button
+                type="button"
+                className={`${style.modeBtn} ${settleMethod === "transferencia" ? style.modeBtnActive : ""}`}
+                onClick={() => setSettleMethod("transferencia")}
+                aria-pressed={settleMethod === "transferencia"}
+              >
+                <FiSend /> Transferencia
+              </button>
+            </div>
+
             <input
               type="text"
               value={settleDetail}
@@ -380,13 +412,6 @@ export default function MovementCard({
             />
 
             <div className={style.settleActions}>
-              <button
-                type="button"
-                className={style.cancelDebtButton}
-                onClick={() => setSettleOpen(false)}
-              >
-                Cancelar
-              </button>
               <button
                 type="button"
                 className={style.confirmDebtButton}

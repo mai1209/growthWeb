@@ -1425,3 +1425,19 @@
 .hero h1 {
   font-weight: 500;
 }
+
+/* ---- Home sin movimientos: el aviso va justo debajo del título, más chico ---- */
+.dashboardEmptyState {
+  align-content: center;
+  gap: 0.35rem;
+}
+
+.dashboardEmptyState h3 {
+  margin: 0;
+}
+
+.dashboardEmptyState p {
+  max-width: 46ch;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
