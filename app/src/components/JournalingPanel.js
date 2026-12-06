@@ -701,6 +701,10 @@ export default function JournalingPanel({ visible, onClose }) {
                   </TouchableOpacity>
                 </View>
 
+                {/* La fecha del día, afuera de la hoja y a la derecha */}
+                <Text style={styles.vistaFecha} numberOfLines={1}>
+                  {capitalizar(fechaLarga(fecha))}
+                </Text>
               </View>
 
               {vista === "calendario" ? (
@@ -783,11 +787,6 @@ export default function JournalingPanel({ visible, onClose }) {
                 </View>
               ) : (
                 <View key="v-libro" style={styles.libroPage}>
-                  <View style={styles.libroHead}>
-                    <Text style={styles.libroFecha}>
-                      {capitalizar(fechaLarga(entradas[libroIdx].fecha))}
-                    </Text>
-                  </View>
 
                   {true ? (
                     /* Día activo: se escribe directo sobre el papel */
@@ -1412,11 +1411,12 @@ const makeStyles = (colors) =>
       textTransform: "capitalize",
     },
 
-    vistaRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+    vistaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+    vistaFecha: { flexShrink: 1, color: colors.text, fontSize: 13.5, fontWeight: "400", textAlign: "right" },
     vistaToggle: {
       position: "relative",
       alignSelf: "center",
-      width: 150,
+      width: 110,
       flexDirection: "row",
       padding: 3,
       borderRadius: 999,
@@ -1554,14 +1554,6 @@ const makeStyles = (colors) =>
       overflow: "hidden",
       gap: 4,
     },
-    // Fecha en serif con una línea debajo, como en la web
-    libroHead: {
-      paddingBottom: 10,
-      marginBottom: 6,
-      borderBottomWidth: 1,
-      borderBottomColor: "rgba(138, 90, 42, 0.45)",
-    },
-    libroFecha: { color: "#2b2416", fontSize: 18, fontWeight: "700", fontFamily: SERIF },
     // Cada pregunta con su respuesta; una línea fina las separa
     libroBloque: {
       paddingTop: 8,
@@ -1571,7 +1563,7 @@ const makeStyles = (colors) =>
     },
     libroPregunta: {
       color: VERDE_PAPEL,
-      fontSize: 15,
+      fontSize: 14,
       fontWeight: "700",
       fontStyle: "italic",
       fontFamily: SERIF,
@@ -1603,8 +1595,7 @@ const makeStyles = (colors) =>
       flexDirection: "row",
       justifyContent: "flex-end",
       gap: 7,
-      marginTop: 10,
-      marginBottom: 4,
+      marginBottom: 2,
     },
     libroEditBtn: {
       flexDirection: "row",
@@ -1624,7 +1615,7 @@ const makeStyles = (colors) =>
     libroEditBtnTextCancelar: { color: ROJO_PAPEL },
     libroPreguntaInput: {
       color: VERDE_PAPEL,
-      fontSize: 15,
+      fontSize: 14,
       fontWeight: "700",
       fontStyle: "italic",
       paddingVertical: 4,
