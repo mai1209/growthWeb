@@ -319,8 +319,27 @@ export default function HomeScreen() {
     Animated.timing(flipAnim, { toValue: 0, duration: 480, useNativeDriver: true }).start();
   };
 
-  const frontRotate = flipAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] });
-  const backRotate = flipAnim.interpolate({ inputRange: [0, 1], outputRange: ["180deg", "360deg"] });
+  // Giro en dos mitades: la de adelante gira hasta quedar de canto (90°) y recién
+  // entonces aparece la de atrás girando desde el otro canto. Nunca se ven las dos a
+  // la vez ni el reverso de una (eso mostraba un borde grueso al girar).
+  const frontRotate = flipAnim.interpolate({
+    inputRange: [0, 0.5],
+    outputRange: ["0deg", "90deg"],
+    extrapolate: "clamp",
+  });
+  const frontOpacity = flipAnim.interpolate({
+    inputRange: [0, 0.499, 0.5, 1],
+    outputRange: [1, 1, 0, 0],
+  });
+  const backRotate = flipAnim.interpolate({
+    inputRange: [0.5, 1],
+    outputRange: ["-90deg", "0deg"],
+    extrapolate: "clamp",
+  });
+  const backOpacity = flipAnim.interpolate({
+    inputRange: [0, 0.5, 0.501, 1],
+    outputRange: [0, 0, 1, 1],
+  });
   const navigation = useNavigation();
   const [movimientos, setMovimientos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -501,10 +520,11 @@ export default function HomeScreen() {
                 {/* Tarjeta de saldo (degradado gris del Figma; se da vuelta con la paleta) */}
                 <View style={[styles.flipWrap, { marginTop: -177 * u }]}>
                 <Animated.View
+                  pointerEvents={flipped ? "none" : "auto"}
                   style={[
                     styles.balanceCard,
                     { backgroundColor: card.backup },
-                    { transform: [{ perspective: 1000 }, { rotateY: frontRotate }], backfaceVisibility: "hidden" },
+                    { opacity: frontOpacity, transform: [{ perspective: 1000 }, { rotateY: frontRotate }] },
                   ]}
                   onLayout={(e) =>
                     setCardSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
@@ -640,7 +660,7 @@ export default function HomeScreen() {
                     styles.balanceCard,
                     styles.cardBack,
                     StyleSheet.absoluteFill,
-                    { transform: [{ perspective: 1000 }, { rotateY: backRotate }], backfaceVisibility: "hidden" },
+                    { opacity: backOpacity, transform: [{ perspective: 1000 }, { rotateY: backRotate }] },
                   ]}
                 >
                   <Text style={styles.cardBackTitle}>Elegí un color de tarjeta</Text>
