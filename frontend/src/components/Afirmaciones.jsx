@@ -47,13 +47,53 @@ function Afirmaciones() {
   // Renglones resaltados (fijos): se prenden/apagan al hacer click en el número.
   const [resaltadas, setResaltadas] = useState(() => new Set());
 
+  // Las marcas de cada tarjeta y "Leí mis afirmaciones de hoy" dicen siempre lo
+  // mismo: marcando todas se marca el día, y marcando el día se marcan todas.
+  // Los guardados van en fila para que el server no reciba dos a la vez.
+  const colaRef = useRef(Promise.resolve());
+  const enCola = (tarea) => {
+    colaRef.current = colaRef.current.then(tarea).catch(() => {});
+  };
+
+  const escritas = () =>
+    lineas.map((l, i) => (l.trim() ? i : -1)).filter((i) => i >= 0);
+
+  const guardarMarcas = (marcas) => {
+    setResaltadas(marcas);
+    // Se guarda en el server para sincronizar entre web y app.
+    enCola(() => afirmacionService.save({ resaltadas: [...marcas], fecha }));
+  };
+
+  const cambiarLeidoDelDia = (leido) => {
+    setLeidoHoy(leido); // optimista: el tilde responde al toque al instante
+    enCola(async () => {
+      try {
+        const { data } = leido
+          ? await afirmacionService.marcarLeido(fecha)
+          : await afirmacionService.desmarcarLeido(fecha);
+        setLeidoHoy(Boolean(data?.leidoHoy));
+        setRacha(Number(data?.racha) || 0);
+      } catch {
+        setLeidoHoy(!leido); // si falló, volvemos al estado real
+      }
+    });
+  };
+
   const toggleResaltada = (indice) => {
     const next = new Set(resaltadas);
     if (next.has(indice)) next.delete(indice);
     else next.add(indice);
-    setResaltadas(next);
-    // Se guarda en el server para sincronizar con la app.
-    afirmacionService.save({ resaltadas: [...next], fecha }).catch(() => {});
+    guardarMarcas(next);
+    const indices = escritas();
+    const todas = indices.length > 0 && indices.every((i) => next.has(i));
+    if (todas !== leidoHoy) cambiarLeidoDelDia(todas);
+  };
+
+  // El botón del día marca (o desmarca) todas las tarjetas
+  const alternarLeido = () => {
+    const leido = !leidoHoy;
+    guardarMarcas(new Set(leido ? escritas() : []));
+    cambiarLeidoDelDia(leido);
   };
   // Tarjeta que se está editando (las demás se tocan para destacarlas)
   const [editando, setEditando] = useState(null);
@@ -82,7 +122,16 @@ function Afirmaciones() {
         ? recibidas
         : [...recibidas, ...Array(RENGLONES_INICIALES - recibidas.length).fill("")];
     setLineas(completas);
-    setResaltadas(new Set(Array.isArray(data?.resaltadas) ? data.resaltadas : []));
+    // Si el día ya figura leído pero sin marcas (se marcó con una versión
+    // anterior), se muestran todas marcadas.
+    const marcas = Array.isArray(data?.resaltadas) ? data.resaltadas : [];
+    setResaltadas(
+      new Set(
+        data?.leidoHoy && marcas.length === 0
+          ? completas.map((l, i) => (l.trim() ? i : -1)).filter((i) => i >= 0)
+          : marcas
+      )
+    );
     setLeidoHoy(Boolean(data?.leidoHoy));
     setRacha(Number(data?.racha) || 0);
     setRepetirDiario(data?.repetirDiario !== false);
@@ -167,6 +216,14 @@ function Afirmaciones() {
   const borrarLinea = (indice) => {
     const texto = String(lineas[indice] || "").trim();
     if (texto && !window.confirm(`¿Seguro que querés borrar esta afirmación?\n\n“${texto}”`)) return;
+    if (lineas.length <= 1) return;
+    if (resaltadas.size) {
+      guardarMarcas(
+        new Set(
+          [...resaltadas].filter((i) => i !== indice).map((i) => (i > indice ? i - 1 : i))
+        )
+      );
+    }
     setLineas((prev) => {
       if (prev.length <= 1) return prev;
       const proximas = prev.filter((_, i) => i !== indice);
@@ -270,20 +327,6 @@ function Afirmaciones() {
       await afirmacionService.save({ repetirDiario: proximo, fecha });
     } catch {
       setRepetirDiario(!proximo); // si falló, volvemos al estado real
-    }
-  };
-
-  const alternarLeido = async () => {
-    const previo = leidoHoy;
-    setLeidoHoy(!previo); // optimista: el tilde responde al toque al instante
-    try {
-      const { data } = previo
-        ? await afirmacionService.desmarcarLeido(fecha)
-        : await afirmacionService.marcarLeido(fecha);
-      setLeidoHoy(Boolean(data?.leidoHoy));
-      setRacha(Number(data?.racha) || 0);
-    } catch {
-      setLeidoHoy(previo); // si falló, volvemos al estado real
     }
   };
 
