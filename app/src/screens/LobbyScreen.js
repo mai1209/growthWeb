@@ -196,7 +196,7 @@ export default function LobbyScreen({ navigation }) {
         contentContainerStyle={{
           paddingTop: insets.top + 22,
           paddingBottom: 24,
-          paddingHorizontal: 20,
+          paddingHorizontal: 16,
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -217,6 +217,12 @@ export default function LobbyScreen({ navigation }) {
           accessibilityRole="button"
           accessibilityLabel={`Abrir ${destacada.titulo}`}
         >
+          {/* La mascota saludando, de fondo abajo a la derecha */}
+          <Image
+            source={require("../../assets/lobby-robot.png")}
+            style={styles.heroRobot}
+            resizeMode="contain"
+          />
           <View style={styles.heroTop}>
             <Text style={styles.heroKicker}>
               {ultimo ? "Seguí donde lo dejaste" : "Empezá por acá"}
@@ -226,17 +232,20 @@ export default function LobbyScreen({ navigation }) {
               <Ionicons name="chevron-forward" size={13} color={VERDE} />
             </View>
           </View>
-          <Text style={styles.heroTitulo}>{destacada.titulo}</Text>
-          {dato ? (
-            <>
-              <Text style={styles.heroNumero} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                {dato.numero}
-              </Text>
-              <Text style={styles.heroDetalle}>{dato.detalle}</Text>
-            </>
-          ) : (
-            <Text style={[styles.heroDetalle, { marginTop: 6 }]}>{destacada.resumen}</Text>
-          )}
+          {/* El texto deja libre el lado derecho, donde va la mascota */}
+          <View style={styles.heroTexto}>
+            <Text style={styles.heroTitulo}>{destacada.titulo}</Text>
+            {dato ? (
+              <>
+                <Text style={styles.heroNumero} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                  {dato.numero}
+                </Text>
+                <Text style={styles.heroDetalle}>{dato.detalle}</Text>
+              </>
+            ) : (
+              <Text style={[styles.heroDetalle, { marginTop: 6 }]}>{destacada.resumen}</Text>
+            )}
+          </View>
         </TouchableOpacity>
 
         {/* Todas las secciones */}
@@ -246,7 +255,7 @@ export default function LobbyScreen({ navigation }) {
             <TouchableOpacity
               key={s.grupo}
               activeOpacity={0.8}
-              style={styles.tile}
+              style={[styles.tile, { borderColor: s.color }]}
               onPress={() => irA(s.grupo)}
               accessibilityRole="button"
               accessibilityLabel={s.titulo}
@@ -360,7 +369,12 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     backgroundColor: VERDE,
+    minHeight: 160,
+    overflow: "hidden",
   },
+  // 414 × 357 px, entera en la esquina de abajo a la derecha
+  heroRobot: { position: "absolute", right: 8, bottom: 8, width: 118, height: 102 },
+  heroTexto: { paddingRight: 118 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroKicker: { fontFamily: "Menda-Medium", fontSize: 12, color: OSCURO, opacity: 0.8 },
   heroAbrir: {
@@ -386,7 +400,7 @@ const styles = StyleSheet.create({
   heroDetalle: { fontFamily: "Menda-Medium", fontSize: 12, color: OSCURO, opacity: 0.8, marginTop: 2 },
 
   rotulo: { fontFamily: "Menda-Medium", fontSize: 12.5, color: MUTED, marginTop: 24, marginBottom: 9 },
-  tiles: { flexDirection: "row", gap: 8 },
+  tiles: { flexDirection: "row", gap: 6 },
   tile: {
     flex: 1,
     alignItems: "center",
