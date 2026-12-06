@@ -1725,14 +1725,15 @@ border: 1px solid rgba(255, 255, 255, 0.12);
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--cardText) 28%, transparent);
-  background: color-mix(in srgb, var(--cardText) 12%, transparent);
+  border: 1px solid var(--cardIconBorder, color-mix(in srgb, var(--cardText) 28%, transparent));
+  background: var(--cardIconBg, color-mix(in srgb, var(--cardText) 12%, transparent));
   transition: transform 0.14s ease, background 0.14s ease;
 }
 
 .ccQuickItem:hover .ccQuickBtn {
   transform: translateY(-2px);
-  background: color-mix(in srgb, var(--cardText) 20%, transparent);
+  background: var(--cardIconBg, color-mix(in srgb, var(--cardText) 20%, transparent));
+  filter: brightness(1.15);
 }
 
 .ccQuickBtn svg {

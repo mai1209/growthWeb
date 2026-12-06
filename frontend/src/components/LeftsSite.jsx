@@ -61,17 +61,53 @@ const CARD_STYLES = {
     text: "#ffffff",
     muted: "rgba(255, 255, 255, 0.72)",
   },
+  growth: {
+    swatch: "#75f94c",
+    bg: "linear-gradient(135deg, #3bcb23 0%, #75f94c 50%, #cf522a 100%)",
+    text: "#0b1f12",
+    muted: "rgba(11, 31, 18, 0.7)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(13, 31, 40, 0.5)",
+  },
+  rojo: {
+    swatch: "#e03625",
+    bg: "linear-gradient(135deg, #e03625 0%, #cf522a 50%, #b92d1e 100%)",
+    text: "#ffffff",
+    muted: "rgba(255, 255, 255, 0.78)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(255, 255, 255, 0.3)",
+  },
+  mostaza: {
+    swatch: "#b68b35",
+    bg: "linear-gradient(135deg, #c99a3e 0%, #b68b35 50%, #9d7428 100%)",
+    text: "#1f1606",
+    muted: "rgba(31, 22, 6, 0.7)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(13, 31, 40, 0.5)",
+  },
+  oliva: {
+    swatch: "#a3ab3c",
+    bg: "linear-gradient(135deg, #b3bb4a 0%, #a3ab3c 50%, #8c9430 100%)",
+    text: "#1b1f06",
+    muted: "rgba(27, 31, 6, 0.7)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(13, 31, 40, 0.5)",
+  },
   holo: {
     swatch: "#c8b8ff",
     bg: "linear-gradient(120deg, #a8e6ff 0%, #c8b8ff 25%, #ffc2e6 50%, #b8f5cf 72%, #a6d0ff 100%)",
     text: "#10151b",
     muted: "rgba(16, 21, 27, 0.62)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(13, 31, 40, 0.5)",
   },
   platino: {
     swatch: "#dbe3ec",
     bg: "linear-gradient(135deg, #f4f7fa 0%, #c7d0da 22%, #eef2f6 44%, #aeb9c6 66%, #dfe6ee 100%)",
     text: "#10151b",
     muted: "rgba(16, 21, 27, 0.6)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(13, 31, 40, 0.5)",
   },
   titanio: {
     swatch: "#6b7480",
@@ -90,15 +126,31 @@ const CARD_STYLES = {
     bg: "radial-gradient(circle at 82% 4%, rgba(120,255,180,0.6), transparent 46%), linear-gradient(135deg, #12c46f 0%, #23e58a 48%, #0c9a5c 100%)",
     text: "#08251a",
     muted: "rgba(8, 37, 26, 0.7)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(13, 31, 40, 0.5)",
   },
   champagne: {
     swatch: "#d9b877",
     bg: "linear-gradient(135deg, #fbf3dd 0%, #d9b877 26%, #f6e9c6 50%, #c9a55f 74%, #ead6a3 100%)",
     text: "#2a2010",
     muted: "rgba(42, 32, 16, 0.62)",
+    iconBg: "rgba(13, 31, 40, 0.9)",
+    iconBorder: "rgba(13, 31, 40, 0.5)",
   },
 };
-const CARD_ORDER = ["grafito", "holo", "platino", "titanio", "chrome", "esmeralda", "champagne"];
+const CARD_ORDER = [
+  "grafito",
+  "growth",
+  "rojo",
+  "mostaza",
+  "oliva",
+  "holo",
+  "platino",
+  "titanio",
+  "chrome",
+  "esmeralda",
+  "champagne",
+];
 
 // Acciones de la tarjeta, como en la app: flecha verde ↓, flecha roja ↑,
 // fijo = flecha + candado / reloj.
@@ -323,6 +375,13 @@ function LeftSite({
                   background: currentCardStyle.bg,
                   "--cardText": currentCardStyle.text,
                   "--cardMuted": currentCardStyle.muted,
+                  // Baldosas oscuras en las tarjetas claras, para que las flechas se lean
+                  ...(currentCardStyle.iconBg
+                    ? {
+                        "--cardIconBg": currentCardStyle.iconBg,
+                        "--cardIconBorder": currentCardStyle.iconBorder,
+                      }
+                    : {}),
                 }}
               >
                 <div className={style.ccTop}>
