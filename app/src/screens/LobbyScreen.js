@@ -1,8 +1,8 @@
-// Lobby — pantalla de entrada: elegís qué app usar. Grilla de 2 columnas
-// (Finanzas, Desarrollo, Salud, Co-Working) + GROWTH PRO a lo ancho.
-// Tocás la card → entrás. Tocás la ⓘ → popup con la descripción.
-// Estética del Figma original: fondo #10150f, verde #75f94c, Menda, radio 22.
-import React, { useState } from "react";
+// Lobby — pantalla de entrada. Arriba una tarjeta grande para seguir en la
+// última sección que se usó (con su dato del día); abajo las cuatro secciones
+// en chico y GROWTH PRO. Tocás → entrás. "¿Qué incluye cada sección?" abre la
+// descripción de todas.
+import React, { useCallback, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -12,234 +12,302 @@ import {
   Linking,
   Modal,
   StyleSheet,
-  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFocusEffect } from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import * as SecureStore from "expo-secure-store";
+import {
+  authService,
+  metaService,
+  movimientoService,
+  saludService,
+  timeEntryService,
+} from "../api";
+import {
+  filterMovimientosByCurrency,
+  formatMoney,
+  isSameMonth,
+  summarizeByType,
+} from "../utils/finance";
 
 const BG = "#071821"; // teal oscuro del tema, como el resto de la app
 const VERDE = "#75f94c";
-const GRIS_LINEA = "#4f4f4f";
+const OSCURO = "#0b1f12"; // texto sobre el verde
+const LINEA = "#1d3540";
+const MUTED = "#8fa1a6";
+const ULTIMO_KEY = "gm_lobby_ultimo";
 
 // `grupo` es el id en NAV_GROUPS: define qué secciones muestra la barra inferior.
-// `glyph`/`icon`: mismos iconos que usaba el menú de navegación (RadialTabBar).
-const CARDS = [
+// Los colores son los de la marca (verde, rojo, mostaza, oliva).
+const SECCIONES = [
   {
-    titulo: "Finanzas",
-    glyph: "$",
     grupo: "finanzas",
-    desc: "Pon orden a tus finanzas con esta herramienta. Administra caja en pesos, caja en dolares, deudas y ahorros. Divide automaticamente los gastos con un grupo de personas, filtra, ve tus metricas, arma tu lista de compras.",
+    titulo: "Finanzas",
+    corto: "Finanzas",
+    glyph: "$",
+    color: VERDE,
+    resumen: "Saldo, gastos y deudas",
+    desc: "Poné orden en tus finanzas. Administrá caja en pesos y en dólares, deudas y ahorros. Dividí gastos con un grupo, filtrá, mirá tus métricas y armá tu lista de compras.",
   },
   {
-    titulo: "Desarrollo personal",
-    icon: "trending-up-outline",
     grupo: "desarrollo",
-    desc: "Ordena tu vida. Utiliza funciones como trazo de metas, agenda de tareas diarias//programadas, block de notas, escribe tu journaling, escribe y lee tus afirmaciones diarias y aprovecha al maximo tu tiempo con la herramienta de pomodoro timer!",
+    titulo: "Desarrollo personal",
+    corto: "Desarrollo",
+    icon: "trending-up-outline",
+    color: "#e03625",
+    resumen: "Metas, tareas y hábitos",
+    desc: "Ordená tu vida: metas, tareas diarias y programadas, notas, journaling, afirmaciones y pomodoro para aprovechar tu tiempo.",
   },
   {
-    titulo: "Salud",
-    icon: "heart-outline",
     grupo: "salud",
-    desc: "Lleva un trackeo de tus pasos diarios, inicia recorridos y compartelos en tus redes sociales, cuenta tus calorías, ordena tu rutina de gimnasio y lleva un control del progreso de tus rutinas.",
+    titulo: "Salud",
+    corto: "Salud",
+    icon: "heart-outline",
+    color: "#b68b35",
+    resumen: "Pasos, gym y comidas",
+    desc: "Seguí tus pasos diarios, iniciá recorridos y compartilos, contá calorías, ordená tu rutina de gimnasio y mirá tu progreso.",
   },
   {
-    titulo: "Co-Working",
-    icon: "people-outline",
     grupo: "coworking",
-    desc: "Registra tus horas, arma y una grilla de “To-Do”, “En progreso”, “En revisión”, “Realizados”",
+    titulo: "Co-working",
+    corto: "Co-working",
+    icon: "people-outline",
+    color: "#a3ab3c",
+    resumen: "Horas y proyectos",
+    desc: "Registrá tus horas y organizá el trabajo en un tablero: por hacer, en progreso, en revisión y hecho.",
   },
 ];
 
-const PRO_DESC =
-  "Disfruta la app en su forma tradicional con todas las herramientas en un solo lugar.";
+const PRO = {
+  grupo: "pro",
+  titulo: "GROWTH PRO",
+  resumen: "Todas las secciones juntas",
+  desc: "La app en su forma tradicional, con todas las herramientas en un solo lugar.",
+};
+
+const pad = (n) => String(n).padStart(2, "0");
+const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+const fechaLarga = () => {
+  const t = new Date().toLocaleDateString("es-AR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+// Dato del día de cada sección para la tarjeta grande. Si algo falla o no hay
+// nada para mostrar devuelve null y la tarjeta muestra el resumen de la sección.
+const cargarDato = async (grupo) => {
+  if (grupo === "finanzas") {
+    const { data } = await movimientoService.getAll();
+    const pesos = filterMovimientosByCurrency(Array.isArray(data) ? data : [], "ARS");
+    const delMes = pesos.filter((m) => isSameMonth(m.fecha)).length;
+    return {
+      numero: formatMoney(summarizeByType(pesos).total, "ARS"),
+      detalle: `saldo total · ${delMes} ${delMes === 1 ? "movimiento" : "movimientos"} este mes`,
+    };
+  }
+  if (grupo === "desarrollo") {
+    const { data } = await metaService.getAll();
+    const activas = (Array.isArray(data) ? data : []).filter((m) => m.estado === "activa").length;
+    if (!activas) return null;
+    return { numero: String(activas), detalle: activas === 1 ? "meta en curso" : "metas en curso" };
+  }
+  if (grupo === "salud") {
+    const { data } = await saludService.get();
+    const hoy = dayKey(new Date());
+    const pasos = (Number(data?.pasos?.[hoy]) || 0) + (Number(data?.pasosManual?.[hoy]) || 0);
+    if (!pasos) return null;
+    return { numero: pasos.toLocaleString("es-AR"), detalle: "pasos hoy" };
+  }
+  if (grupo === "coworking") {
+    const { data } = await timeEntryService.getAll();
+    const hoy = dayKey(new Date());
+    const segundos = (Array.isArray(data) ? data : [])
+      .filter((e) => e.inicio && dayKey(new Date(e.inicio)) === hoy)
+      .reduce((acc, e) => acc + (Number(e.duracion) || 0), 0);
+    if (!segundos) return null;
+    const h = Math.floor(segundos / 3600);
+    const m = Math.floor((segundos % 3600) / 60);
+    return { numero: h ? `${h} h ${pad(m)}` : `${m} min`, detalle: "registradas hoy" };
+  }
+  return null;
+};
 
 export default function LobbyScreen({ navigation }) {
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const u = (width / 738) * 1.15; // escala del diseño +15% para llenar mejor la pantalla
-  const [info, setInfo] = useState(null); // { titulo, desc } | null
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [nombre, setNombre] = useState("");
+  // null = todavía no sabemos; "" = nunca entró a ninguna
+  const [ultimo, setUltimo] = useState(null);
+  const [dato, setDato] = useState(null);
+  const [proAncho, setProAncho] = useState(0);
+  const pedido = useRef(0);
   const [fontsLoaded] = useFonts({
     "Menda-Bold": require("../../assets/fonts/Menda-Bold.ttf"),
     "Menda-Medium": require("../../assets/fonts/Menda-Medium.ttf"),
   });
 
-  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: BG }} />;
-
-  // Con grupo: barra plana con las secciones de esa app. Sin grupo (GROWTH PRO):
-  // la app tradicional con el menú radial.
-  const irA = (grupo) => navigation.navigate("Main", grupo ? { group: grupo } : undefined);
-
-  const GAP = 20 * u;
-  const ANCHO_GRILLA = 528 * u;
-  const ANCHO_CARD = (ANCHO_GRILLA - GAP) / 2;
-
-  const InfoBtn = ({ titulo, desc }) => (
-    <TouchableOpacity
-      hitSlop={10}
-      onPress={() => setInfo({ titulo, desc })}
-      style={{ position: "absolute", top: 10 * u, right: 10 * u }}
-    >
-      <Ionicons name="information-circle-outline" size={26 * u} color={VERDE} />
-    </TouchableOpacity>
+  // Cada vez que se vuelve al lobby: última sección usada y su dato del día.
+  useFocusEffect(
+    useCallback(() => {
+      const turno = ++pedido.current;
+      const vigente = () => pedido.current === turno;
+      (async () => {
+        const guardado = (await SecureStore.getItemAsync(ULTIMO_KEY).catch(() => null)) || "";
+        if (!vigente()) return;
+        setUltimo(guardado);
+        const grupo = guardado && guardado !== "pro" ? guardado : guardado ? null : "finanzas";
+        if (!grupo) return setDato(null);
+        const nuevo = await cargarDato(grupo).catch(() => null);
+        if (vigente()) setDato(nuevo);
+      })();
+      authService
+        .getProfile()
+        .then(({ data }) => {
+          const n = String(data?.fullName || data?.username || "").trim().split(/\s+/)[0];
+          if (vigente() && n) setNombre(n);
+        })
+        .catch(() => {});
+    }, [])
   );
+
+  if (!fontsLoaded || ultimo === null) return <View style={{ flex: 1, backgroundColor: BG }} />;
+
+  // Con grupo: barra plana con las secciones de esa app. "pro": la app
+  // tradicional con el menú radial.
+  const irA = (grupo) => {
+    SecureStore.setItemAsync(ULTIMO_KEY, grupo).catch(() => {});
+    navigation.navigate("Main", grupo === "pro" ? undefined : { group: grupo });
+  };
+
+  // La tarjeta grande: la última sección usada (o Finanzas la primera vez).
+  const destacada =
+    ultimo === "pro" ? PRO : SECCIONES.find((s) => s.grupo === ultimo) || SECCIONES[0];
 
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 30 * u, paddingBottom: insets.bottom + 30 * u }}
+        contentContainerStyle={{
+          paddingTop: insets.top + 22,
+          paddingBottom: 24,
+          paddingHorizontal: 20,
+        }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Logo GROWTH */}
         <Image
           source={require("../../assets/lobby-logo-header.png")}
-          style={{ width: 299 * u, height: 54 * u, alignSelf: "center" }}
+          style={{ width: 150, height: 27, alignSelf: "center", marginBottom: 30 }}
           resizeMode="contain"
         />
 
-        {/* Línea separadora */}
-        <View
-          style={{
-            width: 447 * u,
-            height: StyleSheet.hairlineWidth,
-            backgroundColor: GRIS_LINEA,
-            alignSelf: "center",
-            marginTop: 25 * u,
-          }}
-        />
+        <Text style={styles.fecha}>{fechaLarga()}</Text>
+        <Text style={styles.saludo}>{nombre ? `Hola, ${nombre}` : "Hola"}</Text>
 
-        {/* ¡BIENVENIDO! */}
-        <Text
-          style={{
-            fontFamily: "Menda-Bold",
-            fontSize: 35 * u,
-            letterSpacing: -1.8 * u,
-            color: "#fff",
-            textAlign: "center",
-            marginTop: 70 * u,
-          }}
+        {/* Seguir donde lo dejaste */}
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={styles.hero}
+          onPress={() => irA(destacada.grupo)}
+          accessibilityRole="button"
+          accessibilityLabel={`Abrir ${destacada.titulo}`}
         >
-          ¡BIENVENIDO!
-        </Text>
+          <View style={styles.heroTop}>
+            <Text style={styles.heroKicker}>
+              {ultimo ? "Seguí donde lo dejaste" : "Empezá por acá"}
+            </Text>
+            <View style={styles.heroAbrir}>
+              <Text style={styles.heroAbrirText}>Abrir</Text>
+              <Ionicons name="chevron-forward" size={13} color={VERDE} />
+            </View>
+          </View>
+          <Text style={styles.heroTitulo}>{destacada.titulo}</Text>
+          {dato ? (
+            <>
+              <Text style={styles.heroNumero} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                {dato.numero}
+              </Text>
+              <Text style={styles.heroDetalle}>{dato.detalle}</Text>
+            </>
+          ) : (
+            <Text style={[styles.heroDetalle, { marginTop: 6 }]}>{destacada.resumen}</Text>
+          )}
+        </TouchableOpacity>
 
-        {/* Subtítulo */}
-        <Text
-          style={{
-            fontFamily: "Menda-Medium",
-            fontSize: 25 * u,
-            lineHeight: 28 * u,
-            letterSpacing: -1.2 * u,
-            color: "#fff",
-            textAlign: "center",
-            width: 488 * u,
-            alignSelf: "center",
-            marginTop: 40 * u,
-            marginBottom: 48 * u,
-          }}
-        >
-          Elija la app que desea utilizar en este momento
-        </Text>
-
-        {/* Grilla 2 columnas */}
-        <View
-          style={{
-            width: ANCHO_GRILLA,
-            alignSelf: "center",
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: GAP,
-          }}
-        >
-          {CARDS.map((c) => (
+        {/* Todas las secciones */}
+        <Text style={styles.rotulo}>Todas las secciones</Text>
+        <View style={styles.tiles}>
+          {SECCIONES.map((s) => (
             <TouchableOpacity
-              key={c.titulo}
-              activeOpacity={0.85}
-              onPress={() => irA(c.grupo)}
-              style={{
-                width: ANCHO_CARD,
-                height: 150 * u,
-                borderWidth: 1,
-                borderColor: VERDE,
-                borderRadius: 22 * u,
-                alignItems: "center",
-                justifyContent: "center",
-                paddingHorizontal: 14 * u,
-              }}
+              key={s.grupo}
+              activeOpacity={0.8}
+              style={styles.tile}
+              onPress={() => irA(s.grupo)}
+              accessibilityRole="button"
+              accessibilityLabel={s.titulo}
             >
-              {c.glyph ? (
+              {s.glyph ? (
                 // "$" fino, igual que en la barra de navegación
-                <Text style={{ fontSize: 34 * u, lineHeight: 36 * u, fontWeight: "300", color: VERDE }}>
-                  {c.glyph}
+                <Text style={{ fontSize: 22, lineHeight: 24, fontWeight: "300", color: s.color }}>
+                  {s.glyph}
                 </Text>
               ) : (
-                <Ionicons name={c.icon} size={34 * u} color={VERDE} />
+                <Ionicons name={s.icon} size={22} color={s.color} />
               )}
-              <Text
-                style={{
-                  fontFamily: "Menda-Bold",
-                  fontSize: 20 * u,
-                  letterSpacing: -1 * u,
-                  color: "#fff",
-                  textAlign: "center",
-                  marginTop: 10 * u,
-                }}
-              >
-                {c.titulo}
+              <Text style={styles.tileText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {s.corto}
               </Text>
-              <InfoBtn titulo={c.titulo} desc={c.desc} />
             </TouchableOpacity>
           ))}
-
-          {/* GROWTH PRO: ocupa las dos columnas */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => irA(null)}
-            style={{
-              width: ANCHO_GRILLA,
-              height: 120 * u,
-              borderWidth: 1,
-              borderColor: VERDE,
-              borderRadius: 22 * u,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8 * u,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: "Menda-Bold",
-                fontSize: 25 * u,
-                letterSpacing: -1.2 * u,
-                color: "#fff",
-              }}
-            >
-              GROWTH PRO
-            </Text>
-            <Image
-              source={require("../../assets/lobby-logo-pro.png")}
-              style={{ width: 33 * u, height: 24 * u }}
-              resizeMode="contain"
-            />
-            <InfoBtn titulo="GROWTH PRO" desc={PRO_DESC} />
-          </TouchableOpacity>
         </View>
 
+        {/* GROWTH PRO: degradado verde → naranja de la marca */}
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={styles.pro}
+          onPress={() => irA("pro")}
+          onLayout={(e) => setProAncho(e.nativeEvent.layout.width)}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir GROWTH PRO"
+        >
+          {proAncho > 0 ? (
+            <Svg width={proAncho} height={62} style={StyleSheet.absoluteFill}>
+              <Defs>
+                <LinearGradient id="proGrad" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor="#3bcb23" />
+                  <Stop offset="0.45" stopColor={VERDE} />
+                  <Stop offset="1" stopColor="#cf522a" />
+                </LinearGradient>
+              </Defs>
+              <Rect width={proAncho} height={62} fill="url(#proGrad)" />
+            </Svg>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.proTitulo}>GROWTH PRO</Text>
+            <Text style={styles.proSub}>{PRO.resumen}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color={OSCURO} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setInfoOpen(true)}
+          hitSlop={10}
+          style={styles.infoLink}
+          accessibilityRole="button"
+        >
+          <Ionicons name="information-circle-outline" size={15} color={MUTED} />
+          <Text style={styles.infoLinkText}>¿Qué incluye cada sección?</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       {/* Versión web — fijo abajo, tipo footer */}
-      <Text
-        style={{
-          fontFamily: "Menda-Medium",
-          fontSize: 25 * u,
-          lineHeight: 28 * u,
-          letterSpacing: -1.2 * u,
-          color: "#fff",
-          textAlign: "center",
-          marginBottom: insets.bottom + 18 * u,
-        }}
-      >
-        Utiliza la version web{"\n"}
+      <Text style={[styles.pie, { marginBottom: insets.bottom + 14 }]}>
+        Usá también la versión web{"\n"}
         <Text
           style={{ color: VERDE }}
           onPress={() => Linking.openURL("https://www.growthmanager.app").catch(() => {})}
@@ -248,60 +316,26 @@ export default function LobbyScreen({ navigation }) {
         </Text>
       </Text>
 
-      {/* Popup con la descripción (ⓘ) */}
-      <Modal visible={Boolean(info)} transparent animationType="fade" onRequestClose={() => setInfo(null)}>
-        <TouchableOpacity
-          activeOpacity={1}
-          onPress={() => setInfo(null)}
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0,0,0,0.65)",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 30 * u,
-          }}
-        >
-          <TouchableOpacity
-            activeOpacity={1}
-            style={{
-              width: 528 * u,
-              backgroundColor: BG,
-              borderWidth: 1,
-              borderColor: VERDE,
-              borderRadius: 22 * u,
-              padding: 28 * u,
-            }}
-          >
-            {/* Tamaños fijos: con el factor u quedaban ilegibles (~10pt reales) */}
-            <Text
-              style={{
-                fontFamily: "Menda-Bold",
-                fontSize: 19,
-                letterSpacing: -0.6,
-                color: "#fff",
-                marginBottom: 12,
-                paddingRight: 28,
-              }}
-            >
-              {info?.titulo}
-            </Text>
-            <Text
-              style={{
-                fontFamily: "Menda-Medium",
-                fontSize: 15.5,
-                lineHeight: 23,
-                letterSpacing: -0.3,
-                color: "rgba(255,255,255,0.92)",
-              }}
-            >
-              {info?.desc}
-            </Text>
+      {/* Qué incluye cada sección */}
+      <Modal visible={infoOpen} transparent animationType="fade" onRequestClose={() => setInfoOpen(false)}>
+        <TouchableOpacity activeOpacity={1} onPress={() => setInfoOpen(false)} style={styles.overlay}>
+          <TouchableOpacity activeOpacity={1} style={styles.infoCaja}>
+            <Text style={styles.infoTitulo}>Qué incluye cada sección</Text>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+              {[...SECCIONES, PRO].map((s) => (
+                <View key={s.grupo} style={{ gap: 3 }}>
+                  <Text style={[styles.infoNombre, { color: s.color || VERDE }]}>{s.titulo}</Text>
+                  <Text style={styles.infoDesc}>{s.desc}</Text>
+                </View>
+              ))}
+            </ScrollView>
             <TouchableOpacity
-              onPress={() => setInfo(null)}
+              onPress={() => setInfoOpen(false)}
               hitSlop={10}
               style={{ position: "absolute", top: 14, right: 14 }}
+              accessibilityLabel="Cerrar"
             >
-              <Ionicons name="close" size={24} color={VERDE} />
+              <Ionicons name="close" size={22} color={MUTED} />
             </TouchableOpacity>
           </TouchableOpacity>
         </TouchableOpacity>
@@ -309,3 +343,116 @@ export default function LobbyScreen({ navigation }) {
     </View>
   );
 }
+
+// Tamaños fijos: con el factor de escala del Figma los textos quedaban ilegibles.
+const styles = StyleSheet.create({
+  fecha: { fontFamily: "Menda-Medium", fontSize: 12.5, color: MUTED },
+  saludo: {
+    fontFamily: "Menda-Medium",
+    fontSize: 25,
+    letterSpacing: -0.6,
+    color: "#fff",
+    marginTop: 4,
+  },
+
+  hero: {
+    marginTop: 18,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: VERDE,
+  },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heroKicker: { fontFamily: "Menda-Medium", fontSize: 12, color: OSCURO, opacity: 0.8 },
+  heroAbrir: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 1,
+    paddingVertical: 5,
+    paddingLeft: 10,
+    paddingRight: 6,
+    borderRadius: 8,
+    backgroundColor: OSCURO,
+  },
+  heroAbrirText: { fontFamily: "Menda-Medium", fontSize: 12, color: VERDE },
+  heroTitulo: { fontFamily: "Menda-Medium", fontSize: 16, color: OSCURO, marginTop: 10 },
+  heroNumero: {
+    fontFamily: "Menda-Medium",
+    fontSize: 31,
+    letterSpacing: -0.8,
+    color: OSCURO,
+    marginTop: 2,
+    fontVariant: ["tabular-nums"],
+  },
+  heroDetalle: { fontFamily: "Menda-Medium", fontSize: 12, color: OSCURO, opacity: 0.8, marginTop: 2 },
+
+  rotulo: { fontFamily: "Menda-Medium", fontSize: 12.5, color: MUTED, marginTop: 24, marginBottom: 9 },
+  tiles: { flexDirection: "row", gap: 8 },
+  tile: {
+    flex: 1,
+    alignItems: "center",
+    gap: 7,
+    paddingTop: 14,
+    paddingBottom: 11,
+    paddingHorizontal: 3,
+    borderWidth: 1,
+    borderColor: LINEA,
+    borderRadius: 12,
+  },
+  tileText: { fontFamily: "Menda-Medium", fontSize: 10.5, color: "#c9d4d6" },
+
+  pro: {
+    marginTop: 12,
+    height: 62,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: VERDE, // respaldo hasta que el degradado mida el ancho
+  },
+  proTitulo: { fontFamily: "Menda-Medium", fontSize: 15, color: OSCURO },
+  proSub: { fontFamily: "Menda-Medium", fontSize: 11.5, color: OSCURO, opacity: 0.75, marginTop: 2 },
+
+  infoLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 5,
+    marginTop: 18,
+  },
+  infoLinkText: { fontFamily: "Menda-Medium", fontSize: 12, color: MUTED },
+
+  pie: {
+    fontFamily: "Menda-Medium",
+    fontSize: 12,
+    lineHeight: 17,
+    color: MUTED,
+    textAlign: "center",
+  },
+
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 22,
+  },
+  infoCaja: {
+    width: "100%",
+    maxHeight: "80%",
+    backgroundColor: BG,
+    borderWidth: 1,
+    borderColor: LINEA,
+    borderRadius: 14,
+    padding: 20,
+  },
+  infoTitulo: {
+    fontFamily: "Menda-Medium",
+    fontSize: 16,
+    color: "#fff",
+    marginBottom: 14,
+    paddingRight: 28,
+  },
+  infoNombre: { fontFamily: "Menda-Medium", fontSize: 13.5 },
+  infoDesc: { fontFamily: "Menda-Medium", fontSize: 12.5, lineHeight: 18, color: "rgba(255,255,255,0.86)" },
+});
