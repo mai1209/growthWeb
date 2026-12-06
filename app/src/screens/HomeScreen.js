@@ -519,6 +519,12 @@ export default function HomeScreen() {
               <>
                 {/* Tarjeta de saldo (degradado gris del Figma; se da vuelta con la paleta) */}
                 <View style={[styles.flipWrap, { marginTop: -177 * u }]}>
+                {/* Fondo liso con la forma de la tarjeta: al girar, la tarjeta se angosta y
+                    sin esto se veía por detrás el borde del contenedor de las pestañas. */}
+                <View
+                  pointerEvents="none"
+                  style={[StyleSheet.absoluteFill, { backgroundColor: pal.bg, borderRadius: 34 * u }]}
+                />
                 <Animated.View
                   pointerEvents={flipped ? "none" : "auto"}
                   style={[
