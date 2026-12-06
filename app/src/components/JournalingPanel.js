@@ -11,7 +11,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
-  PanResponder,
   Animated,
   Alert,
 } from "react-native";
@@ -23,8 +22,7 @@ import JournalAyudaModal from "./JournalAyudaModal";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 
-// Ánimo del día: 1 (muy mal) a 5 (muy bien). El 0 muestra la carita sin boca.
-const CARA_VACIA = "😶";
+// Ánimo del día: 1 (muy mal) a 5 (muy bien). 0 = sin marcar.
 const ANIMOS = [
   { valor: 1, emoji: "😞" },
   { valor: 2, emoji: "😕" },
@@ -113,6 +111,38 @@ const fechaLarga = (fecha) => {
 };
 
 const ANIMO_LABELS = { 1: "Muy mal", 2: "Mal", 3: "Normal", 4: "Bien", 5: "Muy bien" };
+
+// Texto de ayuda de cada pregunta (los mismos de la web).
+const AYUDAS = {
+  "Hoy agradezco…": "Una cosa alcanza.",
+  "Lo mejor de hoy fue…": "Un momento, una persona, un logro.",
+  "¿Qué harías distinto?": "Sin culpa: es para mañana.",
+  "¿Cómo me siento hoy y por qué?": "Contá qué lo provocó…",
+  "¿Qué fue lo más importante que me pasó hoy?": "Un momento, una persona, un logro.",
+  "¿Qué necesito hoy que no me estoy dando?": "Descanso, tiempo, un límite, ayuda…",
+  "¿Por qué estoy agradecido/a hoy?": "Una cosa alcanza.",
+  "¿Qué estuvo bajo mi control hoy y qué no?": "Separá lo que dependía de vos.",
+  "¿Actué con virtud o me dominó la emoción?": "Una situación concreta.",
+  "¿Qué obstáculo de hoy puedo volver aprendizaje?": "Qué pasó y qué te llevás.",
+  "Si hoy fuera mi último día, ¿lo viví bien?": "Respondé sin vueltas.",
+  "¿Cuál fue mi tarea más importante y la completé?": "La tarea y cómo terminó.",
+  "¿Qué me dio impulso y qué me frenó hoy?": "Algo a favor y algo en contra.",
+  "¿Qué voy a hacer distinto mañana?": "Un cambio chico y concreto.",
+  "¿Cuál es la única cosa que hará que mañana valga la pena?": "Una sola.",
+};
+const ayudaDe = (texto) => AYUDAS[String(texto || "").trim()] || "Escribí tu respuesta…";
+
+// Si la primera pregunta es "¿Cómo me siento…?", ya la hace el bloque de ánimo:
+// se escribe ahí mismo y no se repite el título.
+const ES_PREGUNTA_ANIMO = /^¿?\s*c[oó]mo\s+(me\s+siento|te\s+sent[ií]s)(\s+hoy)?(\s+y\s+por\s+qu[eé])?\s*\??$/i;
+
+const capitalizar = (t) => {
+  const txt = String(t || "");
+  return txt.charAt(0).toUpperCase() + txt.slice(1);
+};
+
+// Letra de la hoja: serif, como en la web
+const SERIF = Platform.OS === "ios" ? "Georgia" : "serif";
 const escapeHtml = (t) =>
   String(t ?? "")
     .replace(/&/g, "&amp;")
@@ -139,76 +169,6 @@ const buildMonthGrid = (ref) => {
   }
   return cells;
 };
-
-const THUMB = 30;
-
-const AnimoSlider = React.memo(function AnimoSlider({ value, onChange, styles }) {
-  const [trackW, setTrackW] = useState(0);
-  const trackWRef = useRef(0);
-  const [drag, setDrag] = useState(null);
-  const dragRef = useRef(null);
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-
-  function calcular(x) {
-    const w = trackWRef.current;
-    if (!w) return 0;
-    const usable = Math.max(1, w - THUMB);
-    return Math.min(5, Math.max(0, Math.round(((x - THUMB / 2) / usable) * 5)));
-  }
-
-  function mover(x) {
-    const v = calcular(x);
-    if (dragRef.current !== v) {
-      dragRef.current = v;
-      setDrag(v);
-    }
-  }
-
-  function soltar() {
-    if (dragRef.current != null) onChangeRef.current(dragRef.current);
-    dragRef.current = null;
-    setDrag(null);
-  }
-
-  const pan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (evt) => mover(evt.nativeEvent.locationX),
-      onPanResponderMove: (evt) => mover(evt.nativeEvent.locationX),
-      onPanResponderRelease: soltar,
-      onPanResponderTerminate: soltar,
-    })
-  ).current;
-
-  const nivel = drag != null ? drag : Number(value) || 0;
-  const usable = Math.max(0, trackW - THUMB);
-  const thumbLeft = (nivel / 5) * usable;
-
-  return (
-    <View style={styles.animoSliderRow}>
-      <View
-        style={styles.animoSliderWrap}
-        onLayout={(e) => {
-          setTrackW(e.nativeEvent.layout.width);
-          trackWRef.current = e.nativeEvent.layout.width;
-        }}
-        {...pan.panHandlers}
-      >
-        <View style={styles.animoTrack}>
-          <View style={[styles.animoFill, { width: thumbLeft + THUMB / 2 }]} />
-        </View>
-        {[1, 2, 3, 4, 5].map((v) => (
-          <View key={v} style={[styles.animoTick, { left: (v / 5) * usable + THUMB / 2 - 3 }]} />
-        ))}
-        <View style={[styles.animoThumb, { left: thumbLeft }]}>
-          <Text style={styles.animoThumbEmoji}>{nivel > 0 ? emojiDe(nivel) : CARA_VACIA}</Text>
-        </View>
-      </View>
-    </View>
-  );
-});
 
 const tieneContenido = (e) =>
   Number(e?.animo) > 0 ||
@@ -254,7 +214,6 @@ export default function JournalingPanel({ visible, onClose }) {
   }, [vista, toggleAnim]);
 
   const editarRef = useRef(() => {});
-  const onAnimoChange = useCallback((v) => editarRef.current("animo", v), []);
 
   const aplicar = useCallback((data) => {
     setEntrada(data?.hoy ? { ...ENTRADA_VACIA, ...data.hoy } : ENTRADA_VACIA);
@@ -436,6 +395,24 @@ export default function JournalingPanel({ visible, onClose }) {
   // Sólo hoy se pueden cambiar las preguntas o elegir una plantilla.
   const esHoy = fecha === hoyLocal();
 
+  // Semana en curso (lunes a domingo) para los puntitos de arriba.
+  const semana = (() => {
+    const [y, m, d] = hoyLocal().split("-").map(Number);
+    const base = new Date(y, m - 1, d);
+    const lunes = d - ((base.getDay() + 6) % 7);
+    return WEEKDAYS.map((letra, i) => {
+      const key = dayKeyOf(new Date(y, m - 1, lunes + i));
+      return { letra, key, entrada: porFecha.get(key) };
+    });
+  })();
+
+  const diaVecino = (delta) => {
+    const [y, m, d] = fecha.split("-").map(Number);
+    return dayKeyOf(new Date(y, m - 1, d + delta));
+  };
+
+  const animoActual = Number(entrada.animo) || 0;
+
   // Preguntas de una entrada: el día activo usa las actuales; los días viejos
   // usan el snapshot que quedó guardado ese día.
   const preguntasVista = (e) => {
@@ -449,6 +426,11 @@ export default function JournalingPanel({ visible, onClose }) {
       distinto: snap.distinto || PREGUNTAS_DEFAULT.distinto,
     };
   };
+
+  // La primera pregunta es la del ánimo: se responde en el bloque de caritas.
+  const animoUnido = ES_PREGUNTA_ANIMO.test(
+    String(preguntasVista(entradas[libroIdx])?.gratitud || "").trim()
+  );
 
   // Exporta todas las hojas escritas como PDF con estilo de diario (papel
   // crema, renglones, margen coral, portada), igual que la web, y abre el
@@ -604,9 +586,8 @@ export default function JournalingPanel({ visible, onClose }) {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <View style={styles.titleRow}>
-              {/* La fecha del día hace de título (antes decía "Tu journal"). */}
               <Text style={styles.title} numberOfLines={1}>
-                {fechaLarga(fecha)}
+                Journaling
               </Text>
               {fecha !== hoyLocal() ? (
                 <TouchableOpacity style={styles.hoyBtn} onPress={() => irADia(hoyLocal())}>
@@ -614,6 +595,11 @@ export default function JournalingPanel({ visible, onClose }) {
                 </TouchableOpacity>
               ) : null}
             </View>
+            <Text style={styles.rachaSub} numberOfLines={1}>
+              {racha > 0
+                ? `🔥 Racha de ${racha} ${racha === 1 ? "día" : "días"}`
+                : "Escribí hoy y arrancá tu racha"}
+            </Text>
           </View>
           {/* Utilidades: despliega Plantillas / Sugerencias / Métricas */}
           <TouchableOpacity
@@ -638,10 +624,31 @@ export default function JournalingPanel({ visible, onClose }) {
             keyboardVerticalOffset={0}
           >
             <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-              {/* Ánimo: slider con carita viajera */}
-              <View style={styles.animoBox}>
-                {/* Sin pregunta: la carita del slider se explica sola */}
-                <AnimoSlider value={entrada.animo} onChange={onAnimoChange} styles={styles} />
+              {/* Esta semana: una letra por día y un puntito si ese día se escribió */}
+              <View style={styles.semana}>
+                {semana.map((dia) => {
+                  const escrito = dia.entrada && tieneContenido(dia.entrada);
+                  return (
+                    <TouchableOpacity
+                      key={dia.key}
+                      style={[styles.semanaDia, dia.key === fecha && styles.semanaDiaActivo]}
+                      disabled={dia.key > hoyLocal()}
+                      onPress={() => irADia(dia.key, { libro: true })}
+                      accessibilityLabel={fechaLarga(dia.key)}
+                    >
+                      <Text style={styles.semanaLetra}>{dia.letra}</Text>
+                      <View
+                        style={[
+                          styles.semanaPunto,
+                          escrito && {
+                            backgroundColor: ANIMO_COLORS[Number(dia.entrada.animo)] || "#5dc72d",
+                            borderColor: "transparent",
+                          },
+                        ]}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
 
               {/* Switch Libro / Calendario (solo íconos) + botón Métricas */}
@@ -776,16 +783,11 @@ export default function JournalingPanel({ visible, onClose }) {
                 </View>
               ) : (
                 <View key="v-libro" style={styles.libroPage}>
-                  <View style={styles.libroMargen} />
-                  {racha > 0 ? (
-                    <View style={styles.rachaEnHoja}>
-                      <Text style={styles.rachaEnHojaText}>🔥 {racha} {racha === 1 ? "día" : "días"}</Text>
-                    </View>
-                  ) : null}
-                  <Text style={styles.libroFecha}>{fechaLarga(entradas[libroIdx].fecha)}</Text>
-                  {Number(entradas[libroIdx].animo) > 0 ? (
-                    <Text style={styles.libroAnimo}>{emojiDe(entradas[libroIdx].animo)}</Text>
-                  ) : null}
+                  <View style={styles.libroHead}>
+                    <Text style={styles.libroFecha}>
+                      {capitalizar(fechaLarga(entradas[libroIdx].fecha))}
+                    </Text>
+                  </View>
 
                   {true ? (
                     /* Día activo: se escribe directo sobre el papel */
@@ -829,8 +831,54 @@ export default function JournalingPanel({ visible, onClose }) {
                       </View>
                       ) : null}
 
-                      {CAMPOS.map((p) => (
-                        <View key={p.campo}>
+                      {/* Ánimo del día, sobre el papel */}
+                      <View style={styles.libroBloque}>
+                        <Text style={styles.libroPregunta}>
+                          {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
+                        </Text>
+                        <View style={styles.caritas}>
+                          {ANIMOS.map((a) => {
+                            const elegida = animoActual === a.valor;
+                            return (
+                              <TouchableOpacity
+                                key={a.valor}
+                                style={[
+                                  styles.carita,
+                                  elegida && { borderColor: ANIMO_COLORS[a.valor], backgroundColor: "#ffffff" },
+                                ]}
+                                onPress={() => editar("animo", elegida ? 0 : a.valor)}
+                                accessibilityLabel={ANIMO_LABELS[a.valor]}
+                                accessibilityState={{ selected: elegida }}
+                              >
+                                <Text style={[styles.caritaEmoji, !elegida && styles.caritaEmojiOff]}>
+                                  {a.emoji}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                        {animoActual > 0 ? (
+                          <Text style={styles.animoTexto}>
+                            {esHoy ? "Hoy me siento" : "Me sentí"} {ANIMO_LABELS[animoActual]}
+                          </Text>
+                        ) : null}
+                        {animoUnido && !editandoPreguntas ? (
+                          <TextInput
+                            style={[styles.libroInput, !entrada.gratitud && styles.libroInputVacio]}
+                            value={entrada.gratitud}
+                            onChangeText={(v) => editar("gratitud", v)}
+                            placeholder="¿Por qué? Contá qué lo provocó…"
+                            placeholderTextColor="rgba(43, 36, 22, 0.38)"
+                            autoCapitalize="sentences"
+                            multiline
+                          />
+                        ) : null}
+                      </View>
+
+                      {CAMPOS.filter(
+                        (p) => !(animoUnido && !editandoPreguntas && p.campo === "gratitud")
+                      ).map((p) => (
+                        <View key={p.campo} style={styles.libroBloque}>
                           {editandoPreguntas ? (
                             <TextInput
                               style={styles.libroPreguntaInput}
@@ -846,11 +894,11 @@ export default function JournalingPanel({ visible, onClose }) {
                             <Text style={styles.libroPregunta}>{preguntasVista(entradas[libroIdx])[p.campo]}</Text>
                           )}
                           <TextInput
-                            style={styles.libroInput}
+                            style={[styles.libroInput, !entrada[p.campo] && styles.libroInputVacio]}
                             value={entrada[p.campo]}
                             onChangeText={(v) => editar(p.campo, v)}
-                            placeholder={p.placeholder}
-                            placeholderTextColor="rgba(43, 36, 22, 0.35)"
+                            placeholder={ayudaDe(preguntasVista(entradas[libroIdx])[p.campo])}
+                            placeholderTextColor="rgba(43, 36, 22, 0.38)"
                             autoCapitalize="sentences"
                             multiline
                             editable={!editandoPreguntas}
@@ -897,14 +945,14 @@ export default function JournalingPanel({ visible, onClose }) {
                         </>
                       ) : (
                         extrasVista().map((x) => (
-                          <View key={x.id}>
+                          <View key={x.id} style={styles.libroBloque}>
                             <Text style={styles.libroPregunta}>{x.texto}</Text>
                             <TextInput
-                              style={styles.libroInput}
+                              style={[styles.libroInput, !x.valor && styles.libroInputVacio]}
                               value={x.valor}
                               onChangeText={(v) => editarExtra(x.id, v)}
-                              placeholder="Escribí tu respuesta…"
-                              placeholderTextColor="rgba(43, 36, 22, 0.35)"
+                              placeholder={ayudaDe(x.texto)}
+                              placeholderTextColor="rgba(43, 36, 22, 0.38)"
                               autoCapitalize="sentences"
                               multiline
                             />
@@ -912,17 +960,23 @@ export default function JournalingPanel({ visible, onClose }) {
                         ))
                       )}
 
-                      <TextInput
-                        style={[styles.libroInput, styles.libroInputLibre]}
-                        value={entrada.libre}
-                        onChangeText={(v) => editar("libre", v)}
-                        placeholder="Notas libres de este día…"
-                        placeholderTextColor="rgba(43, 36, 22, 0.35)"
-                        autoCapitalize="sentences"
-                        multiline
-                        editable={!editandoPreguntas}
-                      />
-                      {guardando ? <Text style={styles.libroGuardando}>Guardando…</Text> : null}
+                      <View style={styles.libroBloque}>
+                        <Text style={styles.libroPregunta}>Notas libres</Text>
+                        <TextInput
+                          style={[
+                            styles.libroInput,
+                            styles.libroInputLibre,
+                            !entrada.libre && styles.libroInputVacio,
+                          ]}
+                          value={entrada.libre}
+                          onChangeText={(v) => editar("libre", v)}
+                          placeholder="Lo que quieras dejar escrito de este día…"
+                          placeholderTextColor="rgba(43, 36, 22, 0.38)"
+                          autoCapitalize="sentences"
+                          multiline
+                          editable={!editandoPreguntas}
+                        />
+                      </View>
                     </>
                   ) : (
                     /* Páginas anteriores: solo lectura */
@@ -943,25 +997,24 @@ export default function JournalingPanel({ visible, onClose }) {
 
                   <View style={styles.libroNav}>
                     <TouchableOpacity
-                      style={[styles.libroNavBtn, libroIdx <= 0 && styles.libroNavBtnOff]}
-                      disabled={libroIdx <= 0}
-                      onPress={() => irADia(entradas[libroIdx - 1]?.fecha)}
+                      style={styles.libroNavBtn}
+                      onPress={() => irADia(diaVecino(-1))}
+                      accessibilityLabel="Día anterior"
                     >
                       <Ionicons name="chevron-back" size={16} color="#2b2416" />
                     </TouchableOpacity>
                     <Text style={styles.libroPagina}>
-                      Página {libroIdx + 1} de {entradas.length}
+                      {esHoy ? "Hoy" : fecha.split("-").reverse().join("/")}
                     </Text>
                     <TouchableOpacity
-                      style={[
-                        styles.libroNavBtn,
-                        libroIdx >= entradas.length - 1 && styles.libroNavBtnOff,
-                      ]}
-                      disabled={libroIdx >= entradas.length - 1}
-                      onPress={() => irADia(entradas[libroIdx + 1]?.fecha)}
+                      style={[styles.libroNavBtn, esHoy && styles.libroNavBtnOff]}
+                      disabled={esHoy}
+                      onPress={() => irADia(diaVecino(1))}
+                      accessibilityLabel="Día siguiente"
                     >
                       <Ionicons name="chevron-forward" size={16} color="#2b2416" />
                     </TouchableOpacity>
+                    <Text style={styles.libroGuardado}>{guardando ? "Guardando…" : "Guardado ✓"}</Text>
                   </View>
                 </View>
               )}
@@ -1132,7 +1185,29 @@ const makeStyles = (colors) =>
     backBtn: { padding: 4 },
     kicker: { color: colors.greenDark, fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
     kickerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-    title: { color: colors.text, fontSize: 14, fontWeight: "700", marginTop: 1 },
+    title: { color: colors.text, fontSize: 16, fontWeight: "500", marginTop: 1 },
+    rachaSub: { color: colors.muted, fontSize: 11.5, fontWeight: "400", marginTop: 2 },
+
+    // Esta semana: letra + puntito por día
+    semana: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 2 },
+    semanaDia: {
+      alignItems: "center",
+      gap: 5,
+      paddingVertical: 6,
+      paddingHorizontal: 9,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    semanaDiaActivo: { borderColor: colors.cardBorder },
+    semanaLetra: { color: colors.muted, fontSize: 11, fontWeight: "400" },
+    semanaPunto: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.muted,
+    },
     titleRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, flexWrap: "nowrap" },
     rachaPill: {
       paddingHorizontal: 10,
@@ -1474,40 +1549,54 @@ const makeStyles = (colors) =>
       flexGrow: 1,
       minHeight: 440,
       padding: 18,
-      paddingLeft: 34,
       borderRadius: 12,
-      backgroundColor: "#faf4e3",
+      backgroundColor: "#faf5e9",
       overflow: "hidden",
-      gap: 8,
+      gap: 4,
     },
-    libroMargen: {
-      position: "absolute",
-      top: 0,
-      bottom: 0,
-      left: 24,
-      width: 2,
-      backgroundColor: "rgba(214, 106, 106, 0.55)",
+    // Fecha en serif con una línea debajo, como en la web
+    libroHead: {
+      paddingBottom: 10,
+      marginBottom: 6,
+      borderBottomWidth: 1,
+      borderBottomColor: "rgba(138, 90, 42, 0.45)",
     },
-    libroFecha: {
-      color: "#2b2416",
-      fontSize: 16,
-      fontWeight: "700",
-      textTransform: "capitalize",
-      textDecorationLine: "underline",
-      fontFamily: Platform.OS === "ios" ? "Noteworthy" : "cursive",
+    libroFecha: { color: "#2b2416", fontSize: 18, fontWeight: "700", fontFamily: SERIF },
+    // Cada pregunta con su respuesta; una línea fina las separa
+    libroBloque: {
+      paddingTop: 8,
+      paddingBottom: 4,
+      borderBottomWidth: 1,
+      borderBottomColor: "rgba(43, 36, 22, 0.14)",
     },
-    libroAnimo: { fontSize: 20 },
     libroPregunta: {
-      color: "#8a5a2a",
-      fontSize: 13.5,
-      fontWeight: "700",
-      fontFamily: Platform.OS === "ios" ? "Noteworthy" : "cursive",
-    },
-    libroTexto: {
-      color: "#2b2416",
+      color: VERDE_PAPEL,
       fontSize: 15,
-      lineHeight: 24,
-      fontFamily: Platform.OS === "ios" ? "Noteworthy" : "cursive",
+      fontWeight: "700",
+      fontStyle: "italic",
+      fontFamily: SERIF,
+    },
+    libroTexto: { color: "#2b2416", fontSize: 15, lineHeight: 23, fontFamily: SERIF },
+    // Caritas de ánimo
+    caritas: { flexDirection: "row", gap: 8, marginTop: 8 },
+    carita: {
+      width: 40,
+      height: 40,
+      borderRadius: 10,
+      borderWidth: 1.5,
+      borderColor: "rgba(43, 36, 22, 0.16)",
+      backgroundColor: "rgba(255, 255, 255, 0.55)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    caritaEmoji: { fontSize: 20 },
+    caritaEmojiOff: { opacity: 0.45 },
+    animoTexto: {
+      color: "#2b2416",
+      fontSize: 13,
+      fontStyle: "italic",
+      fontFamily: SERIF,
+      marginTop: 8,
     },
     // Fila propia alineada a la derecha, entre la fecha y las preguntas.
     libroEditRow: {
@@ -1523,39 +1612,39 @@ const makeStyles = (colors) =>
       gap: 4,
       paddingHorizontal: 9,
       paddingVertical: 5,
-      borderRadius: 999,
+      borderRadius: 8,
       borderWidth: 1,
-      borderStyle: "dashed",
-      borderColor: "rgba(43, 36, 22, 0.4)",
+      borderColor: "rgba(43, 36, 22, 0.3)",
     },
-    libroEditBtnText: { color: "#2b2416", fontSize: 11, fontWeight: "700" },
+    libroEditBtnText: { color: "#2b2416", fontSize: 11, fontWeight: "400" },
     // Guardar / Cancelar mientras se editan las preguntas: borde fino de rayas, verde y rojo
     libroEditBtnGuardar: { borderColor: VERDE_PAPEL },
     libroEditBtnTextGuardar: { color: VERDE_PAPEL },
     libroEditBtnCancelar: { borderColor: ROJO_PAPEL },
     libroEditBtnTextCancelar: { color: ROJO_PAPEL },
     libroPreguntaInput: {
-      color: "#8a5a2a",
-      fontSize: 13.5,
+      color: VERDE_PAPEL,
+      fontSize: 15,
       fontWeight: "700",
+      fontStyle: "italic",
       paddingVertical: 4,
       paddingHorizontal: 0,
       borderBottomWidth: 1,
-      borderBottomColor: "rgba(138, 90, 42, 0.4)",
-      fontFamily: Platform.OS === "ios" ? "Noteworthy" : "cursive",
+      borderBottomColor: "rgba(76, 112, 32, 0.4)",
+      fontFamily: SERIF,
     },
     libroInput: {
-      minHeight: 42,
-      paddingVertical: 6,
+      minHeight: 34,
+      paddingVertical: 5,
       paddingHorizontal: 0,
       color: "#2b2416",
       fontSize: 15,
-      lineHeight: 24,
-      borderBottomWidth: 1,
-      borderBottomColor: "rgba(43, 36, 22, 0.18)",
-      fontFamily: Platform.OS === "ios" ? "Noteworthy" : "cursive",
+      lineHeight: 23,
+      fontFamily: SERIF,
       textAlignVertical: "top",
     },
+    // Sin texto: la ayuda se ve en cursiva
+    libroInputVacio: { fontStyle: "italic" },
     libroInputLibre: { minHeight: 90 },
     plantillasBtn: {
       flexDirection: "row",
@@ -1629,25 +1718,28 @@ const makeStyles = (colors) =>
     agregarPreguntaText: { color: "#2b2416", fontSize: 12.5, fontWeight: "800" },
     libroGuardando: { color: "rgba(43, 36, 22, 0.5)", fontSize: 11.5 },
 
+    // Pie de la hoja: día anterior / siguiente y estado de guardado
     libroNav: {
       marginTop: "auto",
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
-      gap: 14,
-      paddingTop: 10,
+      gap: 12,
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(138, 90, 42, 0.45)",
     },
     libroNavBtn: {
       width: 30,
       height: 30,
-      borderRadius: 10,
+      borderRadius: 8,
       borderWidth: 1,
-      borderColor: "rgba(43, 36, 22, 0.4)",
+      borderColor: "rgba(43, 36, 22, 0.3)",
       alignItems: "center",
       justifyContent: "center",
     },
+    libroGuardado: { marginLeft: "auto", color: VERDE_PAPEL, fontSize: 12, fontWeight: "400" },
     libroNavBtnOff: { opacity: 0.3 },
-    libroPagina: { color: "#2b2416", fontSize: 12.5, fontWeight: "700" },
+    libroPagina: { color: "#2b2416", fontSize: 13, fontStyle: "italic", fontFamily: SERIF },
     libroVacio: {
       alignItems: "center",
       gap: 8,
