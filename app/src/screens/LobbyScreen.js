@@ -92,15 +92,6 @@ const PRO = {
 const pad = (n) => String(n).padStart(2, "0");
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-const fechaLarga = () => {
-  const t = new Date().toLocaleDateString("es-AR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-
 // Dato del día de cada sección para la tarjeta grande. Si algo falla o no hay
 // nada para mostrar devuelve null y la tarjeta muestra el resumen de la sección.
 const cargarDato = async (grupo) => {
@@ -209,14 +200,17 @@ export default function LobbyScreen({ navigation }) {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Image
-          source={require("../../assets/lobby-logo-header.png")}
-          style={{ width: 150, height: 27, alignSelf: "center", marginBottom: 30 }}
-          resizeMode="contain"
-        />
-
-        <Text style={styles.fecha}>{fechaLarga()}</Text>
-        <Text style={styles.saludo}>{nombre ? `Hola, ${nombre}` : "Hola"}</Text>
+        {/* Logo a la izquierda y el saludo, chico, a la derecha */}
+        <View style={styles.cabecera}>
+          <Image
+            source={require("../../assets/lobby-logo-header.png")}
+            style={{ width: 132, height: 24 }}
+            resizeMode="contain"
+          />
+          <Text style={styles.saludo} numberOfLines={1}>
+            {nombre ? `Hola, ${nombre}` : "Hola"}
+          </Text>
+        </View>
 
         {/* Seguir donde lo dejaste (solo si se prendió en Ajustes) */}
         {atajo ? (
@@ -361,14 +355,15 @@ export default function LobbyScreen({ navigation }) {
 
 // Tamaños fijos: con el factor de escala del Figma los textos quedaban ilegibles.
 const styles = StyleSheet.create({
-  fecha: { fontFamily: "Menda-Medium", fontSize: 12.5, color: MUTED },
-  saludo: {
-    fontFamily: "Menda-Medium",
-    fontSize: 25,
-    letterSpacing: -0.6,
-    color: "#fff",
-    marginTop: 4,
+  cabecera: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
   },
+  // Menda no tiene un peso más fino que Medium: estos dos textos van con la
+  // letra del sistema en peso liviano (como el "$" de Finanzas).
+  saludo: { flexShrink: 1, fontFamily: "System", fontWeight: "300", fontSize: 14, color: "#c9d4d6" },
 
   hero: {
     marginTop: 18,
@@ -405,7 +400,14 @@ const styles = StyleSheet.create({
   },
   heroDetalle: { fontFamily: "Menda-Medium", fontSize: 12, color: OSCURO, opacity: 0.8, marginTop: 2 },
 
-  rotulo: { fontFamily: "Menda-Medium", fontSize: 12.5, color: MUTED, marginTop: 24, marginBottom: 9 },
+  rotulo: {
+    fontFamily: "System",
+    fontWeight: "300",
+    fontSize: 13.5,
+    color: "#c9d4d6",
+    marginTop: 22,
+    marginBottom: 9,
+  },
   filas: { gap: 8 },
   fila: {
     height: 62,
