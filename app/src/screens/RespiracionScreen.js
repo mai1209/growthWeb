@@ -508,11 +508,7 @@ const makeStyles = (colors) =>
     metodoRitmo: { color: colors.muted, fontSize: 12, fontWeight: "400" },
 
     escenario: {
-      marginTop: 12,
-      padding: 12,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
+      marginTop: 14,
       alignItems: "center",
       gap: 12,
     },
