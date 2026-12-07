@@ -270,20 +270,20 @@
 }
 
 .pasos {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
   gap: 0.35rem;
+  width: min(430px, 100%);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Cada paso en dos renglones: nombre arriba, segundos y vía abajo */
 .paso {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.55rem;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
   border: 1px solid var(--border-color);
   border-radius: 7px;
   color: var(--color-muted);
@@ -291,16 +291,29 @@
   font-weight: 400;
 }
 
-.paso small {
-  font-size: inherit;
+.pasoNombre {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pasoDetalle {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .pasoActual {
   border-color: var(--color-text);
+}
+
+.pasoActual .pasoNombre {
   color: var(--color-text);
 }
 
 .pasoColor {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 2px;
@@ -459,7 +472,7 @@
   outline-offset: 2px;
 }
 
-/* ---- Teléfono: todo en una columna, los ritmos de a dos ---- */
+/* ---- Teléfono: todo en una columna ---- */
 @media (max-width: 900px) {
   .pagina {
     padding: 1rem 0.9rem 1.6rem;
@@ -472,14 +485,6 @@
       "escenario"
       "ajustes";
     grid-template-rows: none;
-  }
-
-  .metodos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .metodoPara {
-    display: none;
   }
 
   .cuenta {

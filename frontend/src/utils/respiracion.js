@@ -15,10 +15,10 @@ export const colorDeTipo = (tipo, claro = false) =>
 export const METODOS = [
   {
     id: "478",
-    nombre: "4-7-8",
+    nombre: "Dr. Andrew Weil",
     para: "Para relajarte antes de dormir",
     detalle:
-      "Inhalá por la nariz, sostené el aire y soltá despacio por la boca. Es el método del Dr. Andrew Weil.",
+      "El 4-7-8 del Dr. Andrew Weil: inhalá por la nariz, sostené el aire y soltá despacio por la boca.",
     fases: [
       { tipo: "inhalar", segundos: 4, via: "nariz" },
       { tipo: "sostener", segundos: 7 },
@@ -38,28 +38,6 @@ export const METODOS = [
       { tipo: "pausa", segundos: 4 },
     ],
     ciclos: 6,
-  },
-  {
-    id: "coherente",
-    nombre: "Coherente",
-    para: "Para equilibrarte",
-    detalle: "Inhalá y soltá al mismo ritmo, sin pausas y por la nariz.",
-    fases: [
-      { tipo: "inhalar", segundos: 5, via: "nariz" },
-      { tipo: "soltar", segundos: 5, via: "nariz" },
-    ],
-    ciclos: 12,
-  },
-  {
-    id: "relajante",
-    nombre: "Relajante",
-    para: "Para aflojar tensión",
-    detalle: "Soltá más largo de lo que inhalás: entra por la nariz y sale por la boca.",
-    fases: [
-      { tipo: "inhalar", segundos: 4, via: "nariz" },
-      { tipo: "soltar", segundos: 6, via: "boca" },
-    ],
-    ciclos: 10,
   },
   {
     id: "propia",
@@ -179,32 +157,50 @@ const CENTRO = LIENZO / 2;
 const RADIO = 118;
 const n2 = (v) => Math.round(v * 100) / 100;
 
+// Cuadrado
 const BL = [50, 250];
 const TL = [50, 50];
 const TR = [250, 50];
 const BR = [250, 250];
-const PICO = [150, 50];
+// Triángulos (un poco más grandes, para que el texto entre adentro)
+const ARRIBA_IZQ = [30, 48];
+const ARRIBA_DER = [270, 48];
+const PUNTA_ABAJO = [150, 262];
+const ABAJO_IZQ = [30, 252];
+const ABAJO_DER = [270, 252];
+const PUNTA_ARRIBA = [150, 38];
 
-// Qué forma le toca al recorrido según los pasos del método:
-//   cuadrado (4 pasos) · arco (sin pausa) · triangulo (sin sostener) · montana (2 pasos)
+// Qué forma le toca al recorrido según los pasos del método. El punto siempre
+// sube al inhalar y baja al soltar:
+//   cuadrado (4 pasos) · trianguloAbajo (inhalar, sostener, soltar: sube por
+//   un lado, sostiene por arriba y baja a la punta) · trianguloArriba (inhalar,
+//   soltar, pausa: la pausa va por la base) · montana (2 pasos)
 export const formaDe = (fases) => {
   const tiene = (tipo) => fases.some((f) => f.tipo === tipo);
   if (tiene("sostener") && tiene("pausa")) return "cuadrado";
-  if (tiene("sostener")) return "arco";
-  if (tiene("pausa")) return "triangulo";
+  if (tiene("sostener")) return "trianguloAbajo";
+  if (tiene("pausa")) return "trianguloArriba";
   return "montana";
 };
 
 const RECORRIDOS = {
   cuadrado: { inhalar: [BL, TL], sostener: [TL, TR], soltar: [TR, BR], pausa: [BR, BL] },
-  arco: { inhalar: [BL, TL], sostener: [TL, TR], soltar: [TR, BR] },
-  triangulo: { inhalar: [BL, PICO], soltar: [PICO, BR], pausa: [BR, BL] },
-  montana: { inhalar: [BL, PICO], soltar: [PICO, BR] },
+  trianguloAbajo: {
+    inhalar: [PUNTA_ABAJO, ARRIBA_IZQ],
+    sostener: [ARRIBA_IZQ, ARRIBA_DER],
+    soltar: [ARRIBA_DER, PUNTA_ABAJO],
+  },
+  trianguloArriba: {
+    inhalar: [ABAJO_IZQ, PUNTA_ARRIBA],
+    soltar: [PUNTA_ARRIBA, ABAJO_DER],
+    pausa: [ABAJO_DER, ABAJO_IZQ],
+  },
+  montana: { inhalar: [ABAJO_IZQ, PUNTA_ARRIBA], soltar: [PUNTA_ARRIBA, ABAJO_DER] },
 };
 
-// El arco y la montaña no cierran: la vuelta siguiente vuelve por el mismo
-// camino al revés, así el punto nunca salta.
-const VA_Y_VUELVE = { arco: true, montana: true };
+// La montaña no cierra: la vuelta siguiente vuelve por el mismo camino al
+// revés, así el punto nunca salta.
+const VA_Y_VUELVE = { montana: true };
 
 const espejo = ([x, y]) => [LIENZO - x, y];
 
@@ -266,9 +262,12 @@ export const tramosDe = (fases, modo = "circulo", ciclo = 0) => {
   });
 };
 
-// A qué altura va el texto del centro (el triángulo y la montaña lo llevan más abajo).
+// A qué altura va el texto del centro: en los triángulos va donde hay más lugar
+// (arriba si la punta mira para abajo, abajo si mira para arriba).
 export const centroDeTexto = (fases, modo) => {
   if (modo === "circulo") return 0.5;
   const forma = formaDe(fases);
-  return forma === "triangulo" || forma === "montana" ? 0.66 : 0.5;
+  if (forma === "trianguloAbajo") return 0.39;
+  if (forma === "trianguloArriba" || forma === "montana") return 0.64;
+  return 0.5;
 };

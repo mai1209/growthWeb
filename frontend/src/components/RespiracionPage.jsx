@@ -370,7 +370,7 @@ function RespiracionPage() {
                 <>
                   <span className={style.cuenta}>{cuentaPrep}</span>
                   <span className={style.verbo}>Preparate</span>
-                  <span className={style.via}>Soltá todo el aire</span>
+                  <span className={style.via}>Soltá el aire</span>
                 </>
               ) : enMarcha ? (
                 <>
@@ -402,15 +402,19 @@ function RespiracionPage() {
                 : metodo.detalle}
           </p>
 
-          <ol className={style.pasos}>
+          <ol className={style.pasos} style={{ gridTemplateColumns: `repeat(${fases.length}, minmax(0, 1fr))` }}>
             {fases.map((f, i) => (
               <li
                 key={f.tipo}
                 className={`${style.paso} ${enMarcha && i === e.indice ? style.pasoActual : ""}`}
               >
-                <span className={style.pasoColor} data-tipo={f.tipo} />
-                {TIPOS[f.tipo].nombre} {f.segundos} s
-                {f.via ? <small> · {f.via}</small> : null}
+                <span className={style.pasoNombre}>
+                  <span className={style.pasoColor} data-tipo={f.tipo} />
+                  {TIPOS[f.tipo].nombre}
+                </span>
+                <span className={style.pasoDetalle}>
+                  {f.segundos} s{f.via ? ` · ${f.via}` : ""}
+                </span>
               </li>
             ))}
           </ol>

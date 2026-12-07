@@ -237,7 +237,7 @@ export default function RespiracionScreen() {
   const preparando = estado === "preparando" || (estado === "pausado" && !enMarcha);
   const cuentaPrep = Math.max(1, Math.ceil((PREPARACION_MS - prepMs) / 1000));
   const faltan = Math.max(0, Math.ceil(segundosTotales - ms / 1000));
-  // El triángulo y la montaña llevan el texto más abajo (en flujo, no absoluto).
+  // En los triángulos el texto va corrido hacia donde hay más lugar (en flujo, no absoluto).
   const bajarTexto = (centroDeTexto(fases, prefs.modo) - 0.5) * lado * 2;
 
   const cambiarPropia = (campo, valor) => guardar({ propia: limpiarPropia({ ...prefs.propia, [campo]: valor }) });
@@ -259,7 +259,7 @@ export default function RespiracionScreen() {
                 onPress={() => guardar({ metodo: m.id })}
                 accessibilityState={{ selected: activo }}
               >
-                <Text style={styles.metodoNombre} numberOfLines={1}>
+                <Text style={styles.metodoNombre} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                   {m.nombre}
                 </Text>
                 <Text style={[styles.metodoRitmo, activo && { color: colors.text }]}>
@@ -351,7 +351,7 @@ export default function RespiracionScreen() {
               <Circle cx={px} cy={py} r={9} fill={colors.text} stroke={color(tipoActual)} strokeWidth={3} />
             </Svg>
 
-            <View style={[styles.centro, { marginTop: bajarTexto }]}>
+            <View style={[styles.centro, bajarTexto >= 0 ? { marginTop: bajarTexto } : { marginBottom: -bajarTexto }]}>
               {estado === "terminado" ? (
                 <>
                   <View style={styles.listoIcono}>
@@ -366,7 +366,7 @@ export default function RespiracionScreen() {
                 <>
                   <Text style={styles.cuenta}>{cuentaPrep}</Text>
                   <Text style={styles.verbo}>Preparate</Text>
-                  <Text style={styles.via}>Soltá todo el aire</Text>
+                  <Text style={styles.via}>Soltá el aire</Text>
                 </>
               ) : enMarcha ? (
                 <>
@@ -396,9 +396,19 @@ export default function RespiracionScreen() {
               const actual = enMarcha && i === e.indice;
               return (
                 <View key={f.tipo} style={[styles.paso, actual && { borderColor: colors.text }]}>
-                  <View style={[styles.pasoColor, { backgroundColor: color(f.tipo) }]} />
-                  <Text style={[styles.pasoText, actual && { color: colors.text }]}>
-                    {TIPOS[f.tipo].nombre} {f.segundos} s{f.via ? ` · ${f.via}` : ""}
+                  <View style={styles.pasoNombre}>
+                    <View style={[styles.pasoColor, { backgroundColor: color(f.tipo) }]} />
+                    <Text
+                      style={[styles.pasoText, { flexShrink: 1 }, actual && { color: colors.text }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
+                      {TIPOS[f.tipo].nombre}
+                    </Text>
+                  </View>
+                  <Text style={styles.pasoText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {f.segundos} s{f.via ? ` · ${f.via}` : ""}
                   </Text>
                 </View>
               );
@@ -553,17 +563,18 @@ const makeStyles = (colors) =>
       textAlign: "center",
       minHeight: 36,
     },
-    pasos: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
+    // Los pasos van siempre en una fila, cada uno en dos renglones
+    pasos: { flexDirection: "row", alignSelf: "stretch", gap: 6 },
     paso: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingVertical: 5,
-      paddingHorizontal: 8,
+      flex: 1,
+      gap: 3,
+      paddingVertical: 6,
+      paddingHorizontal: 7,
       borderRadius: 7,
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
+    pasoNombre: { flexDirection: "row", alignItems: "center", gap: 5 },
     pasoColor: { width: 8, height: 8, borderRadius: 2 },
     pasoText: { color: colors.muted, fontSize: 12, fontWeight: "400" },
 
