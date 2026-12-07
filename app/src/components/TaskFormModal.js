@@ -21,6 +21,8 @@ import {
   PRIORIDAD_COLORES,
   colorDeTarea,
 } from "../utils/prioridades";
+import { MINUTOS_RAPIDOS, avisoPropio, limpiarMinutos, textoAviso } from "../utils/avisos";
+import { loadNotifSettings } from "../utils/notifSettings";
 
 const MOMENTOS = [
   { value: "Mañana", label: "Mañana", icon: "sunny-outline" },
@@ -54,6 +56,11 @@ export default function TaskFormModal({
   const [useExact, setUseExact] = useState(false);
   const [exactTime, setExactTime] = useState(new Date());
   const [showTime, setShowTime] = useState(false);
+  // Aviso propio de la tarea: null = por defecto, -1 = sin aviso, 0+ = minutos antes
+  const [aviso, setAviso] = useState(null);
+  const [avisoOtro, setAvisoOtro] = useState(false);
+  const [avisoTexto, setAvisoTexto] = useState("");
+  const [avisoGeneral, setAvisoGeneral] = useState(null); // config del teléfono
   const [urgencia, setUrgencia] = useState("importante");
   const [esRecurrente, setEsRecurrente] = useState(false);
   const [dias, setDias] = useState([]);
@@ -117,6 +124,10 @@ export default function TaskFormModal({
         setUseExact(false);
         setExactTime(new Date());
       }
+      const propio = avisoPropio(editTask);
+      setAviso(propio);
+      setAvisoOtro(propio !== null && propio >= 0 && !MINUTOS_RAPIDOS.includes(propio));
+      setAvisoTexto(propio !== null && propio >= 0 ? String(propio) : "");
       setUrgencia(editTask.urgencia || "importante");
       setEsRecurrente(Boolean(editTask.esRecurrente));
       setDias(Array.isArray(editTask.diasRepeticion) ? editTask.diasRepeticion : []);
@@ -126,10 +137,14 @@ export default function TaskFormModal({
       setMomento("");
       setUseExact(false);
       setExactTime(new Date());
+      setAviso(null);
+      setAvisoOtro(false);
+      setAvisoTexto("");
       setUrgencia("importante");
       setEsRecurrente(false);
       setDias([]);
     }
+    loadNotifSettings().then(setAvisoGeneral).catch(() => {});
     setError("");
     setSaving(false);
   }, [visible, defaultDate, editTask, prefillMeta]);
@@ -226,6 +241,8 @@ export default function TaskFormModal({
         tipo: "task",
         fecha: toYMD(fecha),
         horario,
+        // El aviso propio solo tiene sentido con hora exacta
+        avisoMinutos: useExact ? (avisoOtro ? limpiarMinutos(avisoTexto) : aviso) : null,
         urgencia,
         // Se guarda el color de la prioridad (también lo usan los widgets)
         color: colorDeTarea(prioridades, { urgencia, color: editTask?.color }),
@@ -368,6 +385,66 @@ export default function TaskFormModal({
                 )}
               </>
             )}
+
+            {useExact ? (
+              <>
+                <Text style={styles.label}>Avisarme</Text>
+                <View style={styles.wrap}>
+                  {[
+                    { value: null, label: "Por defecto" },
+                    { value: -1, label: "Sin aviso" },
+                    ...MINUTOS_RAPIDOS.map((m) => ({ value: m, label: textoAviso(m) })),
+                  ].map((op) => {
+                    const active = !avisoOtro && aviso === op.value;
+                    return (
+                      <TouchableOpacity
+                        key={String(op.value)}
+                        style={[styles.chip, active && styles.chipActive]}
+                        onPress={() => {
+                          setAvisoOtro(false);
+                          setAviso(op.value);
+                        }}
+                      >
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{op.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <TouchableOpacity
+                    style={[styles.chip, avisoOtro && styles.chipActive]}
+                    onPress={() => {
+                      setAvisoOtro(true);
+                      if (!avisoTexto) setAvisoTexto(aviso !== null && aviso >= 0 ? String(aviso) : "15");
+                    }}
+                  >
+                    <Text style={[styles.chipText, avisoOtro && styles.chipTextActive]}>Otro</Text>
+                  </TouchableOpacity>
+                </View>
+                {avisoOtro ? (
+                  <View style={styles.avisoOtroRow}>
+                    <TextInput
+                      style={[styles.input, styles.avisoInput]}
+                      value={avisoTexto}
+                      onChangeText={(v) => setAvisoTexto(v.replace(/[^0-9]/g, ""))}
+                      keyboardType="number-pad"
+                      maxLength={5}
+                      placeholder="15"
+                      placeholderTextColor={colors.muted}
+                      accessibilityLabel="Minutos antes"
+                    />
+                    <Text style={[styles.ayuda, { marginBottom: 0 }]}>minutos antes</Text>
+                  </View>
+                ) : null}
+                <Text style={[styles.ayuda, { marginTop: 8 }]}>
+                  {avisoOtro || (aviso !== null && aviso >= 0)
+                    ? "Te llega una notificación con sonido."
+                    : aviso === -1
+                      ? "Esta tarea no te avisa."
+                      : avisoGeneral?.avisarAntesTarea
+                        ? `Tu aviso por defecto: ${textoAviso(avisoGeneral.minutosAntes).toLowerCase()}. Se cambia con la campana de Tareas.`
+                        : "Tu aviso por defecto está apagado. Se prende con la campana de Tareas."}
+                </Text>
+              </>
+            ) : null}
 
             <Text style={styles.label}>Prioridad</Text>
             <Text style={styles.ayuda}>Define el color de la tarea. Se cambia con el lápiz.</Text>
@@ -615,6 +692,8 @@ const makeStyles = (colors) => StyleSheet.create({
   },
   pickerDoneText: { color: "#06210a", fontSize: 14, fontWeight: "800" },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  avisoOtroRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
+  avisoInput: { minWidth: 80, textAlign: "center", paddingVertical: 9 },
   chip: {
     flexDirection: "row",
     alignItems: "center",

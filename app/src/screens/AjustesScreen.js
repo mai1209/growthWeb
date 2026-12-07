@@ -11,19 +11,17 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Animated,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { authService, googleService, fiscalService, taskService } from "../api";
+import { authService, googleService, fiscalService } from "../api";
 import { ARCA_HABILITADO, GOOGLE_CALENDAR_HABILITADO } from "../config";
 import { useTheme } from "../theme";
 import { useAuth } from "../auth/AuthContext";
-import { loadNotifSettings, saveNotifSettings } from "../utils/notifSettings";
-import { syncTaskReminders } from "../utils/taskReminders";
+import AvisosTareasSheet from "../components/AvisosTareasSheet";
 import { DONACIONES } from "../utils/donaciones";
 import { guardarAtajo, leerAtajo } from "../utils/lobbyPrefs";
 import * as Clipboard from "expo-clipboard";
@@ -218,7 +216,7 @@ export default function AjustesScreen({ navigation }) {
       </ScrollView>
 
       <PasswordModal visible={section === "password"} onClose={() => setSection(null)} colors={colors} styles={styles} />
-      <NotificacionesModal visible={section === "notificaciones"} onClose={() => setSection(null)} colors={colors} styles={styles} />
+      <AvisosTareasSheet visible={section === "notificaciones"} onClose={() => setSection(null)} />
       <DonacionesModal visible={section === "donaciones"} onClose={() => setSection(null)} colors={colors} styles={styles} />
       <IntegracionesModal visible={section === "integraciones"} onClose={() => setSection(null)} colors={colors} styles={styles} />
       <FiscalModal visible={section === "facturacion"} onClose={() => setSection(null)} colors={colors} styles={styles} />
@@ -598,112 +596,6 @@ function IntegracionesModalReal({ visible, onClose, colors, styles }) {
   );
 }
 
-/* ---------- Configuración de notificaciones ---------- */
-function NotificacionesModal({ visible, onClose, colors, styles }) {
-  const [avisar, setAvisar] = useState(false);
-  const [minutos, setMinutos] = useState("10");
-
-  useEffect(() => {
-    if (!visible) return undefined;
-    let vivo = true;
-    loadNotifSettings().then((s) => {
-      if (!vivo) return;
-      setAvisar(!!s.avisarAntesTarea);
-      setMinutos(String(s.minutosAntes ?? 10));
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [visible]);
-
-  // Guarda la config y reprograma los recordatorios con las tareas actuales.
-  const persistir = async (next) => {
-    const settings = {
-      avisarAntesTarea: next.avisar,
-      minutosAntes: Math.max(0, parseInt(next.minutos, 10) || 0),
-    };
-    await saveNotifSettings(settings);
-    try {
-      const res = await taskService.getAll({ tipo: "task" });
-      await syncTaskReminders(Array.isArray(res.data) ? res.data : [], settings);
-    } catch {
-      // si falla el reprogramado, la config igual quedó guardada
-    }
-  };
-
-  const onToggle = (val) => {
-    setAvisar(val);
-    persistir({ avisar: val, minutos });
-  };
-
-  const onMinutosBlur = () => {
-    const limpio = String(parseInt(minutos, 10) || 0);
-    setMinutos(limpio);
-    persistir({ avisar, minutos: limpio });
-  };
-
-  return (
-    <SheetModal
-      visible={visible}
-      onClose={onClose}
-      title="Configuración de notificaciones"
-      colors={colors}
-      styles={styles}
-    >
-      <View style={styles.notifRow}>
-        <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={styles.notifLabel}>Avisarme antes de una tarea</Text>
-          <Text style={styles.notifDesc}>
-            Te llega una notificación unos minutos antes de cada tarea que tenga hora.
-          </Text>
-        </View>
-        <Switch
-          value={avisar}
-          onValueChange={onToggle}
-          // Track gris visible (hace de contorno sobre fondo blanco) + thumb
-          // blanco: así la pastilla se distingue y no queda solo un punto gris.
-          trackColor={{ false: "#aab2b8", true: colors.green }}
-          thumbColor="#ffffff"
-          ios_backgroundColor="#aab2b8"
-        />
-      </View>
-
-      {avisar ? (
-        <View style={styles.notifMinRow}>
-          <Text style={styles.notifLabel}>Minutos antes</Text>
-          <View style={styles.notifMinControls}>
-            <TextInput
-              style={styles.notifInput}
-              value={minutos}
-              onChangeText={(v) => setMinutos(v.replace(/[^0-9]/g, ""))}
-              onBlur={onMinutosBlur}
-              keyboardType="number-pad"
-              maxLength={4}
-              placeholder="10"
-              placeholderTextColor={colors.muted}
-              returnKeyType="done"
-            />
-            {/* El teclado numérico no trae tecla "aceptar": este botón cierra el
-                teclado y guarda los minutos. */}
-            <TouchableOpacity
-              style={styles.notifDoneBtn}
-              onPress={() => {
-                Keyboard.dismiss();
-                onMinutosBlur();
-                onClose();
-              }}
-            >
-              <Text style={styles.notifDoneText}>Listo</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : null}
-
-      <Text style={styles.notifNota}>Vamos a ir sumando más avisos acá.</Text>
-    </SheetModal>
-  );
-}
-
 /* ---------- Apoyar Growth (donaciones) ---------- */
 // Íconos de gestión decorativos del fondo (verdes, delineados, con glow), como
 // en la web. Cada uno late (crece/achica) con su propio ritmo y arranque para
@@ -1048,47 +940,6 @@ const makeStyles = (colors) =>
     integDesc: { color: colors.muted, fontSize: 14, marginTop: 12, lineHeight: 20 },
     refreshBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 16 },
     refreshText: { color: colors.greenDark, fontWeight: "700", fontSize: 13 },
-
-    // Configuración de notificaciones
-    notifRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.cardBorder,
-    },
-    notifLabel: { color: colors.text, fontSize: 15, fontWeight: "700" },
-    notifDesc: { color: colors.muted, fontSize: 13, marginTop: 4, lineHeight: 18 },
-    notifMinRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingVertical: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.cardBorder,
-    },
-    notifInput: {
-      minWidth: 72,
-      textAlign: "center",
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: "700",
-      backgroundColor: colors.card,
-    },
-    notifMinControls: { flexDirection: "row", alignItems: "center", gap: 10 },
-    notifDoneBtn: {
-      paddingHorizontal: 16,
-      paddingVertical: 9,
-      borderRadius: 999,
-      backgroundColor: colors.green,
-    },
-    notifDoneText: { color: "#ffffff", fontWeight: "800", fontSize: 14 },
-    notifNota: { color: colors.muted, fontSize: 12, marginTop: 16, fontStyle: "italic" },
 
     // Apoyar Growth (donaciones)
     // Capa decorativa detrás de las tarjetas de donación (íconos con glow).

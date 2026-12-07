@@ -4,6 +4,7 @@ import Nav from "./Nav";
 import LeftsSite from "./LeftsSite";
 import SettingsSidePanel from "./SettingsSidePanel";
 import PomodoroPage from "./PomodoroPage";
+import TaskReminders from "./TaskReminders";
 import { googleService } from "../api";
 import style from "../style/MainLayout.module.css";
 
@@ -157,6 +158,8 @@ function MainLayout({
           <Outlet />
         </div>
       </main>
+
+      {currentToken ? <TaskReminders refreshKey={refreshKey} /> : null}
     </div>
   );
 }

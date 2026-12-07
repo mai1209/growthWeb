@@ -142,6 +142,17 @@ const serializeTask = (task, meId) => {
   };
 };
 
+// 🔔 Aviso propio de la tarea: null (por defecto), -1 (sin aviso) o minutos
+// antes (0 a una semana). Cualquier otra cosa se guarda como null.
+const AVISO_MAX_MINUTOS = 7 * 24 * 60;
+const normalizeAviso = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return null;
+  if (n < 0) return -1;
+  return Math.min(n, AVISO_MAX_MINUTOS);
+};
+
 export const createHabito = async (req, res) => {
   try {
     const {
@@ -159,6 +170,7 @@ export const createHabito = async (req, res) => {
       items,
       metaId,
       hitoIndex,
+      avisoMinutos,
     } = req.body;
     const userId = req.user.id;
     const workspace = normalizeWorkspace(req);
@@ -178,6 +190,7 @@ export const createHabito = async (req, res) => {
       contenido,
       fecha: normalizeTaskDate(fecha),
       horario,
+      avisoMinutos: normalizeAviso(avisoMinutos),
       urgencia,
       color,
       esRecurrente,
@@ -462,6 +475,7 @@ export const updateTask = async (req, res) => {
       items,
       favorita,
       papelera,
+      avisoMinutos,
     } =
       req.body;
 
@@ -472,6 +486,7 @@ export const updateTask = async (req, res) => {
     if (contenido !== undefined) task.contenido = contenido;
     task.fecha = fecha ? normalizeTaskDate(fecha) : task.fecha;
     task.horario = horario || task.horario;
+    if (avisoMinutos !== undefined) task.avisoMinutos = normalizeAviso(avisoMinutos);
     task.urgencia = urgencia || task.urgencia;
     task.color = color || task.color;
     // Para los booleanos, necesitamos una comprobación explícita

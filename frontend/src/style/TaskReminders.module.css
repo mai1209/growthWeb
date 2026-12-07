@@ -1,0 +1,124 @@
+/* Carteles de aviso de tareas (abajo a la derecha, en cualquier sección) */
+.pila {
+  position: fixed;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 2600;
+  display: grid;
+  gap: 0.5rem;
+  width: min(320px, calc(100vw - 2.2rem));
+}
+
+.cartel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.65rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #75f94c;
+  background: var(--panel-background, #0f1512);
+  color: var(--color-text, #f2f6f3);
+  animation: entrar 0.28s ease-out;
+}
+
+.icono {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: #75f94c;
+  color: #06210a;
+  transform-origin: 50% 0;
+  animation: campana 1.1s ease-in-out 0.2s 2;
+}
+
+.icono svg {
+  width: 14px;
+  height: 14px;
+}
+
+.texto {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.texto small {
+  color: var(--color-muted, #9aa8a0);
+  font-size: 0.64rem;
+  font-weight: 400;
+}
+
+.texto strong {
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.texto span {
+  color: var(--color-muted, #9aa8a0);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.cerrar {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--color-muted, #9aa8a0);
+  cursor: pointer;
+}
+
+.cerrar:hover {
+  border-color: var(--color-muted, #9aa8a0);
+  color: var(--color-text, #f2f6f3);
+}
+
+.cerrar:focus-visible {
+  outline: 2px solid #75f94c;
+  outline-offset: 2px;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes campana {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(12deg);
+  }
+  40% {
+    transform: rotate(-10deg);
+  }
+  60% {
+    transform: rotate(6deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartel,
+  .icono {
+    animation: none;
+  }
+}

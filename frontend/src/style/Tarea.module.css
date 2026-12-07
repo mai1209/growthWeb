@@ -3388,3 +3388,58 @@
 :global(body) .fraseCard .fraseTexto {
   color: rgba(11, 31, 18, 0.85);
 }
+
+/* ---- Avisos de tareas (campana de la barra + modal + campo del formulario) ---- */
+.avisosBtn svg { width: 13px; height: 13px; }
+.avisosBtnOn { color: var(--color-text); }
+.avisosBtnOn svg { color: #75f94c; fill: #75f94c; }
+:global(body[data-theme="light"]) .avisosBtnOn svg { color: #3bcb23; fill: #3bcb23; }
+
+.taskModal.avisosModal { width: min(400px, 100%); }
+
+.avisosFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.avisosLinkBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.avisosLinkBtn:hover { color: var(--color-text); }
+
+.avisosPermisoBtn {
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #75f94c;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.avisosPermisoBtn:hover { background: #75f94c; color: #06210a; }
+
+.avisosLinkBtn:focus-visible,
+.avisosPermisoBtn:focus-visible {
+  outline: 2px solid #75f94c;
+  outline-offset: 2px;
+}
+
+:global(body) .taskModal .formField input.avisoInput {
+  width: 84px;
+  min-height: 32px;
+  text-align: center;
+}

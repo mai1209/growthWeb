@@ -31,6 +31,7 @@ import TaskCalendar from "../components/TaskCalendar";
 import TaskHistory from "../components/TaskHistory";
 import ProgressRing from "../components/ProgressRing";
 import CompartirTareaModal from "../components/CompartirTareaModal";
+import AvisosTareasSheet from "../components/AvisosTareasSheet";
 
 // Riel de horarios (como en la web): etiqueta de hora a la izquierda de cada
 // tarea y orden por horario (exactas por minuto, luego Mañana/Tarde/Noche, y las
@@ -102,6 +103,9 @@ export default function TareasScreen() {
   const [error, setError] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showForm, setShowForm] = useState(false);
+  // Avisos de tareas (campana de arriba)
+  const [avisosAbierto, setAvisosAbierto] = useState(false);
+  const [avisosOn, setAvisosOn] = useState(false);
   const [busyIds, setBusyIds] = useState([]);
   const [viewMode, setViewMode] = useState("day"); // day | calendar | history
   const [formDate, setFormDate] = useState(null);
@@ -165,7 +169,10 @@ export default function TareasScreen() {
       });
       // Reprogramamos los recordatorios "X min antes" con las tareas frescas.
       loadNotifSettings()
-        .then((s) => syncTaskReminders(list, s))
+        .then((s) => {
+          setAvisosOn(!!s.avisarAntesTarea);
+          return syncTaskReminders(list, s);
+        })
         .catch(() => {});
     } catch (err) {
       setError("No se pudieron cargar las tareas.");
@@ -353,21 +360,35 @@ export default function TareasScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={[]}>
-      {/* Switcher de vistas */}
-      <View style={styles.switchRow}>
-        {[
-          ["day", "Día"],
-          ["calendar", "Calendario"],
-          ["history", "Historial"],
-        ].map(([key, label]) => (
-          <TouchableOpacity
-            key={key}
-            style={[styles.switchBtn, viewMode === key && styles.switchActive]}
-            onPress={() => setViewMode(key)}
-          >
-            <Text style={[styles.switchText, viewMode === key && styles.switchTextActive]}>{label}</Text>
-          </TouchableOpacity>
-        ))}
+      {/* Switcher de vistas + campana de avisos */}
+      <View style={styles.topRow}>
+        <View style={styles.switchRow}>
+          {[
+            ["day", "Día"],
+            ["calendar", "Calendario"],
+            ["history", "Historial"],
+          ].map(([key, label]) => (
+            <TouchableOpacity
+              key={key}
+              style={[styles.switchBtn, viewMode === key && styles.switchActive]}
+              onPress={() => setViewMode(key)}
+            >
+              <Text style={[styles.switchText, viewMode === key && styles.switchTextActive]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <TouchableOpacity
+          style={styles.avisosBtn}
+          onPress={() => setAvisosAbierto(true)}
+          hitSlop={6}
+          accessibilityLabel={avisosOn ? "Avisos de tareas, prendidos" : "Avisos de tareas, apagados"}
+        >
+          <Ionicons
+            name={avisosOn ? "notifications" : "notifications-outline"}
+            size={18}
+            color={avisosOn ? colors.greenBright : colors.muted}
+          />
+        </TouchableOpacity>
       </View>
 
       {loading ? (
@@ -707,6 +728,13 @@ export default function TareasScreen() {
         }}
       />
 
+      <AvisosTareasSheet
+        visible={avisosAbierto}
+        onClose={() => setAvisosAbierto(false)}
+        tasks={allTasks}
+        onChange={(s) => setAvisosOn(!!s.avisarAntesTarea)}
+      />
+
       {compartirTask ? (
         <CompartirTareaModal
           task={compartirTask}
@@ -720,11 +748,27 @@ export default function TareasScreen() {
 
 const makeStyles = (colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  switchRow: {
+  topRow: {
     flexDirection: "row",
-    gap: 6,
+    alignItems: "center",
+    gap: 8,
     margin: 16,
     marginBottom: 4,
+  },
+  avisosBtn: {
+    width: 38,
+    alignSelf: "stretch",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    borderRadius: 9,
+  },
+  switchRow: {
+    flex: 1,
+    flexDirection: "row",
+    gap: 6,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.cardBorder,

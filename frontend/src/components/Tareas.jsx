@@ -19,6 +19,7 @@ import {
 } from "../utils/tasks";
 import {
   FiBarChart2,
+  FiBell,
   FiCalendar,
   FiChevronDown,
   FiChevronLeft,
@@ -44,6 +45,14 @@ import {
   FiSearch,
 } from "react-icons/fi";
 import CompartirTareaModal from "./CompartirTareaModal";
+import AvisosTareasModal from "./AvisosTareasModal";
+import {
+  EVENTO_CONFIG,
+  MINUTOS_RAPIDOS,
+  leerConfigAvisos,
+  publicarTareas,
+  textoAviso,
+} from "../utils/avisos";
 
 
 const FormDateButton = forwardRef(({ value, onClick }, ref) => (
@@ -88,6 +97,7 @@ const initialFormData = {
   fecha: new Date(),
   horario: "",
   momento: "indiferente",
+  avisoMinutos: null,
   urgencia: "importante",
   color: "color1",
   esRecurrente: false,
@@ -285,6 +295,10 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
   const [compartirTask, setCompartirTask] = useState(null); // tarea a compartir
   const [invitaciones, setInvitaciones] = useState([]); // invitaciones pendientes
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  // Avisos de tareas con hora: config de este navegador + campo "Otro" del formulario
+  const [avisosAbierto, setAvisosAbierto] = useState(false);
+  const [configAvisos, setConfigAvisos] = useState(leerConfigAvisos);
+  const [avisoOtro, setAvisoOtro] = useState(false);
   const [dayActionDate, setDayActionDate] = useState(null); // día tocado en el calendario
   const [editingTask, setEditingTask] = useState(null);
   const [formData, setFormData] = useState(initialFormData);
@@ -430,6 +444,17 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
     fetchTasks();
   }, [fetchTasks, refreshKey]);
 
+  // El avisador (vive en el layout) usa esta misma lista.
+  useEffect(() => {
+    if (!loading) publicarTareas(tasks);
+  }, [tasks, loading]);
+
+  useEffect(() => {
+    const alCambiar = () => setConfigAvisos(leerConfigAvisos());
+    window.addEventListener(EVENTO_CONFIG, alCambiar);
+    return () => window.removeEventListener(EVENTO_CONFIG, alCambiar);
+  }, []);
+
   useEffect(() => {
     let activo = true;
     taskService
@@ -540,14 +565,18 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
     const fechaUTC = new Date(task.fecha || new Date());
     fechaUTC.setMinutes(fechaUTC.getMinutes() + fechaUTC.getTimezoneOffset());
 
+    const avisoPropio = Number.isFinite(task.avisoMinutos) ? task.avisoMinutos : null;
+
     setEditingTask(task);
     setFormData({
       ...initialFormData,
       ...task,
       fecha: fechaUTC,
       momento: deriveMomento(task.horario),
+      avisoMinutos: avisoPropio,
       diasRepeticion: getTaskRepeatDays(task.diasRepeticion),
     });
+    setAvisoOtro(avisoPropio !== null && avisoPropio >= 0 && !MINUTOS_RAPIDOS.includes(avisoPropio));
     setFormError("");
     setFormSuccess("");
     setIsTaskModalOpen(true);
@@ -569,6 +598,7 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
 
     setEditingTask(null);
     setFormData({ ...initialFormData, fecha, urgencia });
+    setAvisoOtro(false);
     setFormError("");
     setFormSuccess("");
     setIsTaskDatePickerOpen(false);
@@ -754,6 +784,8 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
         workspace: activeWorkspace,
         fecha: fechaLocal.toISOString().slice(0, 10),
         diasRepeticion: formData.esRecurrente ? repeatDays : [],
+        // El aviso propio solo tiene sentido con hora exacta
+        avisoMinutos: formData.momento === "exacta" ? formData.avisoMinutos : null,
       };
 
       if (editingTask?._id) {
@@ -1276,6 +1308,23 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
 
                 <button
                   type="button"
+                  className={`${style.viewSwitchButton} ${style.avisosBtn} ${
+                    configAvisos.avisarAntesTarea ? style.avisosBtnOn : ""
+                  }`}
+                  onClick={() => setAvisosAbierto(true)}
+                  aria-label="Avisos de tareas"
+                  title={
+                    configAvisos.avisarAntesTarea
+                      ? `Avisos prendidos: ${textoAviso(configAvisos.minutosAntes).toLowerCase()}`
+                      : "Avisos apagados"
+                  }
+                >
+                  <FiBell />
+                  Avisos
+                </button>
+
+                <button
+                  type="button"
                   className={`${style.viewSwitchButton} ${style.viewSwitchAction}`}
                   onClick={() => handleOpenNewTask()}
                 >
@@ -1482,6 +1531,8 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
         </div>
       ) : null}
 
+      {avisosAbierto ? <AvisosTareasModal onClose={() => setAvisosAbierto(false)} /> : null}
+
       {isTaskModalOpen ? (
         <div className={style.taskModalOverlay} role="presentation" onMouseDown={handleCloseTaskModal}>
           <section
@@ -1611,6 +1662,78 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
                   </div>
                 ) : null}
               </div>
+
+              {formData.momento === "exacta" ? (
+                <div className={style.formField}>
+                  <span>Avisarme</span>
+                  <div className={style.momentoGrid}>
+                    {[
+                      { value: null, label: "Por defecto" },
+                      { value: -1, label: "Sin aviso" },
+                      ...MINUTOS_RAPIDOS.map((m) => ({ value: m, label: textoAviso(m) })),
+                    ].map((op) => (
+                      <button
+                        key={String(op.value)}
+                        type="button"
+                        className={`${style.momentoButton} ${
+                          !avisoOtro && formData.avisoMinutos === op.value
+                            ? style.momentoButtonActive
+                            : ""
+                        }`}
+                        onClick={() => {
+                          setAvisoOtro(false);
+                          setFormData((prev) => ({ ...prev, avisoMinutos: op.value }));
+                        }}
+                      >
+                        {op.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className={`${style.momentoButton} ${avisoOtro ? style.momentoButtonActive : ""}`}
+                      onClick={() => {
+                        setAvisoOtro(true);
+                        setFormData((prev) => ({
+                          ...prev,
+                          avisoMinutos:
+                            Number.isFinite(prev.avisoMinutos) && prev.avisoMinutos >= 0
+                              ? prev.avisoMinutos
+                              : 15,
+                        }));
+                      }}
+                    >
+                      Otro
+                    </button>
+                  </div>
+                  {avisoOtro ? (
+                    <div className={style.horaRow}>
+                      <input
+                        type="number"
+                        min="0"
+                        max="10080"
+                        inputMode="numeric"
+                        className={style.avisoInput}
+                        aria-label="Minutos antes"
+                        value={formData.avisoMinutos ?? ""}
+                        onChange={(e) => {
+                          const n = Math.min(10080, Math.max(0, parseInt(e.target.value, 10) || 0));
+                          setFormData((prev) => ({ ...prev, avisoMinutos: n }));
+                        }}
+                      />
+                      <span className={style.horaHint}>minutos antes</span>
+                    </div>
+                  ) : null}
+                  <p className={style.prioridadAyuda}>
+                    {formData.avisoMinutos === null
+                      ? configAvisos.avisarAntesTarea
+                        ? `Tu aviso por defecto: ${textoAviso(configAvisos.minutosAntes).toLowerCase()}. Se cambia con la campana de Tareas.`
+                        : "Tu aviso por defecto está apagado. Se prende con la campana de Tareas."
+                      : formData.avisoMinutos < 0
+                        ? "Esta tarea no te avisa."
+                        : "Suena con Growth abierto en el navegador y en la app del teléfono."}
+                  </p>
+                </div>
+              ) : null}
 
               <div className={style.formField}>
                 <span>Prioridad</span>

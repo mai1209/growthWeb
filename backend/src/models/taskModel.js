@@ -86,6 +86,13 @@ const TaskSchema = new mongoose.Schema({
   horario: {
     type: String,
   },
+  // 🔔 Aviso propio de la tarea (solo sirve si tiene hora exacta):
+  // null = usa el aviso por defecto de cada dispositivo, -1 = sin aviso,
+  // 0 o más = cuántos minutos antes de la hora.
+  avisoMinutos: {
+    type: Number,
+    default: null,
+  },
   // Prioridad: texto libre porque cada usuario puede crear las suyas
   // (la lista y el color de cada una viven en User.prioridadesTarea).
   urgencia: {
