@@ -24,6 +24,7 @@ import CompartidosScreen from "./src/screens/CompartidosScreen";
 import NotasScreen from "./src/screens/NotasScreen";
 import PomodoroScreen from "./src/screens/PomodoroScreen";
 import SaludScreen from "./src/screens/SaludScreen";
+import RespiracionScreen from "./src/screens/RespiracionScreen";
 import AjustesScreen from "./src/screens/AjustesScreen";
 import PerfilScreen from "./src/screens/PerfilScreen";
 import ComunidadScreen from "./src/screens/ComunidadScreen";
@@ -119,6 +120,7 @@ function MainTabs({ route }) {
         <Tab.Screen name="Compartidos" component={CompartidosScreen} />
         <Tab.Screen name="Notas" component={NotasScreen} />
         <Tab.Screen name="Pomodoro" component={PomodoroScreen} />
+        <Tab.Screen name="Respiracion" component={RespiracionScreen} />
         <Tab.Screen name="Salud" component={SaludScreen} />
         <Tab.Screen name="Filtros" component={FiltrosScreen} />
       </Tab.Navigator>

@@ -12,6 +12,7 @@ import SettingsPage from "./SettingsPage";
 import MetricsPage from "./MetricsPage";
 import MetasPage from "./MetasPage";
 import SaludPage from "./SaludPage";
+import RespiracionPage from "./RespiracionPage";
 import ComunidadPage from "./ComunidadPage";
 import ApoyarPage from "./ApoyarPage";
 import MonitoreoPage from "./MonitoreoPage";
@@ -211,6 +212,7 @@ function AppRoutes({
         <Route path="compartidos" element={<SharedExpenses />} />
         {/* La pantalla la dibuja MainLayout, para que el reloj siga al cambiar de sección */}
         <Route path="pomodoro" element={<></>} />
+        <Route path="respiracion" element={<RespiracionPage />} />
         <Route path="salud" element={<SaludPage />} />
         {COMUNIDAD_HABILITADA ? (
           <Route path="comunidad" element={<ComunidadPage />} />

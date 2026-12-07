@@ -1,0 +1,488 @@
+/* Respiración guiada. Estilo plano: bordes finos, sin sombras, texto fino.
+   El color solo aparece en la guía: cada paso tiene el suyo. */
+.pagina {
+  --resp-inhalar: #75f94c;
+  --resp-sostener: #b68b35;
+  --resp-soltar: #cf522a;
+  --resp-pausa: #a3ab3c;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.2rem 1.4rem 2rem;
+  color: var(--color-text);
+}
+
+:global(body[data-theme="light"]) .pagina {
+  --resp-inhalar: #3bcb23;
+  --resp-pausa: #8f9632;
+}
+
+.cabecera {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.bajada {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.cuerpo {
+  display: grid;
+  grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+  grid-template-areas:
+    "metodos escenario"
+    "ajustes escenario";
+  grid-template-rows: auto 1fr;
+  gap: 0.9rem 1rem;
+  align-items: start;
+}
+
+/* ---- Ritmos ---- */
+.metodos {
+  grid-area: metodos;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.metodo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.metodo:hover {
+  border-color: var(--color-muted);
+}
+
+.metodoActivo,
+.metodoActivo:hover {
+  border-color: #75f94c;
+}
+
+.metodoNombre {
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.metodoRitmo {
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.metodoActivo .metodoRitmo {
+  color: var(--color-text);
+}
+
+.metodoPara {
+  grid-column: 1 / -1;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+
+/* ---- Escenario ---- */
+.escenario {
+  grid-area: escenario;
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem 1.2rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.modos {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+}
+
+.modo {
+  min-height: 28px;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.modo:hover {
+  color: var(--color-text);
+}
+
+.modoActivo,
+.modoActivo:hover {
+  background: #75f94c;
+  color: #06210a;
+}
+
+.sonidoBtn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.sonidoBtn[aria-pressed="true"] {
+  color: var(--color-text);
+}
+
+.sonidoBtn:hover {
+  border-color: var(--color-muted);
+}
+
+.sonidoBtn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.guia {
+  position: relative;
+  width: min(380px, 100%);
+  aspect-ratio: 1;
+}
+
+.lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tramoBase,
+.tramoHecho {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.tramoBase {
+  opacity: 0.22;
+}
+
+.punto {
+  fill: var(--color-text);
+  stroke-width: 3;
+}
+
+.centro {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  width: 62%;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cuenta {
+  font-size: 3.6rem;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ritmo {
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.verbo {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.via {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.listoIcono {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.3rem;
+  border-radius: 10px;
+  background: #75f94c;
+  color: #06210a;
+}
+
+.listoIcono svg {
+  width: 20px;
+  height: 20px;
+}
+
+.vuelta {
+  max-width: 44ch;
+  min-height: 2.1em;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.pasos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+
+.paso small {
+  font-size: inherit;
+}
+
+.pasoActual {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.pasoColor {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* Color de cada paso (texto del centro y cuadradito de la lista) */
+.verbo[data-tipo="inhalar"] { color: var(--resp-inhalar); }
+.verbo[data-tipo="sostener"] { color: var(--resp-sostener); }
+.verbo[data-tipo="soltar"] { color: var(--resp-soltar); }
+.verbo[data-tipo="pausa"] { color: var(--resp-pausa); }
+.pasoColor[data-tipo="inhalar"] { background: var(--resp-inhalar); }
+.pasoColor[data-tipo="sostener"] { background: var(--resp-sostener); }
+.pasoColor[data-tipo="soltar"] { background: var(--resp-soltar); }
+.pasoColor[data-tipo="pausa"] { background: var(--resp-pausa); }
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.principal,
+.secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0 1.1rem;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.principal {
+  min-width: 132px;
+  border: 1px solid #75f94c;
+  background: #75f94c;
+  color: #06210a;
+}
+
+.principal:hover {
+  filter: brightness(1.06);
+}
+
+.secundario {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.secundario:hover {
+  border-color: var(--color-muted);
+}
+
+.principal svg,
+.secundario svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ---- Ajustes ---- */
+.ajustes {
+  grid-area: ajustes;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+}
+
+.contador {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.contadorEtiqueta {
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.contadorControles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.contadorBtn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.contadorBtn:hover:not(:disabled) {
+  border-color: #75f94c;
+}
+
+.contadorBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.contadorBtn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.contadorValor {
+  min-width: 3.2em;
+  font-size: 0.8rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.contadorValor small {
+  color: var(--color-muted);
+  font-size: 0.68rem;
+}
+
+.nota {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.66rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.soloLector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.metodo:focus-visible,
+.modo:focus-visible,
+.sonidoBtn:focus-visible,
+.principal:focus-visible,
+.secundario:focus-visible,
+.contadorBtn:focus-visible {
+  outline: 2px solid #75f94c;
+  outline-offset: 2px;
+}
+
+/* ---- Teléfono: todo en una columna, los ritmos de a dos ---- */
+@media (max-width: 900px) {
+  .pagina {
+    padding: 1rem 0.9rem 1.6rem;
+  }
+
+  .cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "metodos"
+      "escenario"
+      "ajustes";
+    grid-template-rows: none;
+  }
+
+  .metodos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metodoPara {
+    display: none;
+  }
+
+  .cuenta {
+    font-size: 3rem;
+  }
+}

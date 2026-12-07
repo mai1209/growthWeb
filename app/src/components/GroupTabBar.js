@@ -55,7 +55,13 @@ export default function GroupTabBar({ state, navigation, groupId }) {
             }}
           >
             <Ionicons name={it.icon} size={22} color={tint} />
-            <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
+            {/* Con 7 secciones los nombres largos se achican un poco en vez de cortarse */}
+            <Text
+              style={[styles.label, { color: tint }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {it.label}
             </Text>
           </Pressable>
@@ -78,6 +84,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 3,
+    paddingHorizontal: 1,
   },
   label: { fontSize: 10.5, fontWeight: "700" },
 });
