@@ -43,6 +43,7 @@ import {
   FiUsers,
   FiLogOut,
   FiSearch,
+  FiCornerUpLeft,
 } from "react-icons/fi";
 import CompartirTareaModal from "./CompartirTareaModal";
 import AvisosTareasModal from "./AvisosTareasModal";
@@ -1367,7 +1368,9 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
                   <FiChevronRight />
                 </button>
               </div>
-              {/* Pill HOY: abre un calendario para saltar a cualquier día */}
+              {/* Pill HOY: abre un calendario para saltar a cualquier día.
+                  Al lado, "Volver a hoy" cuando se está mirando otra fecha. */}
+              <div className={style.panelDateActions}>
               <DatePicker
                 selected={selectedDate}
                 onChange={(date) => {
@@ -1391,6 +1394,20 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
                 popperClassName={style.taskDatepickerPopper}
                 popperPlacement="bottom"
               />
+              {isSameDay(selectedDate, new Date()) ? null : (
+                <button
+                  type="button"
+                  className={`${style.panelTodayBtn} ${style.panelVolverHoy}`}
+                  onClick={() => {
+                    setSelectedDate(new Date());
+                    setIsPanelDatePickerOpen(false);
+                  }}
+                >
+                  <FiCornerUpLeft />
+                  Volver a hoy
+                </button>
+              )}
+              </div>
             </div>
           ) : null}
 

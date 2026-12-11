@@ -334,6 +334,15 @@ export default function TareasScreen() {
     ]);
   };
 
+  const esHoySeleccionado = (() => {
+    const hoy = new Date();
+    return (
+      selectedDate.getFullYear() === hoy.getFullYear() &&
+      selectedDate.getMonth() === hoy.getMonth() &&
+      selectedDate.getDate() === hoy.getDate()
+    );
+  })();
+
   const dateLabel = selectedDate.toLocaleDateString("es-AR", {
     weekday: "long",
     day: "2-digit",
@@ -466,6 +475,19 @@ export default function TareasScreen() {
                       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
                     </TouchableOpacity>
                   </View>
+                  {/* "Volver a hoy": solo cuando se está mirando otra fecha (igual que la web) */}
+                  {esHoySeleccionado ? null : (
+                    <TouchableOpacity
+                      style={styles.volverHoy}
+                      onPress={() => setSelectedDate(new Date())}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel="Volver a hoy"
+                    >
+                      <Ionicons name="return-up-back" size={14} color={colors.greenBright} />
+                      <Text style={styles.volverHoyText}>Volver a hoy</Text>
+                    </TouchableOpacity>
+                  )}
                   {/* Toggle: lo de abajo (anillo, stats, tarjetas) queda oculto hasta tocar */}
                   <TouchableOpacity
                     style={styles.panelToggle}
@@ -912,6 +934,18 @@ const makeStyles = (colors) => StyleSheet.create({
     fontWeight: "700",
     textTransform: "capitalize",
   },
+  volverHoy: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: colors.greenBright,
+  },
+  volverHoyText: { color: colors.greenBright, fontSize: 12, fontWeight: "400" },
   panelToggle: {
     flexDirection: "row",
     alignItems: "center",

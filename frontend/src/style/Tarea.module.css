@@ -3443,3 +3443,26 @@
   min-height: 32px;
   text-align: center;
 }
+
+/* "Volver a hoy": aparece al lado de la fecha cuando se mira otro día. */
+.panelDateActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.panelVolverHoy {
+  border-color: rgba(117, 249, 76, 0.45);
+  color: #75f94c;
+}
+.panelVolverHoy:hover {
+  background: rgba(117, 249, 76, 0.1);
+}
+:global(body[data-theme="light"]) .panelVolverHoy {
+  border-color: rgba(47, 138, 31, 0.45);
+  color: #2f8a1f;
+}
+:global(body[data-theme="light"]) .panelVolverHoy:hover {
+  background: rgba(47, 138, 31, 0.08);
+}
