@@ -989,9 +989,23 @@ function Tareas({ refreshKey, onTaskSaved, activeWorkspace = "personal" }) {
           >
             <FiChevronLeft />
           </button>
-          <span>
-            {calendarRef.toLocaleDateString("es-AR", { month: "long", year: "numeric" })}
-          </span>
+          <div className={style.calendarNavCentro}>
+            <span>
+              {calendarRef.toLocaleDateString("es-AR", { month: "long", year: "numeric" })}
+            </span>
+            {/* "Volver a hoy": solo cuando se está mirando otro mes */}
+            {calendarRef.getFullYear() === today.getFullYear() &&
+            calendarRef.getMonth() === today.getMonth() ? null : (
+              <button
+                type="button"
+                className={`${style.panelTodayBtn} ${style.panelVolverHoy}`}
+                onClick={() => setCalendarRef(new Date())}
+              >
+                <FiCornerUpLeft />
+                Volver a hoy
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setCalendarRef((prev) => shiftPeriod("month", prev, 1))}

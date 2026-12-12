@@ -3466,3 +3466,50 @@
 :global(body[data-theme="light"]) .panelVolverHoy:hover {
   background: rgba(47, 138, 31, 0.08);
 }
+
+/* Calendario: el día de hoy va con la tarjeta entera pintada de verde. */
+.calendarCellToday,
+.calendarCellToday:hover {
+  border-color: #75f94c;
+  background: #75f94c;
+  color: #06210a;
+  box-shadow: none;
+}
+.calendarCellToday:hover {
+  filter: brightness(1.06);
+}
+.calendarCellToday .calendarMore {
+  color: #06210a;
+}
+/* Aro fino para que un punto verde no se pierda sobre el fondo verde */
+.calendarCellToday .calendarDot {
+  box-shadow: 0 0 0 1px rgba(6, 33, 10, 0.45);
+}
+
+/* Calendario: mes + "Volver a hoy" en el centro de la barra */
+.calendarNavCentro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.calendarNav .panelVolverHoy {
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  border-radius: 7px;
+  border: 1px solid rgba(117, 249, 76, 0.45);
+  background: transparent;
+  color: #75f94c;
+}
+.calendarNav .panelVolverHoy:hover {
+  background: rgba(117, 249, 76, 0.1);
+}
+:global(body[data-theme="light"]) .calendarNav .panelVolverHoy {
+  border-color: rgba(47, 138, 31, 0.45);
+  color: #2f8a1f;
+}
+:global(body[data-theme="light"]) .calendarNav .panelVolverHoy:hover {
+  background: rgba(47, 138, 31, 0.08);
+}

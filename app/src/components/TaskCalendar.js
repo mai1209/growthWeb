@@ -18,6 +18,8 @@ export default function TaskCalendar({ tasks, prioridades, onDayPress }) {
   const [ref, setRef] = useState(new Date());
   const cells = useMemo(() => buildMonthGrid(ref), [ref]);
   const today = new Date();
+  const esMesActual =
+    ref.getFullYear() === today.getFullYear() && ref.getMonth() === today.getMonth();
 
   return (
     <View style={styles.wrap}>
@@ -25,9 +27,24 @@ export default function TaskCalendar({ tasks, prioridades, onDayPress }) {
         <TouchableOpacity onPress={() => setRef((d) => shiftPeriod("month", d, -1))} hitSlop={10}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.monthLabel}>
-          {ref.toLocaleDateString("es-AR", { month: "long", year: "numeric" })}
-        </Text>
+        <View style={styles.navCentro}>
+          <Text style={styles.monthLabel}>
+            {ref.toLocaleDateString("es-AR", { month: "long", year: "numeric" })}
+          </Text>
+          {/* "Volver a hoy": solo cuando se está mirando otro mes (igual que la web) */}
+          {esMesActual ? null : (
+            <TouchableOpacity
+              style={styles.volverHoy}
+              onPress={() => setRef(new Date())}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Volver a hoy"
+            >
+              <Ionicons name="return-up-back" size={14} color={colors.greenBright} />
+              <Text style={styles.volverHoyText}>Volver a hoy</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         <TouchableOpacity onPress={() => setRef((d) => shiftPeriod("month", d, 1))} hitSlop={10}>
           <Ionicons name="chevron-forward" size={22} color={colors.text} />
         </TouchableOpacity>
@@ -53,7 +70,7 @@ export default function TaskCalendar({ tasks, prioridades, onDayPress }) {
                   style={[styles.cell, !inMonth && styles.cellMuted, isToday && styles.cellToday]}
                   onPress={() => onDayPress?.(date)}
                 >
-                  <Text style={styles.dayNum}>{date.getDate()}</Text>
+                  <Text style={[styles.dayNum, isToday && styles.dayNumToday]}>{date.getDate()}</Text>
                   <View style={styles.dots}>
                     {dayTasks.slice(0, 4).map((t) => {
                       const done = isTaskCompletedOnDate(t, date);
@@ -66,12 +83,13 @@ export default function TaskCalendar({ tasks, prioridades, onDayPress }) {
                               backgroundColor: colorDeTarea(prioridades, t),
                             },
                             done && { opacity: 0.35 },
+                            isToday && styles.dotToday,
                           ]}
                         />
                       );
                     })}
                     {dayTasks.length > 4 ? (
-                      <Text style={styles.more}>+{dayTasks.length - 4}</Text>
+                      <Text style={[styles.more, isToday && styles.dayNumToday]}>+{dayTasks.length - 4}</Text>
                     ) : null}
                   </View>
                 </TouchableOpacity>
@@ -114,7 +132,23 @@ const makeStyles = (colors) => StyleSheet.create({
     backgroundColor: colors.card,
   },
   cellMuted: { opacity: 0.4 },
-  cellToday: { borderColor: colors.greenBright, borderWidth: 2, backgroundColor: colors.greenSoft },
+  // Hoy: la tarjeta entera pintada de verde, con el texto oscuro (igual que la web)
+  cellToday: { borderColor: "#75f94c", backgroundColor: "#75f94c" },
+  dayNumToday: { color: "#06210a" },
+  // Aro fino para que un punto verde no se pierda sobre el fondo verde
+  dotToday: { borderWidth: 1, borderColor: "rgba(6, 33, 10, 0.45)" },
+  navCentro: { flex: 1, alignItems: "center", gap: 6 },
+  volverHoy: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: colors.greenBright,
+  },
+  volverHoyText: { color: colors.greenBright, fontSize: 12, fontWeight: "400" },
   dayNum: { color: colors.text, fontSize: 12, fontWeight: "700" },
   dots: { flexDirection: "row", flexWrap: "wrap", gap: 3, marginTop: 3 },
   dot: { width: 7, height: 7, borderRadius: 4 },
