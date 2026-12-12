@@ -11,6 +11,9 @@ import CompartirActividadModal from "./CompartirActividadModal";
 const REGION_DEFAULT = { latitude: -31.6333, longitude: -60.7, latitudeDelta: 0.02, longitudeDelta: 0.02 };
 const fmtFecha = (k) =>
   new Date(`${k}T00:00:00`).toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
+const TIPO_NOMBRE = { caminata: "Caminata", carrera: "Carrera", bici: "Bici" };
+const tipoNombre = (c) => TIPO_NOMBRE[c?.tipo] || "Caminata";
+const coma = (n, dec) => Number(n).toFixed(dec).replace(".", ",");
 
 // Visor de recorridos de caminata guardados (mapa con el trazado + selector).
 export default function RecorridosModal({ visible, onClose, caminatas }) {
@@ -36,6 +39,15 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
   const kmSel = sel ? sel.metros / 1000 : 0;
   const minSel = sel ? Math.floor((sel.secs || 0) / 60) : 0;
   const ritmoSel = sel && kmSel > 0.02 && sel.secs > 0 ? sel.secs / 60 / kmSel : 0;
+  const kcalSel = sel ? Math.round(Number(sel.kcal) || 0) : 0;
+  const tiles = sel
+    ? [
+        { num: coma(kmSel, 2), lbl: "km" },
+        { num: String(minSel), lbl: "min" },
+        { num: ritmoSel > 0 ? coma(ritmoSel, 1) : "—", lbl: "min/km" },
+        ...(kcalSel > 0 ? [{ num: kcalSel.toLocaleString("es-AR"), lbl: "kcal" }] : []),
+      ]
+    : [];
 
   const ajustar = () => {
     if (!mapRef.current || !(sel?.ruta?.length > 1)) return;
@@ -65,29 +77,47 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={onClose} hitSlop={10}>
-            <Ionicons name="close" size={26} color={colors.text} />
+          <TouchableOpacity
+            onPress={onClose}
+            hitSlop={10}
+            style={styles.headBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+          >
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
           </TouchableOpacity>
-          <Text style={styles.title}>Recorridos GPS</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            Recorridos
+          </Text>
           {conRuta.length ? (
-            <TouchableOpacity onPress={() => setCalAbierto((v) => !v)} hitSlop={10}>
-              <Ionicons name={calAbierto ? "close" : "calendar-outline"} size={22} color={colors.muted} />
+            <TouchableOpacity
+              onPress={() => setCalAbierto((v) => !v)}
+              hitSlop={10}
+              style={[styles.headBtn, calAbierto && styles.headBtnOn]}
+              accessibilityRole="button"
+              accessibilityLabel={calAbierto ? "Cerrar calendario" : "Buscar por fecha"}
+              accessibilityState={{ expanded: calAbierto }}
+            >
+              <Ionicons
+                name={calAbierto ? "close" : "calendar-outline"}
+                size={16}
+                color={calAbierto ? colors.green : colors.text}
+              />
             </TouchableOpacity>
-          ) : (
-            <View style={{ width: 26 }} />
-          )}
+          ) : null}
         </View>
 
         {!conRuta.length ? (
           <View style={styles.center}>
-            <Ionicons name="map-outline" size={40} color={colors.muted} />
+            <Ionicons name="map-outline" size={30} color={colors.muted} />
+            <Text style={styles.hintTitulo}>Todavía no hay recorridos</Text>
             <Text style={styles.hint}>
-              Todavía no tenés caminatas con recorrido guardado. Iniciá una caminata con GPS y el
-              trazado va a aparecer acá.
+              Iniciá una actividad con GPS desde Movilidad y el trazado va a aparecer acá.
             </Text>
           </View>
         ) : calAbierto ? (
-          <View style={{ padding: 12 }}>
+          <View style={styles.calWrap}>
+            <Text style={styles.calAyuda}>Los días con punto tienen un recorrido guardado.</Text>
             <CalendarioFechas
               fechaSel={sel?.fecha}
               tieneDatos={(k) => conRuta.some((c) => c.fecha === k)}
@@ -106,7 +136,7 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
             <View style={styles.mapWrap}>
               {Platform.OS === "android" ? (
                 <View style={styles.mapSoon}>
-                  <Ionicons name="map-outline" size={34} color={colors.muted} />
+                  <Ionicons name="map-outline" size={28} color={colors.muted} />
                   <Text style={styles.mapSoonText}>Mapa próximamente en Android</Text>
                   <Text style={styles.mapSoonSub}>Por ahora disponible solo en iOS</Text>
                 </View>
@@ -136,7 +166,7 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
                     <Polyline
                       coordinates={sel.ruta}
                       strokeColor={colors.greenBright}
-                      strokeWidth={5}
+                      strokeWidth={4}
                       lineCap="round"
                       lineJoin="round"
                     />
@@ -160,52 +190,48 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
               )}
             </View>
 
-            <View style={styles.fechaSel}>
-              <Ionicons name="calendar-outline" size={13} color={colors.muted} />
-              <Text style={styles.fechaSelTxt}>{fmtFecha(sel.fecha)}</Text>
+            <View style={styles.selHead}>
+              <View style={styles.selInfo}>
+                <Text style={styles.selTipo} numberOfLines={1}>
+                  {tipoNombre(sel)}
+                </Text>
+                <Text style={styles.selFecha} numberOfLines={1}>
+                  {fmtFecha(sel.fecha)}
+                </Text>
+              </View>
+              {COMPARTIR_IMAGEN_HABILITADO ? (
+                <TouchableOpacity
+                  style={styles.compartirBtn}
+                  onPress={() => setCompartirOpen(true)}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Compartir imagen del recorrido"
+                >
+                  <Ionicons name="image-outline" size={15} color={colors.text} />
+                  <Text style={styles.compartirText}>Compartir imagen</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
 
-            <View style={styles.statCards}>
-              <View style={styles.statCard}>
-                <Ionicons name="walk-outline" size={17} color={colors.greenBright} />
-                <Text style={[styles.statCardNum, { color: colors.greenBright }]}>{kmSel.toFixed(2)}</Text>
-                <Text style={styles.statCardLbl}>km</Text>
-              </View>
-              <View style={styles.statCard}>
-                <Ionicons name="time-outline" size={17} color={colors.greenBright} />
-                <Text style={styles.statCardNum}>{minSel}</Text>
-                <Text style={styles.statCardLbl}>min</Text>
-              </View>
-              <View style={styles.statCard}>
-                <Ionicons name="speedometer-outline" size={17} color={colors.greenBright} />
-                <Text style={styles.statCardNum}>{ritmoSel > 0 ? ritmoSel.toFixed(1) : "—"}</Text>
-                <Text style={styles.statCardLbl}>min/km</Text>
-              </View>
+            <View style={styles.tiles}>
+              {tiles.map((t, i) => (
+                <View key={t.lbl} style={[styles.tile, i > 0 && styles.tileMedio]}>
+                  <Text style={styles.tileNum} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                    {t.num}
+                  </Text>
+                  <Text style={styles.tileLbl}>{t.lbl}</Text>
+                </View>
+              ))}
             </View>
 
-            {COMPARTIR_IMAGEN_HABILITADO && sel ? (
-              <TouchableOpacity
-                style={styles.compartirImgBtn}
-                onPress={() => setCompartirOpen(true)}
-                activeOpacity={0.85}
-              >
-                <View style={styles.compartirImgBadge}>
-                  <Ionicons name="image" size={20} color="#06210a" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.compartirImgTit}>Compartir imagen</Text>
-                  <Text style={styles.compartirImgSub}>Foto de fondo + tu recorrido</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.greenBright} />
-              </TouchableOpacity>
-            ) : null}
-
-            <Text style={styles.listaTitulo}>Tus caminatas</Text>
+            <Text style={styles.listaTitulo}>
+              Tus recorridos <Text style={styles.listaCuenta}>· {conRuta.length}</Text>
+            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               style={styles.chipsWrap}
-              contentContainerStyle={styles.chips}
+              contentContainerStyle={[styles.chips, { paddingBottom: insets.bottom + 14 }]}
             >
               {conRuta.map((c, i) => (
                 <TouchableOpacity
@@ -215,18 +241,16 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
                     setIdx(i);
                     setTimeout(ajustar, 350);
                   }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: i === idx }}
+                  accessibilityLabel={`${tipoNombre(c)} del ${fmtFecha(c.fecha)}, ${coma(c.metros / 1000, 1)} km`}
                 >
-                  <Ionicons
-                    name="navigate"
-                    size={16}
-                    color={i === idx ? colors.greenBright : colors.muted}
-                  />
-                  <View style={styles.chipTxt}>
-                    <Text style={[styles.chipFecha, i === idx && styles.chipTxtOn]}>{fmtFecha(c.fecha)}</Text>
-                    <Text style={[styles.chipKm, i === idx && styles.chipTxtOn]}>
-                      {(c.metros / 1000).toFixed(1)} km
-                    </Text>
-                  </View>
+                  <Text style={[styles.chipFecha, i === idx && styles.chipTxtOn]} numberOfLines={1}>
+                    {fmtFecha(c.fecha)}
+                  </Text>
+                  <Text style={[styles.chipKm, i === idx && styles.chipTxtOn]} numberOfLines={1}>
+                    {coma(c.metros / 1000, 1)} km
+                  </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -253,116 +277,129 @@ const makeStyles = (colors) =>
     header: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      gap: 10,
       paddingHorizontal: 16,
-      paddingVertical: 12,
+      paddingVertical: 10,
     },
-    title: { color: colors.text, fontSize: 18, fontWeight: "800" },
-    center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 32 },
-    hint: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: "center" },
+    headBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    headBtnOn: { borderColor: colors.greenBorder, backgroundColor: colors.greenSoft },
+    title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "500" },
+    center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: 32 },
+    hintTitulo: { color: colors.text, fontSize: 14, fontWeight: "500", marginTop: 4 },
+    hint: { color: colors.muted, fontSize: 12.5, fontWeight: "400", lineHeight: 18, textAlign: "center" },
 
+    calWrap: { paddingHorizontal: 16, paddingTop: 2, gap: 10 },
+    calAyuda: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+
+    // El mapa se queda con el alto que sobra: en pantallas chicas se achica él
+    // y los datos de abajo nunca quedan cortados.
     mapWrap: {
-      height: 280,
-      marginHorizontal: 10,
-      marginTop: 4,
-      borderRadius: 22,
+      flex: 1,
+      minHeight: 170,
+      marginHorizontal: 16,
+      marginTop: 2,
+      borderRadius: 12,
       overflow: "hidden",
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
     map: { flex: 1 },
     mapDim: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.12)" },
-    mapSoon: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, padding: 20, backgroundColor: colors.card },
-    mapSoonText: { color: colors.text, fontSize: 15, fontWeight: "800" },
-    mapSoonSub: { color: colors.muted, fontSize: 12.5, fontWeight: "600" },
+    mapSoon: { flex: 1, alignItems: "center", justifyContent: "center", gap: 5, padding: 20 },
+    mapSoonText: { color: colors.text, fontSize: 14, fontWeight: "500", textAlign: "center" },
+    mapSoonSub: { color: colors.muted, fontSize: 12, fontWeight: "400", textAlign: "center" },
 
-    fechaSel: {
+    selHead: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 5,
-      alignSelf: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      paddingHorizontal: 16,
       paddingTop: 12,
-      paddingBottom: 8,
+      paddingBottom: 10,
     },
-    fechaSelTxt: { color: colors.muted, fontSize: 13, fontWeight: "800", textTransform: "capitalize" },
-
-    statCards: { flexDirection: "row", gap: 8, paddingHorizontal: 16 },
-    statCard: { flex: 1, alignItems: "center", gap: 4, paddingVertical: 6 },
-    statCardNum: { color: colors.text, fontSize: 22, fontWeight: "900" },
-    statCardLbl: { color: colors.muted, fontSize: 11, fontWeight: "700" },
-    compartirImgBtn: {
+    selInfo: { flex: 1, minWidth: 0, gap: 1 },
+    selTipo: { color: colors.text, fontSize: 15, fontWeight: "500" },
+    selFecha: { color: colors.muted, fontSize: 12, fontWeight: "400", textTransform: "capitalize" },
+    compartirBtn: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      marginHorizontal: 16,
-      marginTop: 14,
-      marginBottom: 6,
-      padding: 12,
-      borderRadius: 16,
+      gap: 6,
+      paddingHorizontal: 10,
+      height: 34,
+      borderRadius: 8,
       borderWidth: 1,
-      borderColor: "rgba(93,199,45,0.35)",
-      backgroundColor: "rgba(93,199,45,0.10)",
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
     },
-    compartirImgBadge: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      backgroundColor: colors.greenBright,
-      alignItems: "center",
-      justifyContent: "center",
+    compartirText: { color: colors.text, fontSize: 12, fontWeight: "400" },
+
+    tiles: {
+      flexDirection: "row",
+      marginHorizontal: 16,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 10,
     },
-    compartirImgTit: { color: colors.text, fontSize: 15, fontWeight: "800" },
-    compartirImgSub: { color: colors.muted, fontSize: 12, marginTop: 1 },
+    tile: { flex: 1, minWidth: 0, alignItems: "center", gap: 1, paddingVertical: 10, paddingHorizontal: 4 },
+    tileMedio: { borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
+    tileNum: { color: colors.text, fontSize: 18, fontWeight: "500" },
+    tileLbl: { color: colors.muted, fontSize: 11, fontWeight: "400" },
 
     listaTitulo: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "800",
+      fontWeight: "500",
       paddingHorizontal: 16,
-      paddingTop: 16,
+      paddingTop: 14,
       paddingBottom: 8,
     },
+    listaCuenta: { color: colors.muted, fontWeight: "400" },
     chipsWrap: { flexGrow: 0 },
-    chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 18 },
+    chips: { gap: 7, paddingHorizontal: 16 },
     chip: {
-      height: 64,
-      minWidth: 96,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 14,
-      borderRadius: 16,
+      minWidth: 88,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
-      gap: 8,
+      gap: 2,
     },
-    chipTxt: { gap: 2 },
-    chipOn: { borderColor: colors.greenBright, backgroundColor: "rgba(93,199,45,0.12)" },
-    chipFecha: { color: colors.muted, fontSize: 12, fontWeight: "700", textTransform: "capitalize" },
-    chipKm: { color: colors.text, fontSize: 15, fontWeight: "800" },
-    chipTxtOn: { color: colors.greenBright },
+    chipOn: { borderColor: colors.greenBorder, backgroundColor: colors.greenSoft },
+    chipFecha: { color: colors.muted, fontSize: 11.5, fontWeight: "400", textTransform: "capitalize" },
+    chipKm: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
+    chipTxtOn: { color: colors.green },
 
     dotStart: {
-      width: 14,
-      height: 14,
-      borderRadius: 7,
+      width: 12,
+      height: 12,
+      borderRadius: 6,
       backgroundColor: "#fff",
-      borderWidth: 3,
+      borderWidth: 2.5,
       borderColor: colors.greenBright,
     },
     dotEnd: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
       backgroundColor: "rgba(93,199,45,0.30)",
       alignItems: "center",
       justifyContent: "center",
     },
     dotEndInner: {
-      width: 14,
-      height: 14,
-      borderRadius: 7,
+      width: 12,
+      height: 12,
+      borderRadius: 6,
       backgroundColor: colors.greenBright,
       borderWidth: 2,
       borderColor: "#fff",
