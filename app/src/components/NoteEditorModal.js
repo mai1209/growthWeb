@@ -152,6 +152,7 @@ export default function NoteEditorModal({
   const [color, setColor] = useState("color1");
   const [carpeta, setCarpeta] = useState("");
   const [date, setDate] = useState(new Date());
+  const [favorita, setFavorita] = useState(false);
   const [error, setError] = useState("");
   const [editorKey, setEditorKey] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -249,6 +250,7 @@ export default function NoteEditorModal({
       // Nota nueva: si venís desde una carpeta, la dejamos autocompletada.
       setCarpeta(note?.carpeta || defaultCarpeta || "");
       setDate(parseYMD(note?.fecha));
+      setFavorita(!!note?.favorita);
       setError("");
       setPickerOpen(false);
       setFolderListOpen(false);
@@ -450,59 +452,73 @@ export default function NoteEditorModal({
     ]);
   };
 
+  const enPapelera = !!note?.papelera;
+
+  // Igual que la web: borrar manda la nota a la papelera (se puede restaurar).
+  // Solo si ya estaba en la papelera se borra para siempre.
   const handleDelete = () => {
     if (!noteIdRef.current) return;
-    Alert.alert("¿Eliminar nota?", `Se va a borrar "${meta.trim() || "Sin título"}".`, [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Eliminar",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            clearTimeout(saveTimerRef.current);
-            await saveQueueRef.current;
-            await taskService.delete(noteIdRef.current);
-            onDeleted?.(noteIdRef.current);
-            onClose?.();
-          } catch {
-            Alert.alert("Error", "No se pudo eliminar.");
-          }
-        },
-      },
-    ]);
+    const titulo = meta.trim() || "Sin título";
+    const hacer = async () => {
+      try {
+        clearTimeout(saveTimerRef.current);
+        await saveQueueRef.current;
+        if (enPapelera) await taskService.delete(noteIdRef.current);
+        else await taskService.update(noteIdRef.current, { papelera: true });
+        onDeleted?.(noteIdRef.current);
+        onClose?.();
+      } catch {
+        Alert.alert("Error", enPapelera ? "No se pudo eliminar." : "No se pudo mover a la papelera.");
+      }
+    };
+    if (enPapelera) {
+      Alert.alert("¿Eliminar para siempre?", `"${titulo}" se borra del todo y no se puede recuperar.`, [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Eliminar para siempre", style: "destructive", onPress: hacer },
+      ]);
+    } else {
+      Alert.alert("¿Mover a la papelera?", `"${titulo}" se puede restaurar después desde la papelera.`, [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Mover a la papelera", style: "destructive", onPress: hacer },
+      ]);
+    }
   };
+
+  const toggleFavorita = async () => {
+    if (!noteIdRef.current) return;
+    const next = !favorita;
+    setFavorita(next);
+    try {
+      await taskService.update(noteIdRef.current, { favorita: next });
+      changedRef.current = true; // refresca la lista al cerrar
+    } catch {
+      setFavorita(!next);
+      Alert.alert("Error", "No se pudo marcar la nota.");
+    }
+  };
+
+  const fechaLabel = date.toLocaleDateString("es-AR", { day: "numeric", month: "short" });
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
       <View style={[styles.safe, { paddingBottom: insets.bottom }]}>
-        {/* Header: cerrar · título (editable con el lápiz) · editar · borrar */}
+        {/* Cabecera como la de la web: volver · título con lápiz · favorita · papelera */}
         <Pressable
-          style={[styles.header, { paddingTop: insets.top + 10 }]}
+          style={[styles.header, { paddingTop: insets.top + 8 }]}
           onPress={cerrarTeclado}
           accessible={false}
         >
-          <TouchableOpacity onPress={handleClose} hitSlop={10} style={styles.closeBtn}>
-            <Ionicons name="close" size={24} color={colors.text} />
+          <TouchableOpacity
+            onPress={handleClose}
+            hitSlop={8}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Volver a las notas"
+          >
+            <Ionicons name="arrow-back" size={14} color={colors.text} />
+            <Text style={styles.backBtnText}>Notas</Text>
           </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <View style={styles.kickerRow}>
-              <Text style={styles.headerKicker}>EDITOR</Text>
-              {saveStatus !== "idle" ? (
-                <Text
-                  style={[
-                    styles.saveStatus,
-                    saveStatus === "error" && { color: colors.red },
-                    saveStatus === "saving" && { color: colors.muted },
-                  ]}
-                >
-                  {saveStatus === "saving"
-                    ? "· Guardando…"
-                    : saveStatus === "error"
-                    ? "· No se guardó"
-                    : "· Guardado"}
-                </Text>
-              ) : null}
-            </View>
+          <View style={styles.titleField}>
             {editingTitle ? (
               <TextInput
                 ref={titleRef}
@@ -517,7 +533,13 @@ export default function NoteEditorModal({
                 onBlur={() => setEditingTitle(false)}
               />
             ) : (
-              <TouchableOpacity onPress={() => setEditingTitle(true)} activeOpacity={0.7}>
+              <TouchableOpacity
+                style={styles.titleTouch}
+                onPress={() => setEditingTitle(true)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Título: ${meta.trim() || "sin título"}. Editar`}
+              >
                 <Text
                   style={[styles.headerTitle, !meta.trim() && { color: colors.muted }]}
                   numberOfLines={1}
@@ -526,24 +548,43 @@ export default function NoteEditorModal({
                 </Text>
               </TouchableOpacity>
             )}
-          </View>
-          <TouchableOpacity
-            onPress={() => setEditingTitle((v) => !v)}
-            hitSlop={10}
-            style={styles.iconBtn}
-            accessibilityLabel="Editar título"
-          >
-            <Ionicons
-              name="pencil"
-              size={19}
-              color={editingTitle ? colors.greenBright : colors.muted}
-            />
-          </TouchableOpacity>
-          {isEdit && (
-            <TouchableOpacity onPress={handleDelete} hitSlop={10} style={styles.iconBtn}>
-              <Ionicons name="trash-outline" size={21} color={colors.red} />
+            <TouchableOpacity
+              onPress={() => setEditingTitle((v) => !v)}
+              hitSlop={8}
+              style={styles.titleEditBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Editar título"
+            >
+              <Ionicons name="pencil-outline" size={14} color={colors.greenBright2} />
             </TouchableOpacity>
-          )}
+          </View>
+          {isEdit && !enPapelera ? (
+            <TouchableOpacity
+              onPress={toggleFavorita}
+              hitSlop={8}
+              style={styles.iconBtn}
+              accessibilityRole="button"
+              accessibilityLabel={favorita ? "Quitar de favoritas" : "Marcar favorita"}
+              accessibilityState={{ selected: favorita }}
+            >
+              <Ionicons
+                name={favorita ? "star" : "star-outline"}
+                size={16}
+                color={favorita ? "#f0c419" : colors.muted}
+              />
+            </TouchableOpacity>
+          ) : null}
+          {isEdit ? (
+            <TouchableOpacity
+              onPress={handleDelete}
+              hitSlop={8}
+              style={styles.iconBtn}
+              accessibilityRole="button"
+              accessibilityLabel={enPapelera ? "Eliminar para siempre" : "Mover a la papelera"}
+            >
+              <Ionicons name="trash-outline" size={16} color="#E03625" />
+            </TouchableOpacity>
+          ) : null}
         </Pressable>
 
         <KeyboardAvoidingView
@@ -574,7 +615,7 @@ export default function NoteEditorModal({
                     }}
                   />
                 ) : (
-                  <Ionicons name="pricetag-outline" size={14} color={colors.greenBright2} />
+                  <Ionicons name="pricetag-outline" size={13} color={colors.greenBright2} />
                 )}
                 {/* En reposo es un Text (queda centrado seguro); recién al
                     tocarlo pasa a ser un input para escribir. */}
@@ -597,13 +638,13 @@ export default function NoteEditorModal({
                       style={[styles.metaText, !carpeta.trim() && { color: colors.muted }]}
                       numberOfLines={1}
                     >
-                      {carpeta.trim() || "Sin etiquetas · escribí una nueva"}
+                      {carpeta.trim() || "Sin etiquetas"}
                     </Text>
                   </Pressable>
                 )}
                 {carpeta ? (
                   <TouchableOpacity onPress={() => setCarpeta("")} hitSlop={8}>
-                    <Ionicons name="close-circle" size={16} color={colors.muted} />
+                    <Ionicons name="close" size={13} color={colors.muted} />
                   </TouchableOpacity>
                 ) : null}
                 <TouchableOpacity
@@ -614,10 +655,44 @@ export default function NoteEditorModal({
                 >
                   <Ionicons
                     name={folderListOpen ? "chevron-up" : "chevron-down"}
-                    size={16}
+                    size={13}
                     color={colors.muted}
                   />
                 </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                style={styles.metaAdd}
+                onPress={() => {
+                  setFolderListOpen(false);
+                  setTagPopup({ nombre: "", color: TAG_COLOR_CHOICES[0], error: "" });
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Nueva etiqueta"
+              >
+                <Ionicons name="add" size={14} color={colors.greenBright2} />
+              </TouchableOpacity>
+              {/* Fecha de la nota y estado del guardado, a la derecha (como la web) */}
+              <View style={styles.metaRight}>
+                <Text style={styles.metaDate}>{fechaLabel}</Text>
+                {saveStatus !== "idle" ? (
+                  <>
+                    <View style={styles.metaDot} />
+                    <Text
+                      style={[
+                        styles.saveStatus,
+                        saveStatus === "error" && { color: colors.red },
+                        saveStatus === "saving" && { color: colors.muted },
+                      ]}
+                    >
+                      {saveStatus === "saving"
+                        ? "Guardando…"
+                        : saveStatus === "error"
+                        ? "No se guardó"
+                        : "Guardado"}
+                    </Text>
+                  </>
+                ) : null}
               </View>
             </View>
 
@@ -635,9 +710,9 @@ export default function NoteEditorModal({
                       setFolderListOpen(false);
                     }}
                   >
-                    <Ionicons name="pricetag-outline" size={15} color={colors.muted} />
+                    <Ionicons name="pricetag-outline" size={13} color={colors.muted} />
                     <Text
-                      style={[styles.folderRowText, !carpeta.trim() && { color: colors.greenDark }]}
+                      style={[styles.folderRowText, !carpeta.trim() && { color: colors.green }]}
                     >
                       Sin etiquetas
                     </Text>
@@ -661,7 +736,7 @@ export default function NoteEditorModal({
                             backgroundColor: colorDeEtiqueta(tagColors, f),
                           }}
                         />
-                        <Text style={[styles.folderRowText, active && { color: colors.greenDark }]}>
+                        <Text style={[styles.folderRowText, active && { color: colors.green }]}>
                           {f}
                         </Text>
                       </TouchableOpacity>
@@ -674,8 +749,8 @@ export default function NoteEditorModal({
                       setTagPopup({ nombre: "", color: TAG_COLOR_CHOICES[0], error: "" });
                     }}
                   >
-                    <Ionicons name="add" size={17} color={colors.greenBright} />
-                    <Text style={[styles.folderRowText, { color: colors.greenDark }]}>
+                    <Ionicons name="add" size={14} color={colors.green} />
+                    <Text style={[styles.folderRowText, { color: colors.green }]}>
                       Nueva etiqueta
                     </Text>
                   </TouchableOpacity>
@@ -774,7 +849,7 @@ export default function NoteEditorModal({
                 );
               })}
               <TouchableOpacity style={styles.pageTabAdd} onPress={agregarPagina} activeOpacity={0.8}>
-                <Ionicons name="add" size={14} color={colors.greenDark} />
+                <Ionicons name="add" size={13} color={colors.green} />
                 <Text style={styles.pageTabAddText}>Página</Text>
               </TouchableOpacity>
             </ScrollView>
@@ -796,7 +871,7 @@ export default function NoteEditorModal({
                   placeholderColor: palette.text + "88",
                   caretColor: palette.text,
                   contentCSSText:
-                    "font-size: 16px; line-height: 1.6; padding: 12px; min-height: 280px;",
+                    "font-size: 15px; line-height: 1.6; padding: 16px 14px; min-height: 280px;",
                 }}
                 style={[styles.editor, { backgroundColor: palette.bg }]}
               />
@@ -819,7 +894,7 @@ export default function NoteEditorModal({
             editor={richText}
             actions={TOOLBAR_ACTIONS}
             iconTint={colors.muted}
-            selectedIconTint={colors.greenDark}
+            selectedIconTint={colors.greenBright}
             disabledIconTint={colors.cardBorder}
             style={styles.toolbar}
             toLower={() => setSelectionCase("lower")}
@@ -827,19 +902,19 @@ export default function NoteEditorModal({
             insertPhoto={handleInsertImage}
             iconMap={{
               [actions.heading1]: ({ tintColor }) => (
-                <Text style={{ color: tintColor, fontWeight: "800", fontSize: 16 }}>H1</Text>
+                <Text style={{ color: tintColor, fontWeight: "500", fontSize: 14.5 }}>H1</Text>
               ),
               [actions.heading2]: ({ tintColor }) => (
-                <Text style={{ color: tintColor, fontWeight: "800", fontSize: 14 }}>H2</Text>
+                <Text style={{ color: tintColor, fontWeight: "500", fontSize: 13 }}>H2</Text>
               ),
               toLower: ({ tintColor }) => (
-                <Text style={{ color: tintColor, fontWeight: "800", fontSize: 15 }}>aa</Text>
+                <Text style={{ color: tintColor, fontWeight: "500", fontSize: 14 }}>aa</Text>
               ),
               toUpper: ({ tintColor }) => (
-                <Text style={{ color: tintColor, fontWeight: "800", fontSize: 15 }}>AA</Text>
+                <Text style={{ color: tintColor, fontWeight: "500", fontSize: 13 }}>AA</Text>
               ),
               insertPhoto: ({ tintColor }) => (
-                <Ionicons name="image-outline" size={20} color={tintColor} />
+                <Ionicons name="image-outline" size={18} color={tintColor} />
               ),
             }}
           />
@@ -868,7 +943,7 @@ export default function NoteEditorModal({
           {tagPopup ? (
             <View style={styles.tagPopup}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Ionicons name="pricetag-outline" size={16} color={colors.greenBright} />
+                <Ionicons name="pricetag-outline" size={14} color={colors.green} />
                 <Text style={styles.tagPopupTitle}>Nueva etiqueta</Text>
               </View>
               <TextInput
@@ -913,11 +988,11 @@ export default function NoteEditorModal({
                   <Text style={[styles.tagPopupBtnText, { color: colors.muted }]}>Cancelar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.tagPopupBtn, { borderColor: colors.greenBright }]}
+                  style={[styles.tagPopupBtn, styles.tagPopupBtnPrim]}
                   onPress={confirmarNuevaEtiqueta}
                 >
-                  <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: tagPopup.color }} />
-                  <Text style={[styles.tagPopupBtnText, { color: colors.greenDark }]}>Crear etiqueta</Text>
+                  <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: tagPopup.color }} />
+                  <Text style={[styles.tagPopupBtnText, { color: "#06210a" }]}>Crear etiqueta</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -937,184 +1012,157 @@ export default function NoteEditorModal({
 const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
+    // Cabecera en una fila, como la web: volver · título · favorita · papelera
     header: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: 6,
       paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.cardBorder,
-      // Mismo fondo oscuro que el resto de la pantalla (antes: color de tarjeta)
+      paddingBottom: 8,
       backgroundColor: colors.bg,
     },
-    closeBtn: { padding: 2 },
-    iconBtn: { padding: 4 },
-    kickerRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-    headerKicker: { color: colors.greenDark, fontSize: 9, fontWeight: "800", letterSpacing: 1.3 },
-    saveStatus: { color: colors.greenDark, fontSize: 10, fontWeight: "700" },
-    headerTitle: { color: colors.text, fontSize: 14, fontWeight: "800", marginTop: 1, paddingVertical: 4 },
-    // Título en edición: mismo borde verde fino que la web
-    headerTitleInput: {
-      color: colors.text,
-      fontSize: 14,
-      fontWeight: "800",
-      marginTop: 2,
-      paddingVertical: 3,
-      paddingHorizontal: 8,
-      borderWidth: 1,
-      borderColor: colors.greenBright2,
-      borderRadius: 9,
-    },
-
-    // flexGrow: la hoja estira hasta abajo aunque la nota tenga poco texto
-    body: { flexGrow: 1, padding: 16, paddingBottom: 0 },
-    metaBar: { flexDirection: "row", gap: 8, alignItems: "center" },
-    metaPill: {
+    backBtn: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      // Alto fijo y más chico; todo lo de adentro se centra en vertical
+      gap: 4,
       height: 30,
-      paddingHorizontal: 10,
+      paddingLeft: 7,
+      paddingRight: 9,
       borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
-    metaPillEmpty: { borderStyle: "dashed", borderColor: colors.muted },
-    metaChevron: { paddingLeft: 6, marginLeft: 2, borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
-    metaPillText: { color: colors.text, fontWeight: "700", fontSize: 13 },
-    metaTextWrap: { flex: 1, alignSelf: "stretch", justifyContent: "center" },
-    metaText: { color: colors.text, fontWeight: "700", fontSize: 12.5 },
-    metaInput: {
+    backBtnText: { color: colors.text, fontSize: 12, fontWeight: "400" },
+    titleField: {
       flex: 1,
-      color: colors.text,
-      fontWeight: "700",
-      fontSize: 12.5,
-      padding: 0,
+      minWidth: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      height: 30,
+      paddingLeft: 8,
+      paddingRight: 2,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
     },
-    metaChevron: { paddingLeft: 6, marginLeft: 2, borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
-    metaPillText: { color: colors.text, fontWeight: "700", fontSize: 13 },
-    // El alto lo da el padding de la pastilla, NO el del input: en iOS, cuanto
-    // más alto es el TextInput, más abajo dibuja el texto (quedaba descentrado).
-    metaInput: {
+    titleTouch: { flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" },
+    titleEditBtn: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
+    iconBtn: { width: 28, height: 30, alignItems: "center", justifyContent: "center" },
+    headerTitle: { color: colors.text, fontSize: 14.5, fontWeight: "500" },
+    headerTitleInput: {
       flex: 1,
+      minWidth: 0,
+      height: 28,
       color: colors.text,
-      fontWeight: "700",
-      fontSize: 13,
-      paddingVertical: 1,
-    },
-    metaChevron: { paddingLeft: 6, marginLeft: 2, borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
-    metaPillText: { color: colors.text, fontWeight: "700", fontSize: 13 },
-    // Sin alto fijo (dejaba el texto caído hacia abajo): el alto sale del
-    // padding, con un punto más abajo que arriba para que quede centrado a ojo.
-    metaInput: {
-      flex: 1,
-      color: colors.text,
-      fontWeight: "700",
-      fontSize: 13,
-      paddingTop: 8,
-      paddingBottom: 10,
-      includeFontPadding: false,
-      textAlignVertical: "center",
-    },
-    metaChevron: { paddingLeft: 6, marginLeft: 2, borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
-    metaPillText: { color: colors.text, fontWeight: "700", fontSize: 13 },
-    // Alto fijo: con paddingVertical 0 y sin alto, el placeholder salía cortado
-    metaInput: {
-      flex: 1,
-      height: 34,
-      color: colors.text,
-      fontWeight: "700",
-      fontSize: 13,
+      fontSize: 14.5,
+      fontWeight: "500",
       paddingVertical: 0,
       textAlignVertical: "center",
     },
-    folderChips: { gap: 7, paddingVertical: 10, paddingRight: 8 },
-    folderChip: {
+    saveStatus: { color: colors.green, fontSize: 11, fontWeight: "400" },
+
+    // flexGrow: la hoja estira hasta abajo aunque la nota tenga poco texto
+    body: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 2, paddingBottom: 0 },
+    metaBar: { flexDirection: "row", gap: 6, alignItems: "center" },
+    metaPill: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 5,
-      paddingVertical: 7,
-      paddingHorizontal: 12,
-      borderRadius: 999,
+      gap: 6,
+      // Alto fijo; todo lo de adentro se centra en vertical
+      height: 28,
+      paddingHorizontal: 9,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.cardSoft,
     },
-    folderChipActive: { backgroundColor: colors.greenSoft, borderColor: colors.greenBorder },
-    folderChipMore2: {
-      paddingHorizontal: 10,
-      backgroundColor: colors.greenSoft,
-      borderColor: colors.greenBorder,
+    metaPillEmpty: { borderStyle: "dashed" },
+    metaChevron: { paddingLeft: 6, marginLeft: 2, borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
+    metaTextWrap: { flex: 1, alignSelf: "stretch", justifyContent: "center" },
+    metaText: { color: colors.text, fontWeight: "400", fontSize: 12 },
+    // Alto fijo: con paddingVertical 0 y sin alto, el placeholder salía cortado
+    metaInput: {
+      flex: 1,
+      height: 26,
+      color: colors.text,
+      fontWeight: "400",
+      fontSize: 12,
+      paddingVertical: 0,
+      textAlignVertical: "center",
     },
+    metaAdd: {
+      width: 28,
+      height: 28,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: colors.cardBorder,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    metaRight: { flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 2 },
+    metaDate: { color: colors.muted, fontSize: 11, fontWeight: "400" },
+    metaDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.muted, opacity: 0.6 },
     folderDropdown: {
       marginTop: 4,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
+      backgroundColor: colors.bg,
       overflow: "hidden",
     },
     folderRow2: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      paddingVertical: 11,
-      paddingHorizontal: 14,
+      gap: 9,
+      paddingVertical: 9,
+      paddingHorizontal: 11,
       borderBottomWidth: 1,
       borderBottomColor: colors.cardBorder,
     },
-    folderRowText: { color: colors.text, fontSize: 14, fontWeight: "600" },
+    folderRowText: { color: colors.text, fontSize: 12.5, fontWeight: "400" },
     // Popup "Nueva etiqueta"
     tagPopupOverlay: {
       flex: 1,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: "rgba(0,0,0,0.45)",
+      backgroundColor: "rgba(0,0,0,0.5)",
       padding: 20,
     },
     tagPopup: {
       width: "100%",
       maxWidth: 360,
       gap: 10,
-      padding: 16,
-      borderRadius: 14,
+      padding: 14,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       backgroundColor: colors.bg,
     },
-    tagPopupTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
+    tagPopupTitle: { color: colors.text, fontSize: 14.5, fontWeight: "500" },
     tagPopupInput: {
-      backgroundColor: colors.card,
       borderColor: colors.cardBorder,
       borderWidth: 1,
-      borderRadius: 10,
+      borderRadius: 8,
       paddingHorizontal: 12,
-      paddingVertical: 11,
+      paddingVertical: 9,
       color: colors.text,
-      fontSize: 15,
+      fontSize: 14,
+      fontWeight: "400",
     },
-    tagPopupLabel: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.8,
-      textTransform: "uppercase",
-    },
-    tagPopupColor: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-    tagPopupColorActive: { borderWidth: 2.5, borderColor: colors.greenBright, transform: [{ scale: 1.06 }] },
+    tagPopupLabel: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+    tagPopupColor: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+    tagPopupColorActive: { borderWidth: 2, borderColor: colors.greenBright, transform: [{ scale: 1.06 }] },
     tagPopupColorMore: {
-      width: 30,
-      height: 30,
-      borderRadius: 9,
-      borderWidth: 1.5,
+      width: 28,
+      height: 28,
+      borderRadius: 8,
+      borderWidth: 1,
       borderStyle: "dashed",
       borderColor: colors.cardBorder,
       alignItems: "center",
       justifyContent: "center",
     },
-    tagPopupError: { color: "#e5484d", fontSize: 12, fontWeight: "700" },
+    tagPopupError: { color: "#E03625", fontSize: 12, fontWeight: "400" },
     tagPopupBtn: {
       flexDirection: "row",
       alignItems: "center",
@@ -1125,91 +1173,74 @@ const makeStyles = (colors) =>
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
-    tagPopupBtnText: { fontSize: 13, fontWeight: "800" },
-    folderChipText: { color: colors.muted, fontWeight: "700", fontSize: 12 },
-    folderChipTextActive: { color: colors.greenDark },
+    tagPopupBtnPrim: { backgroundColor: "#75f94c", borderColor: "#75f94c" },
+    tagPopupBtnText: { fontSize: 12.5, fontWeight: "500" },
 
-    paperRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14, marginBottom: 12 },
-    paperLabel: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: 0.8,
-    },
-    paperCurrent: { flexDirection: "row", alignItems: "center", gap: 6 },
-    colorRow: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 9 },
+    paperRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, marginBottom: 10 },
+    paperLabel: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+    paperCurrent: { flexDirection: "row", alignItems: "center", gap: 5 },
+    colorRow: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
     colorDot: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
+      width: 20,
+      height: 20,
+      borderRadius: 6,
       borderWidth: 1,
       borderColor: "rgba(127,127,127,0.35)",
     },
-    colorDotActive: { borderWidth: 2, borderColor: colors.greenBright },
+    colorDotActive: { borderWidth: 1.5, borderColor: colors.greenBright },
     colorMore: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
+      width: 20,
+      height: 20,
+      borderRadius: 6,
       borderWidth: 1,
       borderStyle: "dashed",
       borderColor: colors.muted,
       alignItems: "center",
       justifyContent: "center",
     },
-    titleInput: {
-      color: colors.text,
-      fontSize: 18,
-      fontWeight: "800",
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: 14,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      backgroundColor: colors.card,
-    },
     pageTabsScroll: { flexGrow: 0 },
-    pageTabs: { alignItems: "flex-end", gap: 4 },
+    pageTabs: { alignItems: "flex-end", gap: 3 },
     pageTab: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
+      gap: 5,
       maxWidth: 170,
-      paddingHorizontal: 11,
-      paddingVertical: 8,
-      borderTopLeftRadius: 10,
-      borderTopRightRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      borderTopLeftRadius: 8,
+      borderTopRightRadius: 8,
       backgroundColor: colors.cardSoft,
     },
-    pageTabNum: { color: colors.muted, fontSize: 11, fontWeight: "800" },
-    pageTabText: { color: colors.muted, fontSize: 13, fontWeight: "700", flexShrink: 1 },
+    pageTabNum: { color: colors.muted, fontSize: 10.5, fontWeight: "400" },
+    pageTabText: { color: colors.muted, fontSize: 12, fontWeight: "400", flexShrink: 1 },
     pageTabAdd: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      paddingHorizontal: 11,
-      paddingVertical: 8,
-      borderTopLeftRadius: 10,
-      borderTopRightRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      borderTopLeftRadius: 8,
+      borderTopRightRadius: 8,
       borderWidth: 1,
       borderBottomWidth: 0,
       borderStyle: "dashed",
-      borderColor: colors.greenBorder,
+      borderColor: colors.cardBorder,
     },
-    pageTabAddText: { color: colors.greenDark, fontSize: 13, fontWeight: "700" },
-    // Hoja: pegada a las pestañas arriba y hasta el borde de abajo
+    pageTabAddText: { color: colors.green, fontSize: 12, fontWeight: "400" },
+    // Hoja: pegada a las pestañas arriba y hasta el borde de abajo (esquinas
+    // casi rectas, como la hoja de la web)
     paper: {
       flex: 1,
       minHeight: 300,
-      borderTopRightRadius: 14,
+      borderTopRightRadius: 4,
       overflow: "hidden",
       backgroundColor: colors.card,
     },
     editor: { minHeight: 300, backgroundColor: colors.card },
     toolbar: {
-      backgroundColor: colors.cardSoft,
+      backgroundColor: colors.bg,
       borderTopWidth: 1,
       borderTopColor: colors.cardBorder,
     },
-    error: { color: colors.red, marginTop: 14 },
+    error: { color: colors.red, fontSize: 12.5, fontWeight: "400", marginTop: 12 },
   });
