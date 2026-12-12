@@ -42,14 +42,6 @@ export default function AjustesScreen({ navigation }) {
     guardarAtajo(activo);
   };
 
-  const ROWS = [
-    { key: "password", label: "Cambiar contraseña", desc: "Actualizá tu clave de acceso", icon: "lock-closed-outline" },
-    { key: "notificaciones", label: "Configuración de notificaciones", desc: "Avisos de tareas y más", icon: "notifications-outline" },
-    { key: "integraciones", label: "Integraciones", desc: "Google Calendar", icon: "link-outline" },
-    { key: "facturacion", label: "Facturación (ARCA)", desc: "Emití facturas de este perfil", icon: "receipt-outline" },
-    { key: "donaciones", label: "Apoyar Growth 💚", desc: "Colaborá con el proyecto (es gratis)", icon: "heart-outline" },
-  ];
-
   const confirmLogout = () => {
     Alert.alert("Cerrar sesión", "¿Querés salir de tu cuenta?", [
       { text: "Cancelar", style: "cancel" },
@@ -92,123 +84,214 @@ export default function AjustesScreen({ navigation }) {
     }
   };
 
-  const SUPPORT_ROWS = [
+  // Qué grupo está desplegado (uno a la vez).
+  const [abierto, setAbierto] = useState(null);
+
+  // La lista de Ajustes: una fila por sección. Las que tienen `items` se
+  // despliegan ahí mismo; las que tienen `action` abren su hoja.
+  const SECCIONES = [
     {
-      key: "soporte",
-      label: "Ayuda y soporte",
-      desc: "Escribinos por email",
+      key: "cuenta",
+      label: "Cuenta",
+      icon: "person-outline",
+      items: [
+        {
+          key: "password",
+          label: "Cambiar contraseña",
+          desc: "Actualizá tu clave de acceso.",
+          icon: "lock-closed-outline",
+          action: () => setSection("password"),
+        },
+        {
+          key: "recover",
+          label: "Recuperar contraseña",
+          desc: "Te enviamos un email para restablecerla.",
+          icon: "key-outline",
+          action: recoverPassword,
+        },
+      ],
+    },
+    {
+      key: "notificaciones",
+      label: "Notificaciones",
+      icon: "notifications-outline",
+      action: () => setSection("notificaciones"),
+    },
+    {
+      key: "inicio",
+      label: "Pantalla de inicio",
+      icon: "phone-portrait-outline",
+      items: [
+        {
+          key: "atajo",
+          label: "Atajo a tu última sección",
+          desc: "Al abrir la app, una tarjeta para seguir donde lo dejaste.",
+          icon: "flash-outline",
+          toggle: true,
+        },
+      ],
+    },
+    {
+      key: "integraciones",
+      label: "Integraciones",
+      icon: "link-outline",
+      action: () => setSection("integraciones"),
+    },
+    {
+      key: "facturacion",
+      label: "Facturación (ARCA)",
+      icon: "receipt-outline",
+      action: () => setSection("facturacion"),
+    },
+    {
+      key: "ayuda",
+      label: "Ayuda y legal",
       icon: "help-buoy-outline",
-      action: () => Linking.openURL("mailto:soporte@growthmanager.app?subject=Soporte%20Growth%20Manager"),
+      items: [
+        {
+          key: "soporte",
+          label: "Ayuda y soporte",
+          desc: "Escribinos por email y te respondemos.",
+          icon: "mail-outline",
+          action: () => Linking.openURL("mailto:soporte@growthmanager.app?subject=Soporte%20Growth%20Manager"),
+        },
+        {
+          key: "privacy",
+          label: "Política de privacidad",
+          desc: "Qué datos guardamos y para qué.",
+          icon: "shield-checkmark-outline",
+          action: () => Linking.openURL("https://www.growthmanager.app/privacidad.html"),
+        },
+        {
+          key: "terms",
+          label: "Términos y condiciones",
+          desc: "Las reglas de uso de Growth.",
+          icon: "document-text-outline",
+          action: () => Linking.openURL("https://www.growthmanager.app/terminos.html"),
+        },
+        {
+          key: "review",
+          label: "Calificar la app",
+          desc: "Dejanos tu reseña en App Store.",
+          icon: "star-outline",
+          action: () => Linking.openURL("https://apps.apple.com/app/id6781464707?action=write-review"),
+        },
+      ],
     },
     {
-      key: "recover",
-      label: "Recuperar contraseña",
-      desc: "Te enviamos un email para restablecerla",
-      icon: "key-outline",
-      action: recoverPassword,
-    },
-    {
-      key: "privacy",
-      label: "Política de privacidad",
-      desc: "",
-      icon: "shield-checkmark-outline",
-      action: () => Linking.openURL("https://www.growthmanager.app/privacidad.html"),
-    },
-    {
-      key: "terms",
-      label: "Términos y condiciones",
-      desc: "",
-      icon: "document-text-outline",
-      action: () => Linking.openURL("https://www.growthmanager.app/terminos.html"),
-    },
-    {
-      key: "review",
-      label: "Calificar la app",
-      desc: "Dejanos tu reseña en App Store",
-      icon: "star-outline",
-      action: () => Linking.openURL("https://apps.apple.com/app/id6781464707?action=write-review"),
+      key: "donaciones",
+      label: "Apoyar Growth",
+      icon: "heart-outline",
+      action: () => setSection("donaciones"),
     },
   ];
 
   return (
     <View style={[styles.safe, { paddingBottom: insets.bottom }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
-          <Text style={styles.backText}>Volver</Text>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          hitSlop={10}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+        >
+          <Ionicons name="chevron-back" size={18} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Ajustes</Text>
-        <View style={{ width: 70 }} />
+        <View style={{ width: 34 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-        <View style={styles.card}>
-          {ROWS.map((r, i) => (
-            <TouchableOpacity
-              key={r.key}
-              style={[styles.row, i < ROWS.length - 1 && styles.rowBorder]}
-              onPress={() => setSection(r.key)}
-            >
-              <View style={styles.rowIcon}>
-                <Ionicons name={r.icon} size={20} color={colors.greenDark} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rowLabel}>{r.label}</Text>
-                <Text style={styles.rowDesc}>{r.desc}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-            </TouchableOpacity>
-          ))}
-        </View>
+      <ScrollView contentContainerStyle={{ paddingTop: 6, paddingBottom: 30 }}>
+        {SECCIONES.map((sec) => {
+          const desplegable = !!sec.items;
+          const estaAbierto = abierto === sec.key;
+          return (
+            <View key={sec.key}>
+              <TouchableOpacity
+                style={styles.row}
+                activeOpacity={0.7}
+                onPress={() => (desplegable ? setAbierto(estaAbierto ? null : sec.key) : sec.action())}
+                accessibilityRole="button"
+                accessibilityLabel={sec.label}
+                accessibilityState={desplegable ? { expanded: estaAbierto } : undefined}
+              >
+                <Ionicons name={sec.icon} size={19} color={colors.text} />
+                <Text style={styles.rowLabel}>{sec.label}</Text>
+                <Ionicons
+                  name={estaAbierto ? "chevron-down" : "chevron-forward"}
+                  size={15}
+                  color={colors.text}
+                />
+              </TouchableOpacity>
 
-        <Text style={styles.sectionLabel}>Pantalla de inicio</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={styles.rowIcon}>
-              <Ionicons name="flash-outline" size={20} color={colors.greenDark} />
+              {desplegable && estaAbierto ? (
+                <View style={styles.subBlock}>
+                  {sec.items.map((it, i) => {
+                    const cuerpo = (
+                      <>
+                        <Ionicons name={it.icon} size={18} color={colors.text} style={styles.subIcon} />
+                        <View style={[styles.subBody, i < sec.items.length - 1 && styles.subBorder]}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.subLabel}>{it.label}</Text>
+                            <Text style={styles.subDesc}>{it.desc}</Text>
+                          </View>
+                          {it.toggle ? (
+                            <Switch
+                              value={atajo}
+                              onValueChange={cambiarAtajo}
+                              trackColor={{ true: "#75f94c" }}
+                              accessibilityLabel={it.label}
+                            />
+                          ) : (
+                            <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+                          )}
+                        </View>
+                      </>
+                    );
+                    return it.toggle ? (
+                      <View key={it.key} style={styles.subRow}>
+                        {cuerpo}
+                      </View>
+                    ) : (
+                      <TouchableOpacity
+                        key={it.key}
+                        style={styles.subRow}
+                        activeOpacity={0.7}
+                        onPress={it.action}
+                        accessibilityRole="button"
+                        accessibilityLabel={it.label}
+                      >
+                        {cuerpo}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : null}
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Atajo a tu última sección</Text>
-              <Text style={styles.rowDesc}>
-                Al abrir la app, una tarjeta para seguir donde lo dejaste
-              </Text>
-            </View>
-            <Switch
-              value={atajo}
-              onValueChange={cambiarAtajo}
-              trackColor={{ true: "#75f94c" }}
-              accessibilityLabel="Atajo a tu última sección"
-            />
-          </View>
-        </View>
+          );
+        })}
 
-        <Text style={styles.sectionLabel}>Soporte y legal</Text>
-        <View style={styles.card}>
-          {SUPPORT_ROWS.map((r, i) => (
-            <TouchableOpacity
-              key={r.key}
-              style={[styles.row, i < SUPPORT_ROWS.length - 1 && styles.rowBorder]}
-              onPress={r.action}
-            >
-              <View style={styles.rowIcon}>
-                <Ionicons name={r.icon} size={20} color={colors.greenDark} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rowLabel}>{r.label}</Text>
-                {r.desc ? <Text style={styles.rowDesc}>{r.desc}</Text> : null}
-              </View>
-              <Ionicons name="open-outline" size={18} color={colors.muted} />
-            </TouchableOpacity>
-          ))}
-        </View>
+        <View style={styles.divider} />
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={confirmLogout}>
-          <Ionicons name="log-out-outline" size={20} color={colors.red} />
-          <Text style={styles.logoutText}>Cerrar sesión</Text>
+        <TouchableOpacity
+          style={styles.row}
+          activeOpacity={0.7}
+          onPress={confirmLogout}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar sesión"
+        >
+          <Ionicons name="log-out-outline" size={19} color="#E03625" />
+          <Text style={[styles.rowLabel, { color: "#E03625" }]}>Cerrar sesión</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.deleteBtn} onPress={confirmDeleteAccount}>
-          <Ionicons name="trash-outline" size={18} color={colors.red} />
+        <TouchableOpacity
+          style={styles.deleteBtn}
+          onPress={confirmDeleteAccount}
+          accessibilityRole="button"
+          accessibilityLabel="Eliminar cuenta"
+        >
+          <Ionicons name="trash-outline" size={14} color={colors.muted} />
           <Text style={styles.deleteText}>Eliminar cuenta</Text>
         </TouchableOpacity>
 
@@ -407,7 +490,7 @@ function FiscalModal({ visible, onClose, colors, styles }) {
 
           {msg ? <Text style={styles.msg}>{msg}</Text> : null}
           <TouchableOpacity style={[styles.primaryBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Guardar facturación</Text>}
+            {saving ? <ActivityIndicator color="#06210a" /> : <Text style={styles.primaryText}>Guardar facturación</Text>}
           </TouchableOpacity>
         </>
       )}
@@ -462,7 +545,7 @@ function PasswordModal({ visible, onClose, colors, styles }) {
       <TextInput style={styles.input} value={confirm} onChangeText={setConfirm} secureTextEntry placeholder="Repetir" placeholderTextColor={colors.muted} />
       {msg ? <Text style={styles.msg}>{msg}</Text> : null}
       <TouchableOpacity style={[styles.primaryBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-        {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Cambiar contraseña</Text>}
+        {saving ? <ActivityIndicator color="#06210a" /> : <Text style={styles.primaryText}>Cambiar contraseña</Text>}
       </TouchableOpacity>
     </SheetModal>
   );
@@ -569,7 +652,7 @@ function IntegracionesModalReal({ visible, onClose, colors, styles }) {
             <>
               <Text style={styles.integDesc}>Conectado como {status.email || "tu cuenta"}.</Text>
               <TouchableOpacity style={[styles.primaryBtn, busy && { opacity: 0.6 }]} onPress={sync} disabled={busy}>
-                {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Sincronizar ahora</Text>}
+                {busy ? <ActivityIndicator color="#06210a" /> : <Text style={styles.primaryText}>Sincronizar ahora</Text>}
               </TouchableOpacity>
               <TouchableOpacity style={styles.secondaryBtn} onPress={disconnect} disabled={busy}>
                 <Text style={styles.secondaryText}>Desconectar</Text>
@@ -581,7 +664,7 @@ function IntegracionesModalReal({ visible, onClose, colors, styles }) {
                 Conectá tu Google Calendar para sincronizar tus tareas con el calendario.
               </Text>
               <TouchableOpacity style={[styles.primaryBtn, busy && { opacity: 0.6 }]} onPress={connect} disabled={busy}>
-                {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Conectar Google Calendar</Text>}
+                {busy ? <ActivityIndicator color="#06210a" /> : <Text style={styles.primaryText}>Conectar Google Calendar</Text>}
               </TouchableOpacity>
             </>
           )}
@@ -733,8 +816,14 @@ function SheetModal({ visible, onClose, title, colors, styles, children }) {
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>{title}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={24} color={colors.muted} />
+            <TouchableOpacity
+              style={styles.sheetClose}
+              onPress={onClose}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar"
+            >
+              <Ionicons name="close" size={17} color={colors.text} />
             </TouchableOpacity>
           </View>
           <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
@@ -753,109 +842,105 @@ const makeStyles = (colors) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingHorizontal: 12,
-      paddingBottom: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.cardBorder,
-      backgroundColor: colors.card,
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+      backgroundColor: colors.bg,
     },
-    backBtn: { flexDirection: "row", alignItems: "center", gap: 2, width: 70 },
-    backText: { color: colors.text, fontWeight: "700", fontSize: 15 },
-    headerTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
-
-    card: {
-      backgroundColor: colors.card,
+    backBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      borderRadius: 18,
-      overflow: "hidden",
-    },
-    row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
-    rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
-    rowIcon: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: colors.greenSoft,
+      backgroundColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
     },
-    rowLabel: { color: colors.text, fontSize: 15, fontWeight: "800" },
-    rowDesc: { color: colors.muted, fontSize: 13, marginTop: 2 },
-    sectionLabel: {
-      color: colors.muted,
-      fontSize: 12,
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      marginTop: 22,
-      marginBottom: 10,
-      marginLeft: 4,
-    },
-    version: { color: colors.muted, fontSize: 12, textAlign: "center", marginTop: 18, opacity: 0.8 },
+    headerTitle: { color: colors.text, fontSize: 16, fontWeight: "500" },
 
-    logoutBtn: {
+    row: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      marginTop: 18,
-      paddingVertical: 14,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
+      gap: 12,
+      minHeight: 54,
+      paddingHorizontal: 20,
     },
-    logoutText: { color: colors.red, fontWeight: "800", fontSize: 15 },
+    rowLabel: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "400" },
+    // Lo que se despliega dentro de una sección: bloque apenas más oscuro,
+    // filas con título + explicación y una línea entre medio
+    subBlock: { backgroundColor: colors.cardSoft, marginHorizontal: 12, borderRadius: 4 },
+    subRow: { flexDirection: "row", alignItems: "center", paddingLeft: 16 },
+    subIcon: { width: 30 },
+    subBody: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 62,
+      paddingVertical: 11,
+      paddingRight: 14,
+      marginLeft: 6,
+    },
+    subBorder: { borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
+    subLabel: { color: colors.text, fontSize: 14, fontWeight: "500" },
+    subDesc: { color: colors.muted, fontSize: 11.5, fontWeight: "400", lineHeight: 16, marginTop: 2 },
+    divider: { height: 1, backgroundColor: colors.cardBorder, marginHorizontal: 20, marginVertical: 8 },
+    version: { color: colors.muted, fontSize: 11.5, fontWeight: "400", textAlign: "center", marginTop: 18 },
+
     deleteBtn: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
       gap: 7,
-      marginTop: 10,
-      paddingVertical: 12,
+      alignSelf: "flex-start",
+      marginLeft: 20,
+      paddingVertical: 10,
     },
-    deleteText: { color: colors.red, fontWeight: "700", fontSize: 14 },
+    deleteText: { color: colors.muted, fontWeight: "400", fontSize: 12.5 },
 
-    overlay: { flex: 1, backgroundColor: "rgba(11,20,15,0.4)", justifyContent: "flex-end" },
+    overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
     sheet: {
       backgroundColor: colors.bg,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
+      borderWidth: 1,
+      borderBottomWidth: 0,
+      borderColor: colors.cardBorder,
       maxHeight: "92%",
-      paddingTop: 8,
+      paddingTop: 6,
     },
     sheetHeader: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingHorizontal: 20,
-      paddingVertical: 14,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
     },
-    sheetTitle: { color: colors.text, fontSize: 20, fontWeight: "800" },
-    sheetBody: { paddingHorizontal: 20, paddingBottom: 40 },
-
-    label: {
-      color: colors.muted,
-      fontSize: 12,
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      marginTop: 16,
-      marginBottom: 8,
-    },
-    input: {
+    sheetTitle: { color: colors.text, fontSize: 16, fontWeight: "500" },
+    sheetClose: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
       backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sheetBody: { paddingHorizontal: 16, paddingBottom: 36 },
+
+    label: { color: colors.muted, fontSize: 12, fontWeight: "400", marginTop: 14, marginBottom: 6 },
+    input: {
       borderColor: colors.cardBorder,
       borderWidth: 1,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 13,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 11,
       color: colors.text,
-      fontSize: 16,
+      fontSize: 14.5,
+      fontWeight: "400",
     },
     inputDisabled: { opacity: 0.7 },
-    msg: { color: colors.greenDark, marginTop: 14, fontWeight: "600" },
+    msg: { color: colors.green, marginTop: 12, fontSize: 12.5, fontWeight: "400" },
 
     // Facturación (ARCA)
     switchRow: {
@@ -865,81 +950,82 @@ const makeStyles = (colors) =>
       gap: 12,
       marginTop: 6,
     },
-    switchLabel: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
+    switchLabel: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "400" },
     chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     chip: {
-      paddingVertical: 9,
-      paddingHorizontal: 14,
-      borderRadius: 999,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
     },
-    chipActive: { backgroundColor: colors.greenSoft, borderColor: colors.greenBorder },
-    chipText: { color: colors.muted, fontWeight: "700", fontSize: 13 },
-    chipTextActive: { color: colors.greenDark },
+    chipActive: { backgroundColor: "#75f94c", borderColor: "#75f94c" },
+    chipText: { color: colors.text, fontWeight: "400", fontSize: 12.5 },
+    chipTextActive: { color: "#06210a" },
     arcaBox: {
-      marginTop: 18,
+      marginTop: 16,
       gap: 10,
-      padding: 14,
-      borderRadius: 14,
+      padding: 12,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.cardSoft,
     },
-    arcaOk: { color: colors.greenDark, fontWeight: "800", fontSize: 15 },
-    arcaHint: { color: colors.muted, fontSize: 13.5, lineHeight: 20 },
+    arcaOk: { color: colors.green, fontWeight: "500", fontSize: 14 },
+    arcaHint: { color: colors.muted, fontSize: 12.5, fontWeight: "400", lineHeight: 18 },
     arcaActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
     ghostBtn: {
-      paddingVertical: 10,
-      paddingHorizontal: 16,
-      borderRadius: 12,
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
     },
-    ghostText: { color: colors.text, fontWeight: "700", fontSize: 13.5 },
+    ghostText: { color: colors.text, fontWeight: "400", fontSize: 12.5 },
     primaryBtn: {
-      marginTop: 22,
-      backgroundColor: colors.greenBright,
-      borderRadius: 14,
-      paddingVertical: 15,
+      marginTop: 20,
+      backgroundColor: "#75f94c",
+      borderRadius: 10,
+      height: 46,
       alignItems: "center",
+      justifyContent: "center",
     },
-    primaryText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+    primaryText: { color: "#06210a", fontSize: 14, fontWeight: "500" },
     comingSoon: { alignItems: "center", paddingVertical: 24, gap: 14 },
     comingSoonBadge: {
-      paddingHorizontal: 16,
-      paddingVertical: 7,
-      borderRadius: 999,
-      backgroundColor: colors.greenSoft,
-      color: colors.greenDark,
-      fontWeight: "800",
-      fontSize: 14,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      color: colors.text,
+      fontWeight: "400",
+      fontSize: 12,
       overflow: "hidden",
     },
     comingSoonText: {
       color: colors.muted,
-      fontSize: 14,
-      lineHeight: 21,
+      fontSize: 13,
+      fontWeight: "400",
+      lineHeight: 19,
       textAlign: "center",
       paddingHorizontal: 8,
     },
     secondaryBtn: {
       marginTop: 10,
-      borderRadius: 14,
-      paddingVertical: 13,
+      borderRadius: 10,
+      height: 44,
       alignItems: "center",
+      justifyContent: "center",
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
-    secondaryText: { color: colors.red, fontSize: 15, fontWeight: "800" },
+    secondaryText: { color: "#E03625", fontSize: 13.5, fontWeight: "400" },
 
     integHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
-    integTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
-    integDesc: { color: colors.muted, fontSize: 14, marginTop: 12, lineHeight: 20 },
+    integTitle: { color: colors.text, fontSize: 14.5, fontWeight: "500" },
+    integDesc: { color: colors.muted, fontSize: 13, fontWeight: "400", marginTop: 10, lineHeight: 19 },
     refreshBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 16 },
-    refreshText: { color: colors.greenDark, fontWeight: "700", fontSize: 13 },
+    refreshText: { color: colors.green, fontWeight: "400", fontSize: 12.5 },
 
     // Apoyar Growth (donaciones)
     // Capa decorativa detrás de las tarjetas de donación (íconos con glow).
@@ -950,10 +1036,10 @@ const makeStyles = (colors) =>
       textShadowOffset: { width: 0, height: 0 },
       textShadowRadius: 5,
     },
-    donarIntro: { color: colors.muted, fontSize: 14, lineHeight: 20, marginBottom: 16 },
+    donarIntro: { color: colors.muted, fontSize: 13, fontWeight: "400", lineHeight: 19, marginBottom: 14 },
     donarMetodo: {
       padding: 14,
-      borderRadius: 14,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: "rgba(93,199,45,0.28)",
       backgroundColor: "rgba(93,199,45,0.08)",
@@ -961,14 +1047,14 @@ const makeStyles = (colors) =>
       gap: 6,
     },
     donarMetodoHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-    donarMetodoTit: { color: colors.text, fontSize: 15, fontWeight: "800", flex: 1 },
+    donarMetodoTit: { color: colors.text, fontSize: 14, fontWeight: "500", flex: 1 },
     donarMetodoDesc: { color: colors.muted, fontSize: 12, lineHeight: 17 },
     donarValorRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
     donarValor: {
       flex: 1,
       color: colors.text,
       fontSize: 13,
-      fontWeight: "700",
+      fontWeight: "400",
       fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
       backgroundColor: "rgba(93,199,45,0.12)",
       borderRadius: 8,
@@ -981,9 +1067,9 @@ const makeStyles = (colors) =>
       gap: 4,
       paddingVertical: 8,
       paddingHorizontal: 12,
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: colors.greenBright,
     },
     donarCopiarOk: { backgroundColor: colors.greenSoft },
-    donarCopiarText: { color: "#06210a", fontSize: 13, fontWeight: "800" },
+    donarCopiarText: { color: "#06210a", fontSize: 12.5, fontWeight: "500" },
   });
