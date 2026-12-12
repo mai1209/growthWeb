@@ -45,15 +45,16 @@ const FRANJAS = [
   { key: "aperitivo", label: "Aperitivo", icon: "fast-food-outline" },
 ];
 const MACRO_COLORS = { carb: "#d6a92e", prot: "#e0703f", fat: "#3aa0e0" };
+const COLOR_KCAL = "#cf522a"; // naranja de la marca
 const META_PASOS_DEF = 8000;
 const META_AGUA_DEF = 2000; // ml
 const DIAS_SEMANA = ["D", "L", "M", "M", "J", "V", "S"];
 const MESES = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 const PERIODOS = [
-  { key: "dia", label: "D" },
-  { key: "semana", label: "S" },
-  { key: "mes", label: "M" },
-  { key: "anio", label: "A" },
+  { key: "dia", label: "Día" },
+  { key: "semana", label: "Sem" },
+  { key: "mes", label: "Mes" },
+  { key: "anio", label: "Año" },
 ];
 const NOMBRE_PERIODO = { dia: "Día", semana: "Semana", mes: "Mes", anio: "Año" };
 const ANIMOS = [
@@ -938,6 +939,31 @@ export default function SaludScreen() {
   const kcalPasosHoy = kcalDePasos(pasosHoyTotal, pesoActual);
   const pctAgua = Math.round((agua / metaAgua) * 100);
 
+  // ----- Balance del día (el mismo día que se está mirando en Comidas) -----
+  const pasosDelDia = fechaCal === hoy ? pasosHoyTotal : Number(pasosHistCombinado[fechaCal]) || 0;
+  const kcalPasosDia = kcalDePasos(pasosDelDia, pesoActual);
+  const actsDelDia = caminatas.filter((c) => c.fecha === fechaCal);
+  const kcalAPie = actsDelDia
+    .filter((c) => (c.tipo || "caminata") !== "bici")
+    .reduce((a, c) => a + (Number(c.kcal) || 0), 0);
+  const kcalBici = actsDelDia
+    .filter((c) => c.tipo === "bici")
+    .reduce((a, c) => a + (Number(c.kcal) || 0), 0);
+  // Los pasos de una caminata o carrera con GPS ya los cuenta el sensor: se toma
+  // el mayor de los dos para no sumar dos veces lo mismo. La bici sí se suma aparte.
+  const gastado = Math.round(Math.max(kcalPasosDia, kcalAPie) + kcalBici);
+
+  // Atajo de carga: copiar las comidas del día anterior al que se está mirando.
+  const comidasAnterior = comidasDias[addDays(fechaCal, -1)] || [];
+  const repetirAnterior = () => {
+    if (!comidasAnterior.length) return;
+    const base = Date.now();
+    const copia = comidasAnterior.map((c, i) => ({ ...c, id: `${base}${i}${Math.floor(Math.random() * 1000)}` }));
+    const arr = [...(comidasDias[fechaCal] || []), ...copia];
+    setComidasDias(persistirComidas({ ...comidasDias, [fechaCal]: arr }));
+    pushSalud({ comidas: { [fechaCal]: arr } });
+  };
+
   // ----- Tendencia por período (D/S/M/A) -----
   const buckets = useMemo(() => {
     const ahora = new Date();
@@ -997,8 +1023,8 @@ export default function SaludScreen() {
     },
   ];
   const METRICAS_CAL = [
-    { key: "kcal", label: "Calorías", color: "#e0703f", unidad: "kcal", getVal: (k) => (comidasDias[k] || []).reduce((a, c) => a + (Number(c.kcal) || 0), 0) },
-    { key: "agua", label: "Hidratación", color: "#3aa0e0", unidad: "ml", getVal: (k) => Number(aguaDias[k]) || 0 },
+    { key: "kcal", label: "Calorías", color: COLOR_KCAL, unidad: "kcal", vacio: "Cargá comidas para ver tu tendencia.", getVal: (k) => (comidasDias[k] || []).reduce((a, c) => a + (Number(c.kcal) || 0), 0) },
+    { key: "agua", label: "Hidratación", color: "#3aa0e0", unidad: "ml", vacio: "Sumá agua para ver tu tendencia.", getVal: (k) => Number(aguaDias[k]) || 0 },
   ];
 
   const renderTendencia = (metrics, sel, setSel) => {
@@ -1036,14 +1062,20 @@ export default function SaludScreen() {
             ))}
           </View>
         ) : null}
-        <View style={styles.tendResumen}>
-          <Text style={[styles.tendNum, { color: m.color }]}>{tend.promedio.toLocaleString("es-AR")}</Text>
-          <Text style={styles.tendUnidad}>{periodo === "dia" ? m.unidad : `${m.unidad} · promedio`}</Text>
-        </View>
-        {periodo === "dia" ? (
-          <Text style={styles.ringSub}>Elegí Semana, Mes o Año para ver la tendencia.</Text>
+        {tend.promedio > 0 ? (
+          <>
+            <View style={styles.tendResumen}>
+              <Text style={[styles.tendNum, { color: m.color }]}>{tend.promedio.toLocaleString("es-AR")}</Text>
+              <Text style={styles.tendUnidad}>{periodo === "dia" ? m.unidad : `${m.unidad} · promedio`}</Text>
+            </View>
+            {periodo === "dia" ? (
+              <Text style={styles.ringSub}>Elegí Semana, Mes o Año para ver la tendencia.</Text>
+            ) : (
+              <LineaTendencia points={tend.points} color={m.color} track={colors.muted} unidad={m.unidad} />
+            )}
+          </>
         ) : (
-          <LineaTendencia points={tend.points} color={m.color} track={colors.muted} unidad={m.unidad} />
+          <Text style={styles.aviso}>{m.vacio || "Todavía no hay datos en este período."}</Text>
         )}
       </View>
     );
@@ -1061,7 +1093,7 @@ export default function SaludScreen() {
         <View style={styles.headerRow}>
           <View style={styles.headerTitle}>
             <Ionicons
-              name={esCalorias ? "flash-outline" : "pulse-outline"}
+              name={esCalorias ? "flame-outline" : "pulse-outline"}
               size={22}
               color={colors.greenBright}
             />
@@ -1077,39 +1109,46 @@ export default function SaludScreen() {
 
         {esCalorias ? (
         <>
-        {renderTendencia(METRICAS_CAL, metricaCal, setMetricaCal)}
-        {/* ---- Nutrición (plan) ---- */}
+        {/* ---- Balance del día: lo comido, lo gastado y lo que queda ---- */}
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <View style={styles.cardHeadLeft}>
-              <Ionicons name="flame-outline" size={18} color={colors.red} />
-              <Text style={styles.cardTitle}>Nutrición</Text>
+              <Ionicons name="scale-outline" size={18} color={colors.greenDark} />
+              <Text style={styles.cardTitle}>
+                {fechaCal === hoy ? "Balance del día" : `Balance · ${fechaLabel(fechaCal, hoy)}`}
+              </Text>
             </View>
             <TouchableOpacity style={styles.metaBtn} onPress={() => setNutriOpen(true)}>
               <Ionicons name="create-outline" size={15} color={colors.text} />
-              <Text style={styles.metaBtnText}>{plan ? "Editar" : "Configurar"}</Text>
+              <Text style={styles.metaBtnText}>{plan ? "Editar plan" : "Configurar"}</Text>
             </TouchableOpacity>
           </View>
           {plan ? (
-            <View>
-              <Text style={styles.nutriKcal}>
-                {plan.kcal.toLocaleString("es-AR")} <Text style={styles.nutriKcalU}>kcal / día</Text>
-              </Text>
-              <View style={styles.nutriMacros}>
-                <View style={styles.nutriMacro}>
-                  <Text style={styles.nutriMacroN}>{plan.carbG}g</Text>
-                  <Text style={styles.nutriMacroL}>Carbos</Text>
+            <>
+              <View style={styles.balanceTiles}>
+                <View style={styles.balanceTile}>
+                  <Text style={styles.balanceLbl}>Comiste</Text>
+                  <Text style={[styles.balanceNum, { color: COLOR_KCAL }]}>{consumido.toLocaleString("es-AR")}</Text>
+                  <Text style={styles.balanceLbl}>kcal</Text>
                 </View>
-                <View style={styles.nutriMacro}>
-                  <Text style={styles.nutriMacroN}>{plan.protG}g</Text>
-                  <Text style={styles.nutriMacroL}>Proteína</Text>
+                <View style={[styles.balanceTile, styles.balanceTileMedio]}>
+                  <Text style={styles.balanceLbl}>Gastaste</Text>
+                  <Text style={[styles.balanceNum, { color: colors.greenBright }]}>{gastado.toLocaleString("es-AR")}</Text>
+                  <Text style={styles.balanceLbl}>kcal</Text>
                 </View>
-                <View style={styles.nutriMacro}>
-                  <Text style={styles.nutriMacroN}>{plan.fatG}g</Text>
-                  <Text style={styles.nutriMacroL}>Grasa</Text>
+                <View style={styles.balanceTile}>
+                  <Text style={styles.balanceLbl}>{restantes >= 0 ? "Te quedan" : "Te pasaste"}</Text>
+                  <Text style={[styles.balanceNum, restantes < 0 && { color: "#b68b35" }]}>
+                    {Math.abs(restantes).toLocaleString("es-AR")}
+                  </Text>
+                  <Text style={styles.balanceLbl}>kcal</Text>
                 </View>
               </View>
-            </View>
+              <Text style={styles.ringSub}>
+                Tu meta es de {plan.kcal.toLocaleString("es-AR")} kcal por día y ya contempla tu nivel de
+                actividad: lo gastado se muestra, pero no se suma a lo que te queda.
+              </Text>
+            </>
           ) : (
             <Text style={styles.ringSub}>
               Configurá tu peso, altura y objetivo para ver tu norma diaria de calorías.
@@ -1141,10 +1180,10 @@ export default function SaludScreen() {
           {plan ? (
             <>
               <View style={styles.comidasTop}>
-                <Ring percent={consumidoPct} size={116} stroke={6} color={colors.red} track={colors.cardBorder}>
+                <Ring percent={consumidoPct} size={116} stroke={6} color={COLOR_KCAL} track={colors.cardBorder}>
                   <View style={styles.ringCenter}>
-                    <Text style={styles.ringBig}>{restantes.toLocaleString("es-AR")}</Text>
-                    <Text style={styles.ringSub}>kcal restantes</Text>
+                    <Text style={styles.ringBig}>{consumido.toLocaleString("es-AR")}</Text>
+                    <Text style={styles.ringSub}>de {plan.kcal.toLocaleString("es-AR")} kcal</Text>
                   </View>
                 </Ring>
                 <View style={{ flex: 1, gap: 10 }}>
@@ -1153,6 +1192,16 @@ export default function SaludScreen() {
                   <MacroBar label="Grasa" val={consFat} meta={plan.fatG} color={MACRO_COLORS.fat} track={colors.cardBorder} styles={styles} />
                 </View>
               </View>
+
+              {/* Atajo: si el día está vacío y el anterior tiene comidas, se pueden copiar */}
+              {comidasDelDia.length === 0 && comidasAnterior.length > 0 ? (
+                <TouchableOpacity style={[styles.metaBtn, styles.repetirBtn]} onPress={repetirAnterior}>
+                  <Ionicons name="repeat-outline" size={15} color={colors.text} />
+                  <Text style={styles.metaBtnText}>
+                    {fechaCal === hoy ? "Repetir lo de ayer" : "Repetir el día anterior"}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
 
               {FRANJAS.map((f) => {
                 const items = comidasDelDia.filter((c) => c.franja === f.key);
@@ -1205,7 +1254,7 @@ export default function SaludScreen() {
           </View>
 
           <View style={styles.pasosBody}>
-            <Ring percent={pctAgua} stroke={6} color="#3aa0e0" track={colors.cardBorder}>
+            <Ring percent={pctAgua} size={116} stroke={6} color="#3aa0e0" track={colors.cardBorder}>
               <View style={styles.ringCenter}>
                 <Text style={styles.ringBig}>{agua}</Text>
                 <Text style={styles.ringSub}>de {metaAgua} ml</Text>
@@ -1236,6 +1285,8 @@ export default function SaludScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {renderTendencia(METRICAS_CAL, metricaCal, setMetricaCal)}
         </>
         ) : (
         <>
@@ -1579,24 +1630,20 @@ const makeStyles = (colors) =>
       gap: 2,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      borderRadius: 999,
+      borderRadius: 8,
       padding: 2,
     },
-    periodoBtn: { width: 30, height: 26, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-    periodoBtnOn: { backgroundColor: colors.greenBright },
-    periodoText: { color: colors.muted, fontSize: 12, fontWeight: "500" },
-    periodoTextOn: { color: "#06210a" },
     dateNav: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      borderRadius: 999,
+      borderRadius: 8,
       paddingHorizontal: 4,
       paddingVertical: 2,
     },
-    dateBtn: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+    dateBtn: { width: 26, height: 26, borderRadius: 6, alignItems: "center", justifyContent: "center" },
     dateText: {
       minWidth: 78,
       textAlign: "center",
@@ -1609,7 +1656,7 @@ const makeStyles = (colors) =>
     metricaChip: {
       paddingHorizontal: 12,
       paddingVertical: 6,
-      borderRadius: 999,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
@@ -1796,7 +1843,7 @@ const makeStyles = (colors) =>
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
-    periodoBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 6 },
+    periodoBtn: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 6 },
     periodoBtnOn: { backgroundColor: colors.greenBright },
     periodoText: { color: colors.muted, fontSize: 12, fontWeight: "500" },
     periodoTextOn: { color: "#06210a" },
@@ -1830,19 +1877,20 @@ const makeStyles = (colors) =>
     },
     verTodosText: { color: colors.greenDark, fontSize: 13, fontWeight: "400" },
 
-    nutriKcal: { color: colors.text, fontSize: 30, fontWeight: "500" },
-    nutriKcalU: { color: colors.muted, fontSize: 15, fontWeight: "500" },
-    nutriMacros: { flexDirection: "row", gap: 12, marginTop: 10 },
-    nutriMacro: {
-      flex: 1,
-      alignItems: "center",
-      gap: 2,
-      paddingVertical: 10,
-      borderRadius: 12,
-      backgroundColor: colors.cardSoft,
+    // Balance del día: tres valores en una sola fila, separados por una línea fina
+    balanceTiles: {
+      flexDirection: "row",
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
+      overflow: "hidden",
     },
-    nutriMacroN: { color: colors.text, fontSize: 16, fontWeight: "500" },
-    nutriMacroL: { color: colors.muted, fontSize: 11, fontWeight: "500" },
+    balanceTile: { flex: 1, alignItems: "center", gap: 2, paddingVertical: 12 },
+    balanceTileMedio: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.cardBorder },
+    balanceNum: { color: colors.text, fontSize: 21, fontWeight: "500" },
+    balanceLbl: { color: colors.muted, fontSize: 11, fontWeight: "400" },
+    repetirBtn: { alignSelf: "flex-start" },
 
     comidasTop: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 4 },
     macroBarTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
