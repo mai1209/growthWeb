@@ -3515,22 +3515,26 @@
 }
 
 /* Ventana "Día seleccionado": los dos botones van uno al lado del otro,
-   más cuadrados, con el ícono arriba del texto. */
+   más cuadrados, con el ícono y el texto en la misma línea, centrados. */
 .dayActionSheet .dayActionButtons {
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
 .dayActionSheet .dayActionPrimary,
 .dayActionSheet .dayActionSecondary {
-  flex-direction: column;
-  gap: 0.4rem;
-  min-height: 72px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 64px;
   padding: 0.6rem 0.5rem;
   text-align: center;
-  line-height: 1.2;
+  line-height: 1;
 }
 .dayActionSheet .dayActionPrimary svg,
 .dayActionSheet .dayActionSecondary svg {
-  width: 17px;
-  height: 17px;
+  flex: none;
+  display: block;
+  width: 15px;
+  height: 15px;
 }
