@@ -57,6 +57,8 @@ const areasSugeridas = (metas) => {
 // Colores por plazo (los mismos que la web).
 const PLAZO_COLORS = { corto: "#5b8ad6", mediano: "#c9a23a", largo: "#b06ad6" };
 const VERDE = "#75f94c";
+const VERDE_TXT = "#06210a";
+const ROJO = "#E03625";
 
 // Primera letra en mayúscula (los títulos se muestran así en la web).
 const capitalizar = (t) => {
@@ -121,6 +123,14 @@ const dueLabel = (m) => {
 };
 
 const fmtNum = (n) => Number(n || 0).toLocaleString("es-AR");
+
+// Un símbolo ($, €, %) va pegado adelante; una palabra (km, libros) va atrás.
+const esSimbolo = (u) => /^[^\p{L}\p{N}]{1,3}$/u.test(String(u || "").trim());
+const conUnidad = (n, unidad) => {
+  const u = String(unidad || "").trim();
+  if (!u) return fmtNum(n);
+  return esSimbolo(u) ? `${u}${fmtNum(n)}` : `${fmtNum(n)} ${u}`;
+};
 
 const horizonteLabel = (value) => HORIZONTES.find((h) => h.value === value)?.label || value;
 
@@ -222,13 +232,26 @@ export default function MetasScreen() {
   };
 
   const borrarHito = (meta, indice) => {
-    const hitos = meta.hitos.filter((_, i) => i !== indice);
-    reemplazar({ ...meta, hitos });
-    actualizar(meta, { hitos });
+    const hito = meta.hitos[indice];
+    if (!hito) return;
+    Alert.alert("Borrar hito", `¿Borrar "${hito.texto}"?`, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Borrar",
+        style: "destructive",
+        onPress: () => {
+          const hitos = meta.hitos.filter((_, i) => i !== indice);
+          reemplazar({ ...meta, hitos });
+          actualizar(meta, { hitos });
+        },
+      },
+    ]);
   };
 
   const registrarAvance = (meta) => {
-    const valor = Number(numeroNuevo);
+    const texto = String(numeroNuevo).trim().replace(",", ".");
+    if (!texto) return; // vacío no es cero: no pisa el avance
+    const valor = Number(texto);
     if (!Number.isFinite(valor)) return;
     setNumeroNuevo("");
     reemplazar({ ...meta, actualNumero: valor });
@@ -365,7 +388,9 @@ export default function MetasScreen() {
       return `${hechos} de ${(m.hitos || []).length} hitos`;
     }
     if (m.medicion === "numero") {
-      return `${m.unidad}${fmtNum(m.actualNumero)} de ${m.unidad}${fmtNum(m.objetivoNumero)}`;
+      return esSimbolo(m.unidad)
+        ? `${conUnidad(m.actualNumero, m.unidad)} de ${conUnidad(m.objetivoNumero, m.unidad)}`
+        : `${fmtNum(m.actualNumero)} de ${conUnidad(m.objetivoNumero, m.unidad)}`;
     }
     return "Avance manual";
   };
@@ -466,28 +491,54 @@ export default function MetasScreen() {
   const renderDetalle = () => {
     const meta = detalle;
     const progreso = progressOf(meta);
-    const todosHechos =
-      meta.medicion === "hitos" && meta.hitos.length > 0 && meta.hitos.every((h) => h.hecho);
+    const hitos = meta.hitos || [];
+    const hechos = hitos.filter((h) => h.hecho).length;
+    const todosHechos = meta.medicion === "hitos" && hitos.length > 0 && hechos === hitos.length;
+    const dias = daysUntil(meta.fechaObjetivo);
+    const vencida = meta.estado === "activa" && dias !== null && dias < 0;
+    const manual = Number(meta.progresoManual) || 0;
 
     return (
       <Modal visible animationType="slide" onRequestClose={() => setDetalle(null)}>
         <View style={[styles.modalSafe, { paddingTop: insets.top }]}>
           <View style={styles.modalHead}>
-            <TouchableOpacity onPress={() => setDetalle(null)} style={styles.backBtn}>
-              <Ionicons name="chevron-back" size={22} color={colors.text} />
+            <TouchableOpacity
+              onPress={() => setDetalle(null)}
+              style={styles.headBtn}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+            >
+              <Ionicons name="chevron-back" size={18} color={colors.text} />
             </TouchableOpacity>
-            <View style={{ flex: 1 }} />
-            <TouchableOpacity style={styles.iconBtn} onPress={() => abrirEditar(meta)}>
-              <Ionicons name="pencil" size={18} color={colors.muted} />
+            <Text style={styles.modalTitulo} numberOfLines={1}>
+              Meta
+            </Text>
+            <TouchableOpacity
+              style={styles.headBtn}
+              onPress={() => abrirEditar(meta)}
+              accessibilityRole="button"
+              accessibilityLabel="Editar meta"
+            >
+              <Ionicons name="pencil-outline" size={16} color={colors.text} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.iconBtn} onPress={() => eliminar(meta)}>
-              <Ionicons name="trash-outline" size={18} color={colors.red} />
+            <TouchableOpacity
+              style={styles.headBtn}
+              onPress={() => eliminar(meta)}
+              accessibilityRole="button"
+              accessibilityLabel="Eliminar meta"
+            >
+              <Ionicons name="trash-outline" size={16} color={ROJO} />
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={[styles.modalScroll, { paddingBottom: insets.bottom + 28 }]}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
+          >
             <View style={styles.cardTop}>
-              <View style={[styles.pill, { backgroundColor: `${PLAZO_COLORS[meta.horizonte]}29` }]}>
+              <View style={styles.pill}>
                 <Text style={[styles.pillText, { color: PLAZO_COLORS[meta.horizonte] }]}>
                   {horizonteLabel(meta.horizonte)}
                 </Text>
@@ -497,36 +548,61 @@ export default function MetasScreen() {
                   <Text style={styles.pillAreaText}>{meta.area}</Text>
                 </View>
               ) : null}
+              {meta.estado === "pausada" || meta.estado === "no_cumplida" ? (
+                <View style={styles.pillArea}>
+                  <Text style={styles.pillAreaText}>
+                    {meta.estado === "pausada" ? "En pausa" : "No cumplida"}
+                  </Text>
+                </View>
+              ) : null}
             </View>
 
-            <Text style={styles.detalleTitulo}>{meta.titulo}</Text>
+            <Text style={styles.detalleTitulo}>{capitalizar(meta.titulo)}</Text>
             {meta.descripcion ? <Text style={styles.detalleDesc}>{meta.descripcion}</Text> : null}
-            <Text style={styles.detalleDue}>{dueLabel(meta)}</Text>
 
-            {renderProgress(progreso)}
+            <View style={styles.detalleAvance}>
+              {renderProgress(progreso)}
+              <Text style={[styles.due, vencida && { color: ROJO }]}>{dueLabel(meta)}</Text>
+            </View>
 
             {meta.medicion === "hitos" ? (
               <View style={styles.box}>
-                <Text style={styles.boxLabel}>HITOS</Text>
-                {meta.hitos.length === 0 ? (
+                <View style={styles.boxHead}>
+                  <Text style={styles.boxLabel}>Hitos</Text>
+                  {hitos.length ? (
+                    <Text style={styles.boxLabel}>
+                      {hechos} de {hitos.length}
+                    </Text>
+                  ) : null}
+                </View>
+                {hitos.length === 0 ? (
                   <Text style={styles.boxVacio}>
                     Sumá pasos chicos: hacen que la meta grande se sienta alcanzable.
                   </Text>
                 ) : (
-                  meta.hitos.map((hito, indice) => (
-                    <View key={indice} style={styles.hitoRow}>
+                  hitos.map((hito, indice) => (
+                    <View key={indice} style={[styles.hitoRow, indice === 0 && styles.hitoRowPrimero]}>
                       <View style={styles.hitoItem}>
                         <TouchableOpacity
                           style={[styles.hitoCheck, hito.hecho && styles.hitoCheckOn]}
                           onPress={() => toggleHito(meta, indice)}
+                          hitSlop={8}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: !!hito.hecho }}
+                          accessibilityLabel={hito.texto}
                         >
-                          {hito.hecho ? <Ionicons name="checkmark" size={14} color="#0e1a0e" /> : null}
+                          {hito.hecho ? <Ionicons name="checkmark" size={13} color={VERDE_TXT} /> : null}
                         </TouchableOpacity>
                         <Text style={[styles.hitoTexto, hito.hecho && styles.hitoHecho]}>
                           {hito.texto}
                         </Text>
-                        <TouchableOpacity onPress={() => borrarHito(meta, indice)} hitSlop={8}>
-                          <Ionicons name="trash-outline" size={16} color={colors.muted} />
+                        <TouchableOpacity
+                          onPress={() => borrarHito(meta, indice)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Borrar hito ${hito.texto}`}
+                        >
+                          <Ionicons name="trash-outline" size={15} color={colors.muted} />
                         </TouchableOpacity>
                       </View>
                       {hito.taskId ? (
@@ -537,9 +613,8 @@ export default function MetasScreen() {
                       ) : (
                         <TouchableOpacity
                           style={styles.hitoAddTarea}
-                          onPress={() =>
-                            setTaskLink({ meta, indice, texto: hito.texto })
-                          }
+                          onPress={() => setTaskLink({ meta, indice, texto: hito.texto })}
+                          accessibilityRole="button"
                         >
                           <Ionicons name="add" size={13} color={colors.green} />
                           <Text style={styles.hitoAddTareaText}>Agregar a tarea</Text>
@@ -555,29 +630,31 @@ export default function MetasScreen() {
                     onChangeText={setHitoNuevo}
                     placeholder="Nuevo hito…"
                     placeholderTextColor={colors.muted}
+                    returnKeyType="done"
                     onSubmitEditing={() => agregarHito(meta)}
                   />
-                  <TouchableOpacity style={styles.btnChico} onPress={() => agregarHito(meta)}>
-                    <Ionicons name="add" size={16} color={colors.green} />
+                  <TouchableOpacity
+                    style={[styles.btnChico, !hitoNuevo.trim() && { opacity: 0.5 }]}
+                    onPress={() => agregarHito(meta)}
+                    disabled={!hitoNuevo.trim()}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="add" size={15} color={colors.text} />
                     <Text style={styles.btnChicoText}>Agregar</Text>
                   </TouchableOpacity>
                 </View>
                 {todosHechos && meta.estado === "activa" ? (
-                  <Text style={styles.festejo}>🎉 ¡Todos los hitos cumplidos! Marcala como completada.</Text>
+                  <Text style={styles.festejo}>Todos los hitos cumplidos. Ya podés marcarla como completada.</Text>
                 ) : null}
               </View>
             ) : null}
 
             {meta.medicion === "numero" ? (
               <View style={styles.box}>
-                <Text style={styles.boxLabel}>AVANCE</Text>
+                <Text style={styles.boxLabel}>Avance</Text>
                 <Text style={styles.numeroActual}>
-                  {meta.unidad}
-                  {fmtNum(meta.actualNumero)}{" "}
-                  <Text style={styles.numeroObjetivo}>
-                    de {meta.unidad}
-                    {fmtNum(meta.objetivoNumero)}
-                  </Text>
+                  {esSimbolo(meta.unidad) ? conUnidad(meta.actualNumero, meta.unidad) : fmtNum(meta.actualNumero)}{" "}
+                  <Text style={styles.numeroObjetivo}>de {conUnidad(meta.objetivoNumero, meta.unidad)}</Text>
                 </Text>
                 <View style={styles.addRow}>
                   <TextInput
@@ -585,13 +662,19 @@ export default function MetasScreen() {
                     value={numeroNuevo}
                     onChangeText={setNumeroNuevo}
                     keyboardType="numeric"
-                    placeholder="Nuevo valor acumulado"
+                    placeholder="Nuevo total acumulado"
                     placeholderTextColor={colors.muted}
+                    returnKeyType="done"
                     onSubmitEditing={() => registrarAvance(meta)}
                   />
-                  <TouchableOpacity style={styles.btnChico} onPress={() => registrarAvance(meta)}>
-                    <Ionicons name="checkmark" size={16} color={colors.green} />
-                    <Text style={styles.btnChicoText}>Registrar</Text>
+                  <TouchableOpacity
+                    style={[styles.btnChico, !numeroNuevo.trim() && { opacity: 0.5 }]}
+                    onPress={() => registrarAvance(meta)}
+                    disabled={!numeroNuevo.trim()}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="checkmark" size={15} color={colors.text} />
+                    <Text style={styles.btnChicoText}>Guardar</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -599,14 +682,26 @@ export default function MetasScreen() {
 
             {meta.medicion === "manual" ? (
               <View style={styles.box}>
-                <Text style={styles.boxLabel}>AVANCE MANUAL</Text>
+                <Text style={styles.boxLabel}>Avance manual</Text>
                 <View style={styles.manualRow}>
-                  <TouchableOpacity style={styles.manualBtn} onPress={() => ajustarManual(meta, -5)}>
-                    <Ionicons name="remove" size={18} color={colors.text} />
+                  <TouchableOpacity
+                    style={[styles.manualBtn, manual <= 0 && { opacity: 0.4 }]}
+                    onPress={() => ajustarManual(meta, -5)}
+                    disabled={manual <= 0}
+                    accessibilityRole="button"
+                    accessibilityLabel="Bajar 5%"
+                  >
+                    <Ionicons name="remove" size={17} color={colors.text} />
                   </TouchableOpacity>
-                  <Text style={styles.manualValor}>{meta.progresoManual || 0}%</Text>
-                  <TouchableOpacity style={styles.manualBtn} onPress={() => ajustarManual(meta, 5)}>
-                    <Ionicons name="add" size={18} color={colors.text} />
+                  <Text style={styles.manualValor}>{manual}%</Text>
+                  <TouchableOpacity
+                    style={[styles.manualBtn, manual >= 100 && { opacity: 0.4 }]}
+                    onPress={() => ajustarManual(meta, 5)}
+                    disabled={manual >= 100}
+                    accessibilityRole="button"
+                    accessibilityLabel="Subir 5%"
+                  >
+                    <Ionicons name="add" size={17} color={colors.text} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -618,15 +713,19 @@ export default function MetasScreen() {
                   <TouchableOpacity
                     style={styles.btnCompletar}
                     onPress={() => cambiarEstado(meta, "completada")}
+                    accessibilityRole="button"
                   >
-                    <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
-                    <Text style={styles.btnCompletarText}>Marcar completada</Text>
+                    <Ionicons name="checkmark-circle-outline" size={17} color={VERDE_TXT} />
+                    <Text style={styles.btnCompletarText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      Marcar completada
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.btnSecundario}
                     onPress={() => cambiarEstado(meta, "pausada")}
+                    accessibilityRole="button"
                   >
-                    <Ionicons name="pause" size={16} color={colors.muted} />
+                    <Ionicons name="pause" size={15} color={colors.text} />
                     <Text style={styles.btnSecundarioText}>Pausar</Text>
                   </TouchableOpacity>
                 </>
@@ -634,8 +733,9 @@ export default function MetasScreen() {
                 <TouchableOpacity
                   style={styles.btnCompletar}
                   onPress={() => cambiarEstado(meta, "activa")}
+                  accessibilityRole="button"
                 >
-                  <Ionicons name="play" size={16} color="#fff" />
+                  <Ionicons name="play" size={15} color={VERDE_TXT} />
                   <Text style={styles.btnCompletarText}>
                     {meta.estado === "completada" ? "Reabrir meta" : "Reactivar"}
                   </Text>
@@ -653,11 +753,18 @@ export default function MetasScreen() {
     <Modal visible animationType="slide" onRequestClose={() => setForm(null)}>
       <View style={[styles.modalSafe, { paddingTop: insets.top }]}>
         <View style={styles.modalHead}>
-          <TouchableOpacity onPress={() => setForm(null)} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={22} color={colors.text} />
+          <TouchableOpacity
+            onPress={() => setForm(null)}
+            style={styles.headBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+          >
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
           </TouchableOpacity>
-          <Text style={styles.modalTitulo}>{form.id ? "Editar meta" : "Nueva meta"}</Text>
-          <View style={{ width: 30 }} />
+          <Text style={styles.modalTitulo} numberOfLines={1}>
+            {form.id ? "Editar meta" : "Nueva meta"}
+          </Text>
         </View>
 
         <KeyboardAvoidingView
@@ -770,7 +877,7 @@ export default function MetasScreen() {
                 />
                 <View style={styles.addRow}>
                   <TouchableOpacity style={styles.btnChico} onPress={confirmarAreaNueva}>
-                    <Ionicons name="checkmark" size={16} color={colors.green} />
+                    <Ionicons name="checkmark" size={15} color={colors.text} />
                     <Text style={styles.btnChicoText}>Agregar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => setAreaNueva(null)} hitSlop={8}>
@@ -795,7 +902,7 @@ export default function MetasScreen() {
                   style={styles.btnChico}
                   onPress={() => setForm({ ...form, fechaObjetivo: "" })}
                 >
-                  <Ionicons name="close" size={16} color={colors.muted} />
+                  <Ionicons name="close" size={15} color={colors.text} />
                   <Text style={styles.btnChicoText}>Quitar</Text>
                 </TouchableOpacity>
               ) : null}
@@ -826,7 +933,7 @@ export default function MetasScreen() {
                     style={styles.dateListoBtn}
                     onPress={() => setShowDatePicker(false)}
                   >
-                    <Ionicons name="checkmark" size={16} color="#fff" />
+                    <Ionicons name="checkmark" size={15} color={VERDE_TXT} />
                     <Text style={styles.dateListoText}>Listo</Text>
                   </TouchableOpacity>
                 ) : null}
@@ -851,7 +958,7 @@ export default function MetasScreen() {
 
             {form.medicion === "numero" ? (
               <View style={styles.numRow}>
-                <View style={{ flex: 1 }}>
+                <View style={styles.numCampo}>
                   <Text style={styles.campoLabel}>Objetivo</Text>
                   <TextInput
                     style={styles.input}
@@ -862,7 +969,7 @@ export default function MetasScreen() {
                     placeholderTextColor={colors.muted}
                   />
                 </View>
-                <View style={{ flex: 1 }}>
+                <View style={styles.numCampo}>
                   <Text style={styles.campoLabel}>Llevás</Text>
                   <TextInput
                     style={styles.input}
@@ -873,7 +980,7 @@ export default function MetasScreen() {
                     placeholderTextColor={colors.muted}
                   />
                 </View>
-                <View style={{ width: 90 }}>
+                <View style={styles.numCampoUnidad}>
                   <Text style={styles.campoLabel}>Unidad</Text>
                   <TextInput
                     style={styles.input}
@@ -909,7 +1016,7 @@ export default function MetasScreen() {
                       }
                       hitSlop={8}
                     >
-                      <Ionicons name="trash-outline" size={18} color={colors.muted} />
+                      <Ionicons name="trash-outline" size={16} color={colors.muted} />
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -917,7 +1024,7 @@ export default function MetasScreen() {
                   style={[styles.btnChico, { alignSelf: "flex-start" }]}
                   onPress={() => setForm({ ...form, hitos: [...form.hitos, { texto: "", hecho: false }] })}
                 >
-                  <Ionicons name="add" size={16} color={colors.green} />
+                  <Ionicons name="add" size={15} color={colors.text} />
                   <Text style={styles.btnChicoText}>Agregar hito</Text>
                 </TouchableOpacity>
               </>
@@ -1400,87 +1507,97 @@ const makeStyles = (colors) =>
     vacioBox: {
       alignItems: "center",
       gap: 6,
-      paddingVertical: 34,
+      paddingVertical: 30,
       paddingHorizontal: 18,
-      borderRadius: 16,
+      borderRadius: 12,
       borderWidth: 1,
       borderStyle: "dashed",
       borderColor: colors.cardBorder,
     },
-    vacioTitulo: { color: colors.text, fontSize: 15, fontWeight: "800" },
-    vacioTexto: { color: colors.muted, fontSize: 12.5, textAlign: "center", lineHeight: 17 },
+    vacioTitulo: { color: colors.text, fontSize: 14, fontWeight: "500" },
+    vacioTexto: { color: colors.muted, fontSize: 12.5, fontWeight: "400", textAlign: "center", lineHeight: 17 },
 
-    /* Modales */
+    /* Modales (detalle y formulario) */
     modalSafe: { flex: 1, backgroundColor: colors.bg },
     modalHead: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 12,
+      gap: 8,
+      paddingHorizontal: 16,
       paddingVertical: 10,
     },
-    backBtn: { padding: 4 },
-    modalTitulo: { flex: 1, textAlign: "center", color: colors.text, fontSize: 16, fontWeight: "800" },
-    iconBtn: { padding: 8 },
-    modalScroll: { paddingHorizontal: 16, paddingBottom: 40, gap: 10 },
+    headBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    modalTitulo: { flex: 1, marginLeft: 2, color: colors.text, fontSize: 16, fontWeight: "500" },
+    modalScroll: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 40, gap: 10 },
 
-    detalleTitulo: { color: colors.text, fontSize: 21, fontWeight: "800", lineHeight: 27 },
-    detalleDesc: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
-    detalleDue: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+    detalleTitulo: { color: colors.text, fontSize: 18, fontWeight: "500", lineHeight: 24 },
+    detalleDesc: { color: colors.muted, fontSize: 13, fontWeight: "400", lineHeight: 19 },
+    detalleAvance: { gap: 7, marginTop: 2 },
+    boxHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
 
-    hitoRow: { gap: 4 },
+    hitoRow: { gap: 5, paddingTop: 9, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+    hitoRowPrimero: { paddingTop: 0, borderTopWidth: 0 },
     hitoItem: { flexDirection: "row", alignItems: "center", gap: 9 },
     hitoAddTarea: {
       flexDirection: "row",
       alignItems: "center",
       gap: 3,
       alignSelf: "flex-start",
-      marginLeft: 31,
+      marginLeft: 29,
       paddingHorizontal: 8,
       paddingVertical: 3,
-      borderRadius: 999,
+      borderRadius: 6,
       borderWidth: 1,
-      borderStyle: "dashed",
       borderColor: colors.greenBorder,
     },
-    hitoAddTareaText: { color: colors.green, fontSize: 11, fontWeight: "700" },
+    hitoAddTareaText: { color: colors.green, fontSize: 11, fontWeight: "400" },
     hitoEnTareas: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 3,
+      gap: 4,
       alignSelf: "flex-start",
-      marginLeft: 31,
+      marginLeft: 29,
     },
-    hitoEnTareasText: { color: colors.green, fontSize: 11, fontWeight: "700" },
+    hitoEnTareasText: { color: colors.green, fontSize: 11, fontWeight: "400" },
     hitoCheck: {
-      width: 22,
-      height: 22,
-      borderRadius: 7,
-      borderWidth: 2,
+      width: 20,
+      height: 20,
+      borderRadius: 6,
+      borderWidth: 1.5,
       borderColor: colors.muted,
       alignItems: "center",
       justifyContent: "center",
     },
-    hitoCheckOn: { backgroundColor: colors.greenBright, borderColor: colors.greenBright },
-    hitoTexto: { flex: 1, color: colors.text, fontSize: 14 },
+    hitoCheckOn: { backgroundColor: VERDE, borderColor: VERDE },
+    hitoTexto: { flex: 1, color: colors.text, fontSize: 13.5, fontWeight: "400", lineHeight: 18 },
     hitoHecho: { color: colors.muted, textDecorationLine: "line-through" },
 
     addRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     input: {
-      minHeight: 42,
+      minHeight: 40,
       paddingHorizontal: 12,
-      paddingVertical: 9,
-      borderRadius: 12,
+      paddingVertical: 8,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       backgroundColor: colors.card,
       color: colors.text,
-      fontSize: 14,
+      fontSize: 13.5,
+      fontWeight: "400",
     },
     inputMultiline: { minHeight: 64, textAlignVertical: "top" },
     dateBtn: { flex: 1, flexDirection: "row", alignItems: "center", gap: 7 },
     datePickerBox: {
-      borderRadius: 14,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       backgroundColor: colors.card,
@@ -1492,43 +1609,43 @@ const makeStyles = (colors) =>
       alignItems: "center",
       gap: 5,
       paddingHorizontal: 22,
-      paddingVertical: 9,
-      borderRadius: 999,
-      backgroundColor: colors.greenBright,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: VERDE,
     },
-    dateListoText: { color: "#fff", fontSize: 13, fontWeight: "800" },
-    dateText: { color: colors.text, fontSize: 14, fontWeight: "600" },
-    datePlaceholder: { color: colors.muted, fontSize: 14 },
+    dateListoText: { color: VERDE_TXT, fontSize: 13, fontWeight: "500" },
+    dateText: { color: colors.text, fontSize: 13.5, fontWeight: "400" },
+    datePlaceholder: { color: colors.muted, fontSize: 13.5, fontWeight: "400" },
 
     btnChico: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 11,
-      paddingVertical: 9,
+      height: 40,
       borderRadius: 10,
       borderWidth: 1,
-      borderStyle: "dashed",
       borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
     },
-    btnChicoText: { color: colors.muted, fontSize: 12.5, fontWeight: "700" },
+    btnChicoText: { color: colors.text, fontSize: 12.5, fontWeight: "400" },
 
-    festejo: { color: colors.green, fontSize: 13, fontWeight: "700" },
-    numeroActual: { color: colors.text, fontSize: 20, fontWeight: "800" },
-    numeroObjetivo: { color: colors.muted, fontSize: 13, fontWeight: "600" },
+    festejo: { color: colors.green, fontSize: 12.5, fontWeight: "400", lineHeight: 17 },
+    numeroActual: { color: colors.text, fontSize: 20, fontWeight: "500" },
+    numeroObjetivo: { color: colors.muted, fontSize: 13, fontWeight: "400" },
 
     manualRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 18 },
     manualBtn: {
       width: 40,
       height: 40,
-      borderRadius: 999,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.cardSoft,
+      backgroundColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
     },
-    manualValor: { color: colors.text, fontSize: 20, fontWeight: "800", minWidth: 64, textAlign: "center" },
+    manualValor: { color: colors.text, fontSize: 22, fontWeight: "500", minWidth: 70, textAlign: "center" },
 
     accionesRow: { flexDirection: "row", gap: 8, marginTop: 4 },
     btnCompletar: {
@@ -1537,23 +1654,25 @@ const makeStyles = (colors) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 6,
-      paddingVertical: 13,
-      borderRadius: 13,
-      backgroundColor: colors.greenBright,
+      height: 44,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      backgroundColor: VERDE,
     },
-    btnCompletarText: { color: "#fff", fontSize: 14, fontWeight: "800" },
+    btnCompletarText: { flexShrink: 1, color: VERDE_TXT, fontSize: 14, fontWeight: "500" },
     btnSecundario: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 6,
       paddingHorizontal: 16,
-      paddingVertical: 13,
-      borderRadius: 13,
+      height: 44,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
     },
-    btnSecundarioText: { color: colors.muted, fontSize: 14, fontWeight: "700" },
+    btnSecundarioText: { color: colors.text, fontSize: 14, fontWeight: "400" },
 
     modalFoot: {
       paddingHorizontal: 16,
@@ -1564,19 +1683,16 @@ const makeStyles = (colors) =>
     },
     btnGuardar: {
       alignItems: "center",
-      paddingVertical: 14,
-      borderRadius: 14,
-      backgroundColor: colors.greenBright,
+      justifyContent: "center",
+      height: 44,
+      borderRadius: 10,
+      backgroundColor: VERDE,
     },
-    btnGuardarText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+    btnGuardarText: { color: VERDE_TXT, fontSize: 14, fontWeight: "500" },
 
-    campoLabel: {
-      color: colors.muted,
-      fontSize: 11.5,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-      marginBottom: -2,
-    },
+    campoLabel: { color: colors.muted, fontSize: 12, fontWeight: "400", marginTop: 4, marginBottom: -3 },
+    numCampo: { flex: 1, minWidth: 0, gap: 10 },
+    numCampoUnidad: { width: 76, gap: 10 },
     numRow: { flexDirection: "row", gap: 8 },
     selectBtn: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
     selectLista: {

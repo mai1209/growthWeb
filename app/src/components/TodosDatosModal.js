@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Path } from "react-native-svg";
@@ -20,7 +20,7 @@ const fechaLabel = (key, hoy) => {
 };
 const ANIMO_EMOJI = { 1: "😔", 2: "😕", 3: "😐", 4: "🙂", 5: "😄" };
 
-// Mini gráfico de barras (estilo Salud de iPhone): la última barra va acentuada.
+// Mini gráfico de barras de los últimos 7 días: la última barra va acentuada.
 function MiniBars({ valores, color, track }) {
   const max = Math.max(...valores, 1);
   return (
@@ -29,9 +29,9 @@ function MiniBars({ valores, color, track }) {
         <View
           key={i}
           style={{
-            width: 6,
-            height: Math.max(3, Math.round((v / max) * 44)),
-            borderRadius: 3,
+            width: 5,
+            height: Math.max(3, Math.round((v / max) * 30)),
+            borderRadius: 2,
             backgroundColor: i === valores.length - 1 && v > 0 ? color : track,
           }}
         />
@@ -63,7 +63,7 @@ function MiniLine({ valores, color, muted }) {
   const W = 100;
   const H = 48;
   if (!valores || valores.length < 2) {
-    return <Text style={{ color: muted, fontSize: 13, paddingVertical: 8 }}>Necesitás al menos 2 registros para ver el gráfico.</Text>;
+    return <Text style={{ color: muted, fontSize: 12, fontWeight: "400", paddingVertical: 8 }}>Necesitás al menos 2 registros para ver el gráfico.</Text>;
   }
   const max = Math.max(...valores, 1);
   const min = Math.min(...valores, 0);
@@ -77,15 +77,16 @@ function MiniLine({ valores, color, muted }) {
   return (
     <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
       <Path d={area} fill={color} opacity={0.13} />
-      <Path d={linea} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+      <Path d={linea} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
     </Svg>
   );
 }
 
 // Historial completo de una métrica: gráfico + lista de cada registro.
 function HistorialDetalle({ metric, hoy, colors, styles, onClose }) {
+  const { height } = useWindowDimensions();
   if (!metric) return null;
-  const { titulo, color, unidad, getVal, keys, fmt, emoji } = metric;
+  const { titulo, icon, color, unidad, getVal, keys, fmt, emoji } = metric;
   const fechas = [...new Set(keys())].filter(Boolean).filter((k) => getVal(k) > 0).sort();
   const serie = fechas.map((k) => getVal(k)).slice(-30);
   const lista = [...fechas].reverse();
@@ -95,18 +96,35 @@ function HistorialDetalle({ metric, hoy, colors, styles, onClose }) {
       <View style={styles.detOverlay}>
         <View style={styles.detCard}>
           <View style={styles.detHead}>
-            <Text style={[styles.detTitle, { color }]}>{titulo}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={22} color={colors.muted} />
+            <View style={styles.detHeadLeft}>
+              <Ionicons name={icon} size={15} color={color} />
+              <Text style={styles.detTitle} numberOfLines={1}>
+                {titulo}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={10}
+              style={styles.headBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar"
+            >
+              <Ionicons name="close" size={17} color={colors.text} />
             </TouchableOpacity>
           </View>
+          {lista.length ? (
+            <Text style={styles.detSub}>
+              {lista.length === 1 ? "1 registro" : `${lista.length} registros`}
+              {serie.length > 1 ? ` · gráfico de los últimos ${serie.length}` : ""}
+            </Text>
+          ) : null}
           <MiniLine valores={serie} color={color} muted={colors.muted} />
-          <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ paddingBottom: 6 }}>
+          <ScrollView style={{ maxHeight: Math.min(340, Math.round(height * 0.42)) }} contentContainerStyle={{ paddingBottom: 4 }}>
             {lista.length ? (
               lista.map((k) => (
                 <View key={k} style={styles.detFila}>
                   <Text style={styles.detFecha}>{fechaLabel(k, hoy)}</Text>
-                  <Text style={[styles.detValor, { color }]}>
+                  <Text style={styles.detValor}>
                     {fmtValor(getVal(k))} {!emoji ? <Text style={styles.detUnidad}>{unidad}</Text> : null}
                   </Text>
                 </View>
@@ -246,7 +264,7 @@ export default function TodosDatosModal({
       titulo: "Hidratación",
       icon: "water-outline",
       color: "#3aa0e0",
-      valor: String(Number(aguaDias?.[hoy]) || 0),
+      valor: (Number(aguaDias?.[hoy]) || 0).toLocaleString("es-AR"),
       unidad: "ml",
       barras: serie(aguaDias),
       getVal: (k) => Number(aguaDias?.[k]) || 0,
@@ -256,8 +274,8 @@ export default function TodosDatosModal({
     {
       titulo: "Calorías consumidas",
       icon: "flame-outline",
-      color: "#e0703f",
-      valor: String(kcalDia(comidasDias?.[hoy])),
+      color: "#cf522a",
+      valor: kcalDia(comidasDias?.[hoy]).toLocaleString("es-AR"),
       unidad: "kcal",
       barras: dias7.map((k) => kcalDia(comidasDias?.[k])),
       getVal: (k) => kcalDia(comidasDias?.[k]),
@@ -277,84 +295,119 @@ export default function TodosDatosModal({
     },
   ];
 
+  const esHoy = fecha === hoyReal;
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <TouchableOpacity onPress={onClose} hitSlop={10} style={styles.backBtn}>
-              <Ionicons name="chevron-back" size={24} color={colors.text} />
-            </TouchableOpacity>
-            <Text style={styles.title} numberOfLines={1}>
-              Todos los resultados de hoy
-            </Text>
-          </View>
-          <TouchableOpacity onPress={() => setCalAbierto((v) => !v)} hitSlop={10}>
-            <Ionicons
-              name={calAbierto ? "chevron-up" : "calendar-outline"}
-              size={22}
-              color={colors.greenBright}
-            />
+          <TouchableOpacity
+            onPress={onClose}
+            hitSlop={10}
+            style={styles.headBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+          >
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
           </TouchableOpacity>
+          <Text style={styles.title} numberOfLines={1}>
+            Todos los resultados
+          </Text>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 28 }]}>
           {tendencia ? <View>{tendencia}</View> : null}
+
+          <View style={styles.diaHead}>
+            <Text style={styles.seccion}>Por día</Text>
+            {esHoy ? null : (
+              <TouchableOpacity
+                style={styles.volverHoy}
+                onPress={() => {
+                  setFecha(hoyReal);
+                  setCalAbierto(false);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="return-up-back" size={13} color={colors.green} />
+                <Text style={styles.volverHoyText}>Volver a hoy</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
           <View style={styles.dateNav}>
-            <TouchableOpacity style={styles.dateBtn} onPress={() => setFecha(addDays(fecha, -1))}>
-              <Ionicons name="chevron-back" size={20} color={colors.text} />
+            <TouchableOpacity
+              style={styles.dateBtn}
+              onPress={() => setFecha(addDays(fecha, -1))}
+              accessibilityRole="button"
+              accessibilityLabel="Día anterior"
+            >
+              <Ionicons name="chevron-back" size={16} color={colors.text} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.fechaBtn} onPress={() => setCalAbierto((v) => !v)} activeOpacity={0.7}>
-              <Text style={styles.seccion}>{fechaLabel(fecha, hoyReal)}</Text>
-              <Ionicons
-                name={calAbierto ? "chevron-up" : "chevron-down"}
-                size={16}
-                color={colors.muted}
-              />
+            <TouchableOpacity
+              style={styles.fechaBtn}
+              onPress={() => setCalAbierto((v) => !v)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Elegir fecha"
+              accessibilityState={{ expanded: calAbierto }}
+            >
+              <Ionicons name="calendar-outline" size={14} color={colors.muted} />
+              <Text style={styles.fechaText} numberOfLines={1}>
+                {fechaLabel(fecha, hoyReal)}
+              </Text>
+              <Ionicons name={calAbierto ? "chevron-up" : "chevron-down"} size={14} color={colors.muted} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.dateBtn}
-              disabled={fecha >= hoyReal}
+              disabled={esHoy}
               onPress={() => fecha < hoyReal && setFecha(addDays(fecha, 1))}
+              accessibilityRole="button"
+              accessibilityLabel="Día siguiente"
+              accessibilityState={{ disabled: esHoy }}
             >
-              <Ionicons name="chevron-forward" size={20} color={fecha >= hoyReal ? colors.cardBorder : colors.text} />
+              <Ionicons name="chevron-forward" size={16} color={esHoy ? colors.cardBorder : colors.text} />
             </TouchableOpacity>
           </View>
 
           {calAbierto ? (
-            <View style={{ marginBottom: 10 }}>
-              <CalendarioFechas
-                fechaSel={fecha}
-                tieneDatos={tieneDatos}
-                onSelect={(k) => {
-                  setFecha(k);
-                  setCalAbierto(false);
-                }}
-              />
-            </View>
+            <CalendarioFechas
+              fechaSel={fecha}
+              tieneDatos={tieneDatos}
+              onSelect={(k) => {
+                setFecha(k);
+                setCalAbierto(false);
+              }}
+            />
           ) : null}
-          {METRICAS.map((m) => (
-            <TouchableOpacity
-              key={m.titulo}
-              style={styles.card}
-              activeOpacity={0.7}
-              onPress={() => setHistSel(m.titulo)}
-            >
-              <View style={styles.cardHead}>
-                <View style={styles.cardHeadLeft}>
-                  <Ionicons name={m.icon} size={16} color={m.color} />
-                  <Text style={[styles.cardTitulo, { color: m.color }]}>{m.titulo}</Text>
+
+          <View style={styles.lista}>
+            {METRICAS.map((m, i) => (
+              <TouchableOpacity
+                key={m.titulo}
+                style={[styles.fila, i === 0 && styles.filaPrimera]}
+                activeOpacity={0.7}
+                onPress={() => setHistSel(m.titulo)}
+                accessibilityRole="button"
+                accessibilityLabel={`${m.titulo}: ${m.valor} ${m.unidad}. Ver historial`}
+              >
+                <View style={styles.filaInfo}>
+                  <View style={styles.filaTituloRow}>
+                    <Ionicons name={m.icon} size={14} color={m.color} />
+                    <Text style={styles.filaTitulo} numberOfLines={1}>
+                      {m.titulo}
+                    </Text>
+                  </View>
+                  <Text style={styles.valor} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                    {m.valor} <Text style={styles.unidad}>{m.unidad}</Text>
+                  </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.muted} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.valor}>
-                  {m.valor} <Text style={styles.unidad}>{m.unidad}</Text>
-                </Text>
                 <MiniBars valores={m.barras.length ? m.barras : [0]} color={m.color} track={colors.cardBorder} />
-              </View>
-            </TouchableOpacity>
-          ))}
+                <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Text style={styles.ayuda}>Las barras son los 7 días hasta la fecha elegida. Tocá un resultado para ver su historial.</Text>
         </ScrollView>
 
         <HistorialDetalle
@@ -370,7 +423,7 @@ export default function TodosDatosModal({
 }
 
 const ui = StyleSheet.create({
-  bars: { flexDirection: "row", alignItems: "flex-end", gap: 4, height: 48 },
+  bars: { flexDirection: "row", alignItems: "flex-end", gap: 3, height: 32 },
 });
 
 const makeStyles = (colors) =>
@@ -379,41 +432,93 @@ const makeStyles = (colors) =>
     header: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 12,
+      gap: 10,
+      paddingHorizontal: 16,
       paddingVertical: 10,
     },
-    backBtn: { padding: 4 },
-    headerLeft: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1 },
-    title: { color: colors.text, fontSize: 18, fontWeight: "800" },
-    scroll: { padding: 16, paddingBottom: 40, gap: 10 },
-    seccion: { color: colors.text, fontSize: 20, fontWeight: "900", textTransform: "capitalize", textAlign: "center" },
-    fechaBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
-    dateNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-    dateBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
+    headBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
+    },
+    title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "500" },
+    scroll: { paddingHorizontal: 16, paddingTop: 2, gap: 10 },
+
+    diaHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      minHeight: 28,
+      marginTop: 6,
+    },
+    seccion: { color: colors.text, fontSize: 15, fontWeight: "500" },
+    volverHoy: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.greenBorder,
+    },
+    volverHoyText: { color: colors.green, fontSize: 12, fontWeight: "400" },
+
+    dateNav: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
       borderWidth: 1,
       borderColor: colors.cardBorder,
+      borderRadius: 8,
+      padding: 3,
+    },
+    dateBtn: { width: 34, height: 32, borderRadius: 6, alignItems: "center", justifyContent: "center" },
+    fechaBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 7,
+      height: 32,
+    },
+    fechaText: {
+      flexShrink: 1,
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: "500",
+      textTransform: "capitalize",
     },
 
-    card: {
-      backgroundColor: colors.card,
+    // Lista de resultados: un solo bloque con filas, sin tarjetas sueltas.
+    lista: {
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      borderRadius: 16,
-      padding: 14,
-      gap: 10,
+      borderRadius: 10,
+      overflow: "hidden",
     },
-    cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    cardHeadLeft: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
-    cardTitulo: { fontSize: 14, fontWeight: "800", flexShrink: 1 },
-    cardBody: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
-    valor: { color: colors.text, fontSize: 30, fontWeight: "900" },
-    unidad: { color: colors.muted, fontSize: 14, fontWeight: "700" },
+    fila: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.cardBorder,
+    },
+    filaPrimera: { borderTopWidth: 0 },
+    filaInfo: { flex: 1, minWidth: 0, gap: 2 },
+    filaTituloRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    filaTitulo: { flexShrink: 1, color: colors.muted, fontSize: 12, fontWeight: "400" },
+    valor: { color: colors.text, fontSize: 18, fontWeight: "500" },
+    unidad: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+    ayuda: { color: colors.muted, fontSize: 11.5, fontWeight: "400", lineHeight: 16 },
 
     // Detalle / historial completo por métrica
     detOverlay: {
@@ -423,25 +528,28 @@ const makeStyles = (colors) =>
       padding: 18,
     },
     detCard: {
-      backgroundColor: colors.card,
+      backgroundColor: colors.bg,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      borderRadius: 20,
-      padding: 16,
-      gap: 10,
+      borderRadius: 12,
+      padding: 14,
+      gap: 8,
     },
-    detHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    detTitle: { fontSize: 17, fontWeight: "800", flex: 1 },
+    detHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+    detHeadLeft: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7 },
+    detTitle: { flexShrink: 1, color: colors.text, fontSize: 15, fontWeight: "500" },
+    detSub: { color: colors.muted, fontSize: 11.5, fontWeight: "400" },
     detFila: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingVertical: 9,
+      gap: 10,
+      paddingVertical: 8,
       borderTopWidth: 1,
       borderTopColor: colors.cardBorder,
     },
-    detFecha: { color: colors.muted, fontSize: 14, fontWeight: "600", textTransform: "capitalize" },
-    detValor: { fontSize: 15, fontWeight: "800" },
-    detUnidad: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-    detVacio: { color: colors.muted, fontSize: 13, paddingVertical: 12, textAlign: "center" },
+    detFecha: { flexShrink: 1, color: colors.muted, fontSize: 12.5, fontWeight: "400", textTransform: "capitalize" },
+    detValor: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
+    detUnidad: { color: colors.muted, fontSize: 11.5, fontWeight: "400" },
+    detVacio: { color: colors.muted, fontSize: 12.5, fontWeight: "400", paddingVertical: 12, textAlign: "center" },
   });
