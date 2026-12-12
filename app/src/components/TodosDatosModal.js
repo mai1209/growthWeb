@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import Svg, { Path } from "react-native-svg";
 import CalendarioFechas from "./CalendarioFechas";
 import { useTheme } from "../theme";
 
@@ -18,7 +17,19 @@ const fechaLabel = (key, hoy) => {
   if (key === addDays(hoy, -1)) return "Ayer";
   return new Date(`${key}T00:00:00`).toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
 };
-const ANIMO_EMOJI = { 1: "😔", 2: "😕", 3: "😐", 4: "🙂", 5: "😄" };
+const mesDe = (key) => String(key).slice(0, 7);
+const mesLabel = (ym) => {
+  const t = new Date(`${ym}-01T00:00:00`).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+const fechaLarga = (key) =>
+  new Date(`${key}T00:00:00`).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+// Todos los días de un mes ("YYYY-MM") como claves YYYY-MM-DD.
+const diasDelMes = (ym) => {
+  const [y, m] = ym.split("-").map(Number);
+  const cuantos = new Date(y, m, 0).getDate();
+  return Array.from({ length: cuantos }, (_, i) => `${ym}-${pad(i + 1)}`);
+};
 
 // Mini gráfico de barras de los últimos 7 días: la última barra va acentuada.
 function MiniBars({ valores, color, track }) {
@@ -40,102 +51,120 @@ function MiniBars({ valores, color, track }) {
   );
 }
 
-// Path SVG suavizado (curvas) a partir de puntos [x,y].
-function smoothPath(pts) {
-  if (pts.length < 2) return pts.length ? `M ${pts[0][0]} ${pts[0][1]}` : "";
-  let d = `M ${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] || p2;
-    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
-    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
-    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
-    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
-    d += ` C ${c1x} ${c1y} ${c2x} ${c2y} ${p2[0]} ${p2[1]}`;
-  }
-  return d;
-}
-
-// Gráfico de línea de toda la serie (como el de la web).
-function MiniLine({ valores, color, muted }) {
-  const W = 100;
-  const H = 48;
-  if (!valores || valores.length < 2) {
-    return <Text style={{ color: muted, fontSize: 12, fontWeight: "400", paddingVertical: 8 }}>Necesitás al menos 2 registros para ver el gráfico.</Text>;
-  }
+// Barras de un mes entero, una por día: la del día elegido va en color pleno.
+function BarrasMes({ dias, valores, fecha, color, track }) {
   const max = Math.max(...valores, 1);
-  const min = Math.min(...valores, 0);
-  const range = max - min || 1;
-  const pts = valores.map((v, i) => [
-    (i / (valores.length - 1)) * W,
-    H - ((v - min) / range) * (H - 8) - 4,
-  ]);
-  const linea = smoothPath(pts);
-  const area = `${linea} L ${W} ${H} L 0 ${H} Z`;
   return (
-    <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-      <Path d={area} fill={color} opacity={0.13} />
-      <Path d={linea} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
-    </Svg>
+    <View style={ui.mesBars}>
+      {dias.map((k, i) => {
+        const v = valores[i];
+        return (
+          <View
+            key={k}
+            style={{
+              flex: 1,
+              height: v > 0 ? Math.max(3, Math.round((v / max) * 52)) : 2,
+              borderRadius: 1.5,
+              backgroundColor: v > 0 ? (k === fecha ? color : `${color}59`) : track,
+            }}
+          />
+        );
+      })}
+    </View>
   );
 }
 
-// Historial completo de una métrica: gráfico + lista de cada registro.
-function HistorialDetalle({ metric, hoy, colors, styles, onClose }) {
-  const { height } = useWindowDimensions();
-  if (!metric) return null;
-  const { titulo, icon, color, unidad, getVal, keys, fmt, emoji } = metric;
-  const fechas = [...new Set(keys())].filter(Boolean).filter((k) => getVal(k) > 0).sort();
-  const serie = fechas.map((k) => getVal(k)).slice(-30);
-  const lista = [...fechas].reverse();
-  const fmtValor = (v) => (emoji ? emoji[Math.round(v)] || "—" : fmt(v));
+// Un resultado por dentro: es una pantalla (no una ventana encima). El mes se
+// recorre con el calendario, que marca con un punto los días con registro; al
+// tocar un día se ve su valor. Así nunca queda una lista interminable.
+function DetalleMetrica({ metric, fecha, hoy, mes, calKey, onFecha, onMes, onVolverHoy, colors, styles, padBottom }) {
+  const { titulo, color, unidad, getVal, fmt, tipo } = metric;
+  const dias = diasDelMes(mes);
+  const valores = dias.map((k) => (k <= hoy ? getVal(k) : 0));
+  const conDatos = valores.filter((v) => v > 0);
+  const n = conDatos.length;
+  const total = conDatos.reduce((a, v) => a + v, 0);
+  const tiles = !n
+    ? []
+    : tipo === "medida"
+    ? [
+        { lbl: "Promedio", v: total / n },
+        { lbl: "Mínimo", v: Math.min(...conDatos) },
+        { lbl: "Máximo", v: Math.max(...conDatos) },
+      ]
+    : [
+        { lbl: "Total", v: total },
+        { lbl: "Promedio por día", v: total / n },
+        { lbl: "Mejor día", v: Math.max(...conDatos) },
+      ];
+  const valorDia = getVal(fecha);
+  const esHoy = fecha === hoy;
   return (
-    <Modal visible animationType="fade" transparent onRequestClose={onClose}>
-      <View style={styles.detOverlay}>
-        <View style={styles.detCard}>
-          <View style={styles.detHead}>
-            <View style={styles.detHeadLeft}>
-              <Ionicons name={icon} size={15} color={color} />
-              <Text style={styles.detTitle} numberOfLines={1}>
-                {titulo}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={onClose}
-              hitSlop={10}
-              style={styles.headBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar"
-            >
-              <Ionicons name="close" size={17} color={colors.text} />
-            </TouchableOpacity>
-          </View>
-          {lista.length ? (
-            <Text style={styles.detSub}>
-              {lista.length === 1 ? "1 registro" : `${lista.length} registros`}
-              {serie.length > 1 ? ` · gráfico de los últimos ${serie.length}` : ""}
+    <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: padBottom }]}>
+      <CalendarioFechas
+        key={calKey}
+        fechaSel={fecha}
+        tieneDatos={(k) => getVal(k) > 0}
+        onSelect={onFecha}
+        onCambiarMes={onMes}
+      />
+
+      <View style={styles.diaCard}>
+        <View style={styles.diaCardInfo}>
+          <Text style={styles.diaCardFecha} numberOfLines={1}>
+            {esHoy ? "Hoy" : fechaLarga(fecha)}
+          </Text>
+          {valorDia > 0 ? (
+            <Text style={styles.diaCardValor} numberOfLines={1}>
+              {fmt(valorDia)} <Text style={styles.unidad}>{unidad}</Text>
             </Text>
-          ) : null}
-          <MiniLine valores={serie} color={color} muted={colors.muted} />
-          <ScrollView style={{ maxHeight: Math.min(340, Math.round(height * 0.42)) }} contentContainerStyle={{ paddingBottom: 4 }}>
-            {lista.length ? (
-              lista.map((k) => (
-                <View key={k} style={styles.detFila}>
-                  <Text style={styles.detFecha}>{fechaLabel(k, hoy)}</Text>
-                  <Text style={styles.detValor}>
-                    {fmtValor(getVal(k))} {!emoji ? <Text style={styles.detUnidad}>{unidad}</Text> : null}
-                  </Text>
-                </View>
-              ))
-            ) : (
-              <Text style={styles.detVacio}>Todavía no hay registros de {titulo.toLowerCase()}.</Text>
-            )}
-          </ScrollView>
+          ) : (
+            <Text style={styles.diaCardVacio}>Sin registro este día</Text>
+          )}
         </View>
+        {esHoy ? null : (
+          <TouchableOpacity style={styles.volverHoy} onPress={onVolverHoy} accessibilityRole="button">
+            <Ionicons name="return-up-back" size={13} color={colors.green} />
+            <Text style={styles.volverHoyText}>Volver a hoy</Text>
+          </TouchableOpacity>
+        )}
       </View>
-    </Modal>
+
+      <View style={styles.diaHead}>
+        <Text style={styles.seccion}>{mesLabel(mes)}</Text>
+        <Text style={styles.mesCuenta}>
+          {n === 0 ? "Sin registros" : n === 1 ? "1 día con registro" : `${n} días con registro`}
+        </Text>
+      </View>
+      {n ? (
+        <>
+          <View style={styles.tiles}>
+            {tiles.map((t, i) => (
+              <View key={t.lbl} style={[styles.tile, i > 0 && styles.tileMedio]}>
+                <Text style={styles.tileNum} numberOfLines={1}>
+                  {fmt(t.v)} <Text style={styles.tileUnidad}>{unidad}</Text>
+                </Text>
+                <Text style={styles.tileLbl} numberOfLines={1}>
+                  {t.lbl}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.mesGrafico}>
+            <BarrasMes dias={dias} valores={valores} fecha={fecha} color={color} track={colors.cardBorder} />
+            <View style={styles.mesEje}>
+              <Text style={styles.mesEjeTxt}>1</Text>
+              <Text style={styles.mesEjeTxt}>{Math.round(dias.length / 2)}</Text>
+              <Text style={styles.mesEjeTxt}>{dias.length}</Text>
+            </View>
+          </View>
+        </>
+      ) : (
+        <Text style={styles.detVacio}>
+          No hay registros de {titulo.toLowerCase()} en este mes. Pasá de mes con las flechas del calendario.
+        </Text>
+      )}
+    </ScrollView>
   );
 }
 
@@ -156,7 +185,9 @@ export default function TodosDatosModal({
 
   const hoyReal = dayKey(new Date());
   const [fecha, setFecha] = useState(hoyReal);
-  const [histSel, setHistSel] = useState(null); // métrica abierta en el historial completo
+  const [histSel, setHistSel] = useState(null); // resultado abierto por dentro (pantalla de detalle)
+  const [mesVisto, setMesVisto] = useState(mesDe(hoyReal)); // mes que muestra el calendario del detalle
+  const [calKey, setCalKey] = useState(0); // rearma el calendario cuando hay que llevarlo a otro mes
   const [calAbierto, setCalAbierto] = useState(false); // calendario para saltar de fecha
 
   // ¿Ese día tiene algún dato cargado? (para el puntito del calendario)
@@ -172,6 +203,7 @@ export default function TodosDatosModal({
     if (visible) {
       setFecha(dayKey(new Date()));
       setCalAbierto(false);
+      setHistSel(null);
     }
   }, [visible]);
 
@@ -215,6 +247,7 @@ export default function TodosDatosModal({
   const METRICAS = [
     {
       titulo: "Pasos",
+      tipo: "suma",
       icon: "walk-outline",
       color: colors.greenBright,
       valor: (Number(pasosHist?.[hoy]) || 0).toLocaleString("es-AR"),
@@ -226,6 +259,7 @@ export default function TodosDatosModal({
     },
     {
       titulo: "Distancia (actividad)",
+      tipo: "suma",
       icon: "navigate-outline",
       color: colors.greenBright,
       valor: (distDia(hoy) / 1000).toFixed(1).replace(".", ","),
@@ -237,6 +271,7 @@ export default function TodosDatosModal({
     },
     {
       titulo: "Tiempo (actividad)",
+      tipo: "suma",
       icon: "time-outline",
       color: colors.greenBright,
       valor: String(Math.round(minDia(hoy))),
@@ -248,6 +283,7 @@ export default function TodosDatosModal({
     },
     {
       titulo: "Velocidad promedio",
+      tipo: "medida",
       icon: "speedometer-outline",
       color: colors.greenBright,
       valor: velocidad != null ? velocidad.toFixed(1).replace(".", ",") : "—",
@@ -262,6 +298,7 @@ export default function TodosDatosModal({
     },
     {
       titulo: "Hidratación",
+      tipo: "suma",
       icon: "water-outline",
       color: "#3aa0e0",
       valor: (Number(aguaDias?.[hoy]) || 0).toLocaleString("es-AR"),
@@ -273,6 +310,7 @@ export default function TodosDatosModal({
     },
     {
       titulo: "Calorías consumidas",
+      tipo: "suma",
       icon: "flame-outline",
       color: "#cf522a",
       valor: kcalDia(comidasDias?.[hoy]).toLocaleString("es-AR"),
@@ -284,6 +322,7 @@ export default function TodosDatosModal({
     },
     {
       titulo: "Peso",
+      tipo: "medida",
       icon: "body-outline",
       color: colors.greenBright,
       valor: pesoUlt != null ? String(pesoUlt).replace(".", ",") : "—",
@@ -296,25 +335,56 @@ export default function TodosDatosModal({
   ];
 
   const esHoy = fecha === hoyReal;
+  const metricaSel = histSel ? METRICAS.find((m) => m.titulo === histSel) : null;
+  const abrirDetalle = (titulo) => {
+    setMesVisto(mesDe(fecha));
+    setCalAbierto(false);
+    setHistSel(titulo);
+  };
+  // El botón de atrás (y el gesto de Android) sale primero del detalle.
+  const atras = () => (metricaSel ? setHistSel(null) : onClose());
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={atras}>
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={onClose}
+            onPress={atras}
             hitSlop={10}
             style={styles.headBtn}
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={metricaSel ? "Volver a todos los resultados" : "Volver"}
           >
             <Ionicons name="chevron-back" size={18} color={colors.text} />
           </TouchableOpacity>
+          {metricaSel ? <Ionicons name={metricaSel.icon} size={16} color={metricaSel.color} /> : null}
           <Text style={styles.title} numberOfLines={1}>
-            Todos los resultados
+            {metricaSel ? metricaSel.titulo : "Todos los resultados"}
           </Text>
         </View>
 
+        {metricaSel ? (
+          <DetalleMetrica
+            metric={metricaSel}
+            fecha={fecha}
+            hoy={hoyReal}
+            mes={mesVisto}
+            calKey={`${metricaSel.titulo}:${calKey}`}
+            onFecha={(k) => {
+              setFecha(k);
+              setMesVisto(mesDe(k));
+            }}
+            onMes={setMesVisto}
+            onVolverHoy={() => {
+              setFecha(hoyReal);
+              setMesVisto(mesDe(hoyReal));
+              setCalKey((v) => v + 1);
+            }}
+            colors={colors}
+            styles={styles}
+            padBottom={insets.bottom + 28}
+          />
+        ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 28 }]}>
           {tendencia ? <View>{tendencia}</View> : null}
 
@@ -387,7 +457,7 @@ export default function TodosDatosModal({
                 key={m.titulo}
                 style={[styles.fila, i === 0 && styles.filaPrimera]}
                 activeOpacity={0.7}
-                onPress={() => setHistSel(m.titulo)}
+                onPress={() => abrirDetalle(m.titulo)}
                 accessibilityRole="button"
                 accessibilityLabel={`${m.titulo}: ${m.valor} ${m.unidad}. Ver historial`}
               >
@@ -407,16 +477,9 @@ export default function TodosDatosModal({
               </TouchableOpacity>
             ))}
           </View>
-          <Text style={styles.ayuda}>Las barras son los 7 días hasta la fecha elegida. Tocá un resultado para ver su historial.</Text>
+          <Text style={styles.ayuda}>Las barras son los 7 días hasta la fecha elegida. Tocá un resultado para ver su mes en el calendario.</Text>
         </ScrollView>
-
-        <HistorialDetalle
-          metric={histSel ? METRICAS.find((m) => m.titulo === histSel) : null}
-          hoy={hoyReal}
-          colors={colors}
-          styles={styles}
-          onClose={() => setHistSel(null)}
-        />
+        )}
       </View>
     </Modal>
   );
@@ -424,6 +487,7 @@ export default function TodosDatosModal({
 
 const ui = StyleSheet.create({
   bars: { flexDirection: "row", alignItems: "flex-end", gap: 3, height: 32 },
+  mesBars: { flexDirection: "row", alignItems: "flex-end", gap: 2, height: 54 },
 });
 
 const makeStyles = (colors) =>
@@ -520,36 +584,43 @@ const makeStyles = (colors) =>
     unidad: { color: colors.muted, fontSize: 12, fontWeight: "400" },
     ayuda: { color: colors.muted, fontSize: 11.5, fontWeight: "400", lineHeight: 16 },
 
-    // Detalle / historial completo por métrica
-    detOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.55)",
-      justifyContent: "center",
-      padding: 18,
-    },
-    detCard: {
-      backgroundColor: colors.bg,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: 12,
-      padding: 14,
-      gap: 8,
-    },
-    detHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-    detHeadLeft: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7 },
-    detTitle: { flexShrink: 1, color: colors.text, fontSize: 15, fontWeight: "500" },
-    detSub: { color: colors.muted, fontSize: 11.5, fontWeight: "400" },
-    detFila: {
+    // Un resultado por dentro (pantalla de detalle)
+    diaCard: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
       gap: 10,
-      paddingVertical: 8,
-      borderTopWidth: 1,
-      borderTopColor: colors.cardBorder,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
     },
-    detFecha: { flexShrink: 1, color: colors.muted, fontSize: 12.5, fontWeight: "400", textTransform: "capitalize" },
-    detValor: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
-    detUnidad: { color: colors.muted, fontSize: 11.5, fontWeight: "400" },
-    detVacio: { color: colors.muted, fontSize: 12.5, fontWeight: "400", paddingVertical: 12, textAlign: "center" },
+    diaCardInfo: { flex: 1, minWidth: 0, gap: 2 },
+    diaCardFecha: { color: colors.muted, fontSize: 12, fontWeight: "400", textTransform: "capitalize" },
+    diaCardValor: { color: colors.text, fontSize: 20, fontWeight: "500" },
+    diaCardVacio: { color: colors.muted, fontSize: 13.5, fontWeight: "400" },
+    mesCuenta: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+    tiles: {
+      flexDirection: "row",
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 10,
+    },
+    tile: { flex: 1, minWidth: 0, alignItems: "center", gap: 1, paddingVertical: 10, paddingHorizontal: 4 },
+    tileMedio: { borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
+    tileNum: { color: colors.text, fontSize: 14.5, fontWeight: "500" },
+    tileUnidad: { color: colors.muted, fontSize: 10.5, fontWeight: "400" },
+    tileLbl: { color: colors.muted, fontSize: 11, fontWeight: "400" },
+    mesGrafico: {
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 10,
+      paddingTop: 12,
+      paddingBottom: 6,
+      paddingHorizontal: 12,
+      gap: 4,
+    },
+    mesEje: { flexDirection: "row", justifyContent: "space-between" },
+    mesEjeTxt: { color: colors.muted, fontSize: 10.5, fontWeight: "400" },
+    detVacio: { color: colors.muted, fontSize: 12.5, fontWeight: "400", lineHeight: 18, paddingVertical: 12, textAlign: "center" },
   });

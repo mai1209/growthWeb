@@ -38,7 +38,13 @@ export default function GroupTabBar({ state, navigation, groupId }) {
   const barPad = Math.max(insets.bottom - 12, 6);
 
   return (
-    <View style={[styles.bar, { paddingBottom: barPad, backgroundColor: barBg, borderTopColor: barBorder }]}>
+    // key: al cambiar de sección la barra se arma de cero. Reutilizando los
+    // botones, el que dejaba de ser pastilla a veces conservaba su ancho, el
+    // nuevo seleccionado quedaba aplastado y la barra se veía descuadrada.
+    <View
+      key={`sel-${activeIdx}`}
+      style={[styles.bar, { paddingBottom: barPad, backgroundColor: barBg, borderTopColor: barBorder }]}
+    >
       {group.items.map((it, i) => {
         const active = i === activeIdx;
         const nombre = it.nombre || it.label;
@@ -93,15 +99,19 @@ const styles = StyleSheet.create({
   },
   // Sección sin seleccionar: ícono solo, repartido en el lugar que queda
   tab: {
-    flex: 1,
-    minWidth: 30,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 30,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
   },
-  // Sección seleccionada: pastilla con ícono + nombre, del ancho de su texto
+  // Sección seleccionada: pastilla con ícono + nombre, del ancho de su texto.
+  // Si no entra se achica el nombre, pero nunca menos que el ícono con su aire.
   pill: {
+    flexGrow: 0,
     flexShrink: 1,
+    minWidth: 46,
     height: 36,
     flexDirection: "row",
     alignItems: "center",
