@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { authService, googleService, fiscalService } from "../api";
-import { ARCA_HABILITADO, GOOGLE_CALENDAR_HABILITADO } from "../config";
+import { APP_VERSION, ARCA_HABILITADO, GOOGLE_CALENDAR_HABILITADO } from "../config";
 import { useTheme } from "../theme";
 import { useAuth } from "../auth/AuthContext";
 import AvisosTareasSheet from "../components/AvisosTareasSheet";
@@ -295,7 +295,7 @@ export default function AjustesScreen({ navigation }) {
           <Text style={styles.deleteText}>Eliminar cuenta</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>Growth Manager · versión 1.0.0</Text>
+        <Text style={styles.version}>Growth Manager · versión {APP_VERSION}</Text>
       </ScrollView>
 
       <PasswordModal visible={section === "password"} onClose={() => setSection(null)} colors={colors} styles={styles} />
