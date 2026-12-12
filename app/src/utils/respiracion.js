@@ -162,33 +162,32 @@ const BL = [50, 250];
 const TL = [50, 50];
 const TR = [250, 50];
 const BR = [250, 250];
-// Triángulos (un poco más grandes, para que el texto entre adentro)
-const ARRIBA_IZQ = [30, 48];
-const ARRIBA_DER = [270, 48];
-const PUNTA_ABAJO = [150, 262];
+// Triángulos (un poco más grandes, para que el texto entre adentro). Siempre
+// con la punta para arriba.
 const ABAJO_IZQ = [30, 252];
 const ABAJO_DER = [270, 252];
 const PUNTA_ARRIBA = [150, 38];
 
 // Qué forma le toca al recorrido según los pasos del método. El punto siempre
-// sube al inhalar y baja al soltar:
-//   cuadrado (4 pasos) · trianguloAbajo (inhalar, sostener, soltar: sube por
-//   un lado, sostiene por arriba y baja a la punta) · trianguloArriba (inhalar,
-//   soltar, pausa: la pausa va por la base) · montana (2 pasos)
+// sube al inhalar:
+//   cuadrado (4 pasos) · trianguloSosten (inhalar, sostener, soltar: sube por
+//   un lado, sostiene bajando por el otro y suelta por la base) ·
+//   trianguloArriba (inhalar, soltar, pausa: la pausa va por la base) ·
+//   montana (2 pasos)
 export const formaDe = (fases) => {
   const tiene = (tipo) => fases.some((f) => f.tipo === tipo);
   if (tiene("sostener") && tiene("pausa")) return "cuadrado";
-  if (tiene("sostener")) return "trianguloAbajo";
+  if (tiene("sostener")) return "trianguloSosten";
   if (tiene("pausa")) return "trianguloArriba";
   return "montana";
 };
 
 const RECORRIDOS = {
   cuadrado: { inhalar: [BL, TL], sostener: [TL, TR], soltar: [TR, BR], pausa: [BR, BL] },
-  trianguloAbajo: {
-    inhalar: [PUNTA_ABAJO, ARRIBA_IZQ],
-    sostener: [ARRIBA_IZQ, ARRIBA_DER],
-    soltar: [ARRIBA_DER, PUNTA_ABAJO],
+  trianguloSosten: {
+    inhalar: [ABAJO_IZQ, PUNTA_ARRIBA],
+    sostener: [PUNTA_ARRIBA, ABAJO_DER],
+    soltar: [ABAJO_DER, ABAJO_IZQ],
   },
   trianguloArriba: {
     inhalar: [ABAJO_IZQ, PUNTA_ARRIBA],
@@ -262,12 +261,11 @@ export const tramosDe = (fases, modo = "circulo", ciclo = 0) => {
   });
 };
 
-// A qué altura va el texto del centro: en los triángulos va donde hay más lugar
-// (arriba si la punta mira para abajo, abajo si mira para arriba).
+// A qué altura va el texto del centro: en los triángulos va abajo, donde hay
+// más lugar (la punta mira para arriba).
 export const centroDeTexto = (fases, modo) => {
   if (modo === "circulo") return 0.5;
   const forma = formaDe(fases);
-  if (forma === "trianguloAbajo") return 0.39;
-  if (forma === "trianguloArriba" || forma === "montana") return 0.64;
+  if (forma === "trianguloSosten" || forma === "trianguloArriba" || forma === "montana") return 0.64;
   return 0.5;
 };

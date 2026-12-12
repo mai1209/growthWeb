@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, Platform }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import MapView, { Polyline, Marker } from "react-native-maps";
+import CalendarioFechas from "./CalendarioFechas";
 import { useTheme } from "../theme";
 import { COMPARTIR_IMAGEN_HABILITADO } from "../config";
 import CompartirActividadModal from "./CompartirActividadModal";
@@ -30,7 +31,9 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
     [caminatas]
   );
   const [idx, setIdx] = useState(0);
-  const [listaAbierta, setListaAbierta] = useState(false); // "Todos los recorridos", por mes
+  const [listaAbierta, setListaAbierta] = useState(false); // "Todos los recorridos": calendario
+  const [mesVisto, setMesVisto] = useState(""); // "YYYY-MM" que muestra el calendario
+  const [diaVisto, setDiaVisto] = useState(""); // día elegido en el calendario
   const [compartirOpen, setCompartirOpen] = useState(false);
   useEffect(() => {
     if (visible) {
@@ -39,21 +42,29 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
     }
   }, [visible]);
 
-  // Recorridos agrupados por mes (vienen del más nuevo al más viejo).
-  const porMes = useMemo(() => {
-    const grupos = [];
-    conRuta.forEach((c, i) => {
-      const ym = String(c.fecha || "").slice(0, 7);
-      let g = grupos[grupos.length - 1];
-      if (!g || g.ym !== ym) {
-        g = { ym, items: [], metros: 0 };
-        grupos.push(g);
-      }
-      g.items.push({ c, i });
-      g.metros += Number(c.metros) || 0;
-    });
-    return grupos;
-  }, [conRuta]);
+  // Recorridos del mes que muestra el calendario y del día elegido.
+  const delMes = useMemo(
+    () => conRuta.filter((c) => String(c.fecha || "").slice(0, 7) === mesVisto),
+    [conRuta, mesVisto]
+  );
+  const kmDelMes = delMes.reduce((a, c) => a + (Number(c.metros) || 0), 0) / 1000;
+  const delDia = useMemo(
+    () => conRuta.map((c, i) => ({ c, i })).filter(({ c }) => c.fecha === diaVisto),
+    [conRuta, diaVisto]
+  );
+
+  const abrirLista = () => {
+    const f = conRuta[idx]?.fecha || "";
+    setDiaVisto(f);
+    setMesVisto(f.slice(0, 7));
+    setListaAbierta(true);
+  };
+  // Al pasar de mes queda elegido el último día con recorrido de ese mes.
+  const cambiarMes = (ym) => {
+    setMesVisto(ym);
+    const ultimo = conRuta.find((c) => String(c.fecha || "").slice(0, 7) === ym);
+    setDiaVisto(ultimo ? ultimo.fecha : "");
+  };
 
   const elegir = (i) => {
     setIdx(i);
@@ -124,7 +135,7 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
           </Text>
           {conRuta.length > 1 ? (
             <TouchableOpacity
-              onPress={() => setListaAbierta((v) => !v)}
+              onPress={() => (listaAbierta ? setListaAbierta(false) : abrirLista())}
               hitSlop={10}
               style={[styles.headBtn, listaAbierta && styles.headBtnOn]}
               accessibilityRole="button"
@@ -132,7 +143,7 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
               accessibilityState={{ expanded: listaAbierta }}
             >
               <Ionicons
-                name={listaAbierta ? "map-outline" : "list-outline"}
+                name={listaAbierta ? "map-outline" : "calendar-outline"}
                 size={17}
                 color={listaAbierta ? colors.green : colors.text}
               />
@@ -150,47 +161,54 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
           </View>
         ) : listaAbierta ? (
           <ScrollView contentContainerStyle={[styles.listaScroll, { paddingBottom: insets.bottom + 24 }]}>
-            {porMes.map((g) => (
-              <View key={g.ym} style={styles.mes}>
-                <View style={styles.mesHead}>
-                  <Text style={styles.mesNombre}>{mesNombre(g.ym)}</Text>
-                  <Text style={styles.mesResumen}>
-                    {g.items.length === 1 ? "1 recorrido" : `${g.items.length} recorridos`} · {coma(g.metros / 1000, 1)} km
-                  </Text>
-                </View>
-                <View style={styles.mesCaja}>
-                  {g.items.map(({ c, i }, n) => (
-                    <TouchableOpacity
-                      key={i}
-                      style={[styles.item, n > 0 && styles.itemSep, i === idx && styles.itemOn]}
-                      onPress={() => elegir(i)}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: i === idx }}
-                      accessibilityLabel={`${tipoNombre(c)} del ${fmtFecha(c.fecha)}, ${coma(c.metros / 1000, 1)} km`}
-                    >
-                      <View style={styles.itemInfo}>
-                        <Text style={[styles.itemTipo, i === idx && styles.itemTxtOn]} numberOfLines={1}>
-                          {tipoNombre(c)}
-                        </Text>
-                        <Text style={styles.itemFecha} numberOfLines={1}>
-                          {fmtFecha(c.fecha)}
-                        </Text>
-                      </View>
-                      <View style={styles.itemDatos}>
-                        <Text style={[styles.itemKm, i === idx && styles.itemTxtOn]}>{coma(c.metros / 1000, 1)} km</Text>
-                        <Text style={styles.itemMin}>{Math.floor((c.secs || 0) / 60)} min</Text>
-                      </View>
-                      <Ionicons
-                        name={i === idx ? "checkmark" : "chevron-forward"}
-                        size={14}
-                        color={i === idx ? colors.green : colors.muted}
-                      />
-                    </TouchableOpacity>
-                  ))}
-                </View>
+            <CalendarioFechas
+              fechaSel={diaVisto}
+              tieneDatos={(k) => conRuta.some((c) => c.fecha === k)}
+              onSelect={setDiaVisto}
+              onCambiarMes={cambiarMes}
+            />
+            <Text style={styles.mesResumen}>
+              {delMes.length
+                ? `${mesNombre(mesVisto)}: ${delMes.length === 1 ? "1 recorrido" : `${delMes.length} recorridos`} · ${coma(kmDelMes, 1)} km`
+                : `${mesNombre(mesVisto)}: sin recorridos guardados.`}
+            </Text>
+
+            {diaVisto ? (
+              <View style={styles.dia}>
+                <Text style={styles.diaTitulo}>{fmtFecha(diaVisto)}</Text>
+                {delDia.length ? (
+                  <View style={styles.diaCaja}>
+                    {delDia.map(({ c, i }, n) => (
+                      <TouchableOpacity
+                        key={i}
+                        style={[styles.item, n > 0 && styles.itemSep, i === idx && styles.itemOn]}
+                        onPress={() => elegir(i)}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: i === idx }}
+                        accessibilityLabel={`${tipoNombre(c)} del ${fmtFecha(c.fecha)}, ${coma(c.metros / 1000, 1)} km. Ver en el mapa`}
+                      >
+                        <View style={styles.itemInfo}>
+                          <Text style={[styles.itemTipo, i === idx && styles.itemTxtOn]} numberOfLines={1}>
+                            {tipoNombre(c)}
+                          </Text>
+                          <Text style={styles.itemFecha} numberOfLines={1}>
+                            {Math.floor((c.secs || 0) / 60)} min
+                            {Number(c.kcal) > 0 ? ` · ${Math.round(Number(c.kcal)).toLocaleString("es-AR")} kcal` : ""}
+                          </Text>
+                        </View>
+                        <Text style={[styles.itemKm, i === idx && styles.itemTxtOn]}>{coma(c.metros / 1000, 2)} km</Text>
+                        <Ionicons name="chevron-forward" size={14} color={i === idx ? colors.green : colors.muted} />
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={styles.diaVacio}>Ese día no guardaste recorridos. Los días con punto sí tienen.</Text>
+                )}
               </View>
-            ))}
+            ) : delMes.length ? (
+              <Text style={styles.diaVacio}>Tocá un día con punto para ver lo que hiciste.</Text>
+            ) : null}
           </ScrollView>
         ) : (
           <>
@@ -299,11 +317,11 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.navBtn, styles.navBtnTodos]}
-                onPress={() => setListaAbierta(true)}
+                onPress={abrirLista}
                 accessibilityRole="button"
                 accessibilityLabel="Ver todos los recorridos"
               >
-                <Ionicons name="list-outline" size={15} color={colors.text} />
+                <Ionicons name="calendar-outline" size={15} color={colors.text} />
                 <Text style={styles.navText} numberOfLines={1}>
                   Ver todos · {conRuta.length}
                 </Text>
@@ -362,22 +380,20 @@ const makeStyles = (colors) =>
     hintTitulo: { color: colors.text, fontSize: 14, fontWeight: "500", marginTop: 4 },
     hint: { color: colors.muted, fontSize: 12.5, fontWeight: "400", lineHeight: 18, textAlign: "center" },
 
-    // Todos los recorridos, separados por mes
-    listaScroll: { paddingHorizontal: 16, paddingTop: 2, gap: 16 },
-    mes: { gap: 7 },
-    mesHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
-    mesNombre: { color: colors.text, fontSize: 14, fontWeight: "500" },
-    mesResumen: { flexShrink: 1, color: colors.muted, fontSize: 11.5, fontWeight: "400", textAlign: "right" },
-    mesCaja: { borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, overflow: "hidden" },
-    item: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 12 },
+    // Todos los recorridos: calendario del mes + lo que hiciste el día elegido
+    listaScroll: { paddingHorizontal: 16, paddingTop: 2, gap: 10 },
+    mesResumen: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+    dia: { gap: 7, marginTop: 6 },
+    diaTitulo: { color: colors.text, fontSize: 14, fontWeight: "500", textTransform: "capitalize" },
+    diaCaja: { borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, overflow: "hidden" },
+    diaVacio: { color: colors.muted, fontSize: 12.5, fontWeight: "400", lineHeight: 18 },
+    item: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 12 },
     itemSep: { borderTopWidth: 1, borderTopColor: colors.cardBorder },
     itemOn: { backgroundColor: colors.greenSoft },
     itemInfo: { flex: 1, minWidth: 0, gap: 1 },
     itemTipo: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
-    itemFecha: { color: colors.muted, fontSize: 11.5, fontWeight: "400", textTransform: "capitalize" },
-    itemDatos: { alignItems: "flex-end", gap: 1 },
+    itemFecha: { color: colors.muted, fontSize: 11.5, fontWeight: "400" },
     itemKm: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
-    itemMin: { color: colors.muted, fontSize: 11.5, fontWeight: "400" },
     itemTxtOn: { color: colors.green },
 
     // El mapa se queda con el alto que sobra: en pantallas chicas se achica él
