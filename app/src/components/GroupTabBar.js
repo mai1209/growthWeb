@@ -88,7 +88,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 7,
-    paddingHorizontal: 6,
+    // Aire a los costados: la pastilla del seleccionado no tiene que tocar el borde del teléfono
+    paddingHorizontal: 16,
   },
   // Sección sin seleccionar: ícono solo, repartido en el lugar que queda
   tab: {
