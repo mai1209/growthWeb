@@ -44,12 +44,6 @@ export default function ProgressRing({ percent = 0, size = 96, stroke = 11 }) {
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  value: { color: colors.text, fontSize: 22, fontWeight: "900", lineHeight: 24 },
-  label: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
+  value: { color: colors.text, fontSize: 22, fontWeight: "400", lineHeight: 26 },
+  label: { color: colors.muted, fontSize: 11, fontWeight: "400" },
 });

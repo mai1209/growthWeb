@@ -24,8 +24,14 @@ export default function TaskCalendar({ tasks, prioridades, onDayPress }) {
   return (
     <View style={styles.wrap}>
       <View style={styles.nav}>
-        <TouchableOpacity onPress={() => setRef((d) => shiftPeriod("month", d, -1))} hitSlop={10}>
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        <TouchableOpacity
+          style={styles.navBtn}
+          onPress={() => setRef((d) => shiftPeriod("month", d, -1))}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Mes anterior"
+        >
+          <Ionicons name="chevron-back" size={15} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.navCentro}>
           <Text style={styles.monthLabel}>
@@ -40,13 +46,19 @@ export default function TaskCalendar({ tasks, prioridades, onDayPress }) {
               accessibilityRole="button"
               accessibilityLabel="Volver a hoy"
             >
-              <Ionicons name="return-up-back" size={14} color={colors.greenBright} />
+              <Ionicons name="return-up-back" size={13} color={colors.green} />
               <Text style={styles.volverHoyText}>Volver a hoy</Text>
             </TouchableOpacity>
           )}
         </View>
-        <TouchableOpacity onPress={() => setRef((d) => shiftPeriod("month", d, 1))} hitSlop={10}>
-          <Ionicons name="chevron-forward" size={22} color={colors.text} />
+        <TouchableOpacity
+          style={styles.navBtn}
+          onPress={() => setRef((d) => shiftPeriod("month", d, 1))}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Mes siguiente"
+        >
+          <Ionicons name="chevron-forward" size={15} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -110,26 +122,34 @@ const makeStyles = (colors) => StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 8,
   },
-  monthLabel: { color: colors.text, fontSize: 16, fontWeight: "800", textTransform: "capitalize" },
+  navBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monthLabel: { color: colors.text, fontSize: 13.5, fontWeight: "500", textTransform: "capitalize" },
   weekRow: { flexDirection: "row", marginBottom: 4 },
   weekLabel: {
     flex: 1,
     textAlign: "center",
     color: colors.muted,
     fontSize: 11,
-    fontWeight: "800",
-    textTransform: "uppercase",
+    fontWeight: "400",
   },
-  grid: { gap: 5 },
-  weekGridRow: { flexDirection: "row", gap: 5 },
+  grid: { gap: 4 },
+  weekGridRow: { flexDirection: "row", gap: 4 },
   cell: {
     flex: 1,
     aspectRatio: 1,
     padding: 5,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
   },
   cellMuted: { opacity: 0.4 },
   // Hoy: la tarjeta entera pintada de verde, con el texto oscuro (igual que la web)
@@ -143,14 +163,14 @@ const makeStyles = (colors) => StyleSheet.create({
     alignItems: "center",
     gap: 5,
     paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderRadius: 7,
+    paddingHorizontal: 10,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.greenBright,
+    borderColor: colors.greenBorder,
   },
-  volverHoyText: { color: colors.greenBright, fontSize: 12, fontWeight: "400" },
-  dayNum: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  volverHoyText: { color: colors.green, fontSize: 12, fontWeight: "400" },
+  dayNum: { color: colors.text, fontSize: 12, fontWeight: "400" },
   dots: { flexDirection: "row", flexWrap: "wrap", gap: 3, marginTop: 3 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  more: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  more: { color: colors.muted, fontSize: 9, fontWeight: "400" },
 });

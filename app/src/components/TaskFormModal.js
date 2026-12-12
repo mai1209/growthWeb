@@ -282,7 +282,7 @@ export default function TaskFormModal({
           <View style={styles.header}>
             <Text style={styles.title}>{editTask ? "Editar tarea" : "Nueva tarea"}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={24} color={colors.muted} />
+              <Ionicons name="close" size={17} color={colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -302,7 +302,7 @@ export default function TaskFormModal({
 
             <Text style={styles.label}>Fecha</Text>
             <TouchableOpacity style={styles.input} onPress={() => setShowDate(true)}>
-              <Text style={{ color: colors.text, fontSize: 16 }}>{toYMD(fecha)}</Text>
+              <Text style={{ color: colors.text, fontSize: 14, fontWeight: "400" }}>{toYMD(fecha)}</Text>
             </TouchableOpacity>
             {showDate && (
               <>
@@ -336,7 +336,7 @@ export default function TaskFormModal({
                   setShowTime(true);
                 }}
               >
-                <Ionicons name="time-outline" size={15} color={useExact ? colors.greenDark : colors.muted} />
+                <Ionicons name="time-outline" size={14} color={useExact ? "#06210a" : colors.muted} />
                 <Text style={[styles.chipText, useExact && styles.chipTextActive]}>
                   {useExact ? `${pad(exactTime.getHours())}:${pad(exactTime.getMinutes())}` : "Hora exacta"}
                 </Text>
@@ -353,7 +353,7 @@ export default function TaskFormModal({
                       setMomento(m.value);
                     }}
                   >
-                    <Ionicons name={m.icon} size={15} color={active ? colors.greenDark : colors.muted} />
+                    <Ionicons name={m.icon} size={14} color={active ? "#06210a" : colors.muted} />
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>{m.label}</Text>
                   </TouchableOpacity>
                 );
@@ -454,7 +454,7 @@ export default function TaskFormModal({
                 return (
                   <TouchableOpacity
                     key={p.nombre}
-                    style={[styles.chip, active && { borderColor: p.color, backgroundColor: colors.card }]}
+                    style={[styles.chip, active && { borderColor: p.color }]}
                     onPress={() => setUrgencia(p.nombre)}
                     onLongPress={() => {
                       setPrioridadError("");
@@ -550,8 +550,8 @@ export default function TaskFormModal({
                       onPress={eliminarPrioridad}
                       disabled={prioridadSaving}
                     >
-                      <Ionicons name="trash-outline" size={13} color="#e5484d" />
-                      <Text style={[styles.prioridadBtnText, { color: "#e5484d" }]}>Eliminar</Text>
+                      <Ionicons name="trash-outline" size={13} color="#E03625" />
+                      <Text style={[styles.prioridadBtnText, { color: "#E03625" }]}>Eliminar</Text>
                     </TouchableOpacity>
                   ) : null}
                   <View style={{ flex: 1 }} />
@@ -597,7 +597,7 @@ export default function TaskFormModal({
             >
               <View style={[styles.repeatCircle, esRecurrente && styles.repeatCircleOn]}>
                 {esRecurrente ? (
-                  <Ionicons name="checkmark" size={14} color="#fff" />
+                  <Ionicons name="checkmark" size={13} color="#06210a" />
                 ) : null}
               </View>
               <Text style={styles.repeatText}>Repetir tarea</Text>
@@ -648,157 +648,151 @@ const makeStyles = (colors) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(11,20,15,0.4)", justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.bg,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    borderTopWidth: 1,
+    borderColor: colors.cardBorder,
     maxHeight: "92%",
-    paddingTop: 8,
+    paddingTop: 4,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
-  title: { color: colors.text, fontSize: 20, fontWeight: "800" },
-  body: { paddingHorizontal: 20, paddingBottom: 40 },
+  title: { color: colors.text, fontSize: 16, fontWeight: "500" },
+  body: { paddingHorizontal: 16, paddingBottom: 36 },
   label: {
     color: colors.muted,
     fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginTop: 16,
-    marginBottom: 8,
+    fontWeight: "400",
+    marginTop: 14,
+    marginBottom: 6,
   },
   input: {
-    backgroundColor: colors.card,
     borderColor: colors.cardBorder,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     color: colors.text,
-    fontSize: 16,
+    fontSize: 14,
+    fontWeight: "400",
   },
   // Botón "Listo" para cerrar el date/time picker en iOS (si no, queda abierto).
   pickerDone: {
     alignSelf: "flex-end",
     marginTop: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 18,
-    borderRadius: 999,
-    backgroundColor: colors.greenBright,
+    paddingVertical: 7,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: "#75f94c",
   },
-  pickerDoneText: { color: "#06210a", fontSize: 14, fontWeight: "800" },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pickerDoneText: { color: "#06210a", fontSize: 13, fontWeight: "500" },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   avisoOtroRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
-  avisoInput: { minWidth: 80, textAlign: "center", paddingVertical: 9 },
+  avisoInput: { minWidth: 76, textAlign: "center", paddingVertical: 7 },
   chip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 13,
-    borderRadius: 12,
+    paddingVertical: 7,
+    paddingHorizontal: 11,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
   },
   dayChip: {
-    width: 42,
+    width: 38,
     alignItems: "center",
-    paddingVertical: 9,
-    borderRadius: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
   },
-  chipActive: { backgroundColor: colors.greenSoft, borderColor: colors.greenBorder },
-  chipText: { color: colors.muted, fontWeight: "700", fontSize: 13 },
-  chipTextActive: { color: colors.greenDark },
+  chipActive: { backgroundColor: "#75f94c", borderColor: "#75f94c" },
+  chipText: { color: colors.muted, fontWeight: "400", fontSize: 12.5 },
+  chipTextActive: { color: "#06210a" },
   colorRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  colorDotActive: { borderWidth: 2.5, borderColor: colors.greenBright, transform: [{ scale: 1.06 }] },
+  colorDotActive: { borderWidth: 2, borderColor: colors.greenBright, transform: [{ scale: 1.06 }] },
   // Prioridades personalizadas
   prioridadDot: { width: 9, height: 9, borderRadius: 999 },
   prioridadNueva: { borderStyle: "dashed" },
   prioridadEditor: {
-    marginTop: 10,
-    padding: 12,
-    borderRadius: 14,
+    marginTop: 8,
+    padding: 10,
+    borderRadius: 10,
     borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.greenBorder,
-    backgroundColor: colors.card,
+    borderColor: colors.cardBorder,
   },
-  prioridadColor: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  prioridadAcciones: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 },
+  prioridadColor: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  prioridadAcciones: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 },
   prioridadBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 11,
+    borderRadius: 8,
     borderWidth: 1,
-    borderStyle: "dashed",
     borderColor: colors.greenBorder,
   },
   prioridadBtnCancelar: { borderColor: colors.cardBorder },
-  prioridadBtnEliminar: { borderColor: "#e5484d" },
-  prioridadBtnText: { fontSize: 12, fontWeight: "800" },
+  prioridadBtnEliminar: { borderColor: "#E03625" },
+  prioridadBtnText: { fontSize: 12, fontWeight: "400" },
   colorMore: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    borderWidth: 1.5,
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
   },
-  ayuda: { color: colors.muted, fontSize: 12, marginBottom: 8 },
+  ayuda: { color: colors.muted, fontSize: 12, fontWeight: "400", lineHeight: 17, marginBottom: 6 },
   vistaPrevia: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 10,
   },
-  vistaPreviaTitulo: { flex: 1, color: "#16241d", fontSize: 15, fontWeight: "700" },
+  vistaPreviaTitulo: { flex: 1, color: "#16241d", fontSize: 13.5, fontWeight: "500" },
   vistaPreviaChip: {
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    backgroundColor: "rgba(0,0,0,0.12)",
+    paddingVertical: 2,
+    paddingHorizontal: 7,
+    borderRadius: 5,
+    backgroundColor: "rgba(0,0,0,0.10)",
   },
-  vistaPreviaChipText: { color: "#16241d", fontSize: 11, fontWeight: "700" },
-  repeatRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 18 },
-  repeatText: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  vistaPreviaChipText: { color: "#16241d", fontSize: 11, fontWeight: "400" },
+  repeatRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 },
+  repeatText: { color: colors.text, fontSize: 13.5, fontWeight: "400" },
   // Check redondo (círculo verde vacío que se llena al marcar), como en la web.
   repeatCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
     borderColor: colors.greenBright,
     alignItems: "center",
     justifyContent: "center",
   },
   repeatCircleOn: {
-    backgroundColor: colors.greenBright,
-    borderColor: colors.greenBright,
+    backgroundColor: "#75f94c",
+    borderColor: "#75f94c",
   },
-  error: { color: colors.red, marginTop: 12 },
+  error: { color: colors.red, fontSize: 12.5, fontWeight: "400", marginTop: 12 },
   saveBtn: {
-    marginTop: 22,
-    backgroundColor: colors.greenBright,
-    borderRadius: 14,
-    paddingVertical: 15,
+    marginTop: 20,
+    backgroundColor: "#75f94c",
+    borderRadius: 10,
+    paddingVertical: 13,
     alignItems: "center",
   },
-  saveText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  saveText: { color: "#06210a", fontSize: 14.5, fontWeight: "500" },
 });

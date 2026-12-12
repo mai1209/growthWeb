@@ -270,7 +270,7 @@ const makeStyles = (colors) =>
       gap: 6,
     },
     permisoText: { color: colors.text, fontSize: 13, fontWeight: "400", lineHeight: 18 },
-    permisoLink: { color: colors.text, fontSize: 13, fontWeight: "700", textDecorationLine: "underline" },
+    permisoLink: { color: colors.text, fontSize: 13, fontWeight: "500", textDecorationLine: "underline" },
     listo: {
       alignSelf: "flex-end",
       marginTop: 20,
@@ -279,5 +279,5 @@ const makeStyles = (colors) =>
       borderRadius: 8,
       backgroundColor: "#75f94c",
     },
-    listoText: { color: "#06210a", fontSize: 14, fontWeight: "700" },
+    listoText: { color: "#06210a", fontSize: 14, fontWeight: "500" },
   });

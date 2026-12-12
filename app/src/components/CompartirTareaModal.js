@@ -33,7 +33,7 @@ function Avatar({ user, size = 40, colors }) {
         justifyContent: "center",
       }}
     >
-      <Text style={{ color: colors.greenBright, fontWeight: "900", fontSize: size * 0.42 }}>{inicial}</Text>
+      <Text style={{ color: colors.greenBright, fontWeight: "500", fontSize: size * 0.4 }}>{inicial}</Text>
     </View>
   );
 }
@@ -108,7 +108,7 @@ export default function CompartirTareaModal({
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} hitSlop={10}>
-            <Ionicons name="close" size={24} color={colors.text} />
+            <Ionicons name="close" size={18} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.title} numberOfLines={1}>
             {titulo}
@@ -123,7 +123,7 @@ export default function CompartirTareaModal({
           <Text style={styles.ayuda}>{descripcion}</Text>
 
           <View style={styles.buscarWrap}>
-            <Ionicons name="search" size={18} color={colors.muted} />
+            <Ionicons name="search-outline" size={15} color={colors.muted} />
             <TextInput
               style={styles.buscarInput}
               value={q}
@@ -186,7 +186,7 @@ export default function CompartirTareaModal({
               </View>
               {soyOwner ? (
                 <TouchableOpacity onPress={() => quitar(c)} hitSlop={8} style={{ marginLeft: 4 }}>
-                  <Ionicons name="close-circle" size={22} color={colors.muted} />
+                  <Ionicons name="close" size={16} color={colors.muted} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -209,42 +209,40 @@ const makeStyles = (colors) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.cardBorder,
     },
-    title: { flex: 1, textAlign: "center", color: colors.text, fontSize: 17, fontWeight: "800" },
-    tareaNombre: { color: colors.text, fontSize: 18, fontWeight: "800" },
-    ayuda: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+    title: { flex: 1, textAlign: "center", color: colors.text, fontSize: 15, fontWeight: "500" },
+    tareaNombre: { color: colors.text, fontSize: 14.5, fontWeight: "500" },
+    ayuda: { color: colors.muted, fontSize: 12.5, fontWeight: "400", lineHeight: 18 },
     buscarWrap: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      backgroundColor: colors.card,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      paddingHorizontal: 11,
+      paddingVertical: 8,
     },
-    buscarInput: { flex: 1, color: colors.text, fontSize: 15 },
+    buscarInput: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "400", paddingVertical: 0 },
     card: {
-      backgroundColor: colors.card,
-      borderRadius: 12,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       overflow: "hidden",
     },
     fila: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, paddingHorizontal: 4 },
-    nombre: { color: colors.text, fontSize: 15, fontWeight: "700" },
-    handle: { color: colors.muted, fontSize: 12.5 },
+    nombre: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
+    handle: { color: colors.muted, fontSize: 12, fontWeight: "400" },
     invitarBtn: {
       width: 34,
       height: 34,
       alignItems: "center",
       justifyContent: "center",
     },
-    seccion: { color: colors.muted, fontSize: 12.5, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.4, marginTop: 4 },
-    chip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999 },
+    seccion: { color: colors.muted, fontSize: 12, fontWeight: "400", marginTop: 4 },
+    chip: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 5 },
     chipOk: { backgroundColor: "rgba(93,199,45,0.16)" },
     chipPend: { backgroundColor: "rgba(255,255,255,0.08)" },
-    chipTxt: { fontSize: 11.5, fontWeight: "800" },
-    chipTxtOk: { color: colors.greenBright },
+    chipTxt: { fontSize: 11, fontWeight: "400" },
+    chipTxtOk: { color: colors.green },
     chipTxtPend: { color: colors.muted },
   });

@@ -413,7 +413,7 @@ export default function TareasScreen() {
           <FlatList
             data={sortedTasks}
             keyExtractor={(item) => item._id}
-            contentContainerStyle={{ padding: 16, paddingTop: 10, gap: 10, paddingBottom: 90 }}
+            contentContainerStyle={{ padding: 16, paddingTop: 10, gap: 8, paddingBottom: 90 }}
             refreshControl={
               <RefreshControl refreshing={false} onRefresh={fetchTasks} tintColor={colors.green} />
             }
@@ -421,23 +421,28 @@ export default function TareasScreen() {
               <View>
                 {tipWidget ? (
                   <View style={styles.tipCard}>
-                    <Ionicons name="phone-portrait-outline" size={20} color={colors.greenBright} />
+                    <Ionicons name="phone-portrait-outline" size={16} color={colors.green} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.tipTitulo}>Sumá el widget de Tareas 📱</Text>
+                      <Text style={styles.tipTitulo}>Sumá el widget de Tareas</Text>
                       <Text style={styles.tipTexto}>
                         Mirá tus tareas de hoy desde la pantalla de inicio: mantené apretada la home →
                         botón + → buscá “Growth”.
                       </Text>
                     </View>
-                    <TouchableOpacity onPress={cerrarTipWidget} hitSlop={8}>
-                      <Ionicons name="close" size={18} color={colors.muted} />
+                    <TouchableOpacity
+                      onPress={cerrarTipWidget}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Cerrar el consejo del widget"
+                    >
+                      <Ionicons name="close" size={16} color={colors.muted} />
                     </TouchableOpacity>
                   </View>
                 ) : null}
 
                 {invitaciones.map((inv) => (
                   <View key={inv.id} style={styles.invCard}>
-                    <Ionicons name="people" size={20} color={colors.greenBright} />
+                    <Ionicons name="people-outline" size={16} color={colors.green} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.invTitulo} numberOfLines={2}>
                         {inv.de?.fullName || inv.de?.username || "Alguien"} te invitó a la tarea “{inv.meta}”
@@ -446,8 +451,13 @@ export default function TareasScreen() {
                     <TouchableOpacity style={styles.invAceptar} onPress={() => aceptarInvitacion(inv)} hitSlop={6}>
                       <Text style={styles.invAceptarTxt}>Aceptar</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => rechazarInvitacion(inv)} hitSlop={8}>
-                      <Ionicons name="close" size={20} color={colors.muted} />
+                    <TouchableOpacity
+                      onPress={() => rechazarInvitacion(inv)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Rechazar la invitación"
+                    >
+                      <Ionicons name="close" size={16} color={colors.muted} />
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -461,7 +471,7 @@ export default function TareasScreen() {
                       hitSlop={6}
                       accessibilityLabel="Día anterior"
                     >
-                      <Ionicons name="chevron-back" size={18} color={colors.muted} />
+                      <Ionicons name="chevron-back" size={15} color={colors.text} />
                     </TouchableOpacity>
                     <Text style={styles.panelDateText} numberOfLines={1}>
                       {dateLabel}
@@ -472,7 +482,7 @@ export default function TareasScreen() {
                       hitSlop={6}
                       accessibilityLabel="Día siguiente"
                     >
-                      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                      <Ionicons name="chevron-forward" size={15} color={colors.text} />
                     </TouchableOpacity>
                   </View>
                   {/* "Volver a hoy": solo cuando se está mirando otra fecha (igual que la web) */}
@@ -484,7 +494,7 @@ export default function TareasScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Volver a hoy"
                     >
-                      <Ionicons name="return-up-back" size={14} color={colors.greenBright} />
+                      <Ionicons name="return-up-back" size={13} color={colors.green} />
                       <Text style={styles.volverHoyText}>Volver a hoy</Text>
                     </TouchableOpacity>
                   )}
@@ -507,7 +517,7 @@ export default function TareasScreen() {
                   {panelAbierto ? (
                   <>
                   <View style={styles.panelRing}>
-                    <ProgressRing percent={progressPercent} size={150} stroke={7} />
+                    <ProgressRing percent={progressPercent} size={124} stroke={4} />
                   </View>
                   <Text style={styles.panelKicker}>Progreso del día</Text>
 
@@ -637,20 +647,23 @@ export default function TareasScreen() {
                     <TouchableOpacity
                       style={[styles.optionsBtn, { backgroundColor: done ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.12)" }]}
                       onPress={() => setOpenMenu(menuOpen ? null : item._id)}
-                      hitSlop={6}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Opciones de ${item.meta}`}
+                      accessibilityState={{ expanded: menuOpen }}
                     >
-                      <Ionicons name="ellipsis-vertical" size={18} color={fg} />
+                      <Ionicons name="ellipsis-vertical" size={15} color={fg} />
                     </TouchableOpacity>
 
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.cardTitle, done && styles.cardTitleDone]}>{item.meta}</Text>
+                      <Text style={[styles.cardTitle, { color: fg }, done && styles.cardTitleDone]}>{item.meta}</Text>
                       <View style={styles.metaRow}>
                         {item.urgencia ? (
                           <Text style={styles.metaChip}>{item.urgencia}</Text>
                         ) : null}
                         {item.compartida ? (
                           <View style={styles.compartidaChip}>
-                            <Ionicons name="people" size={11} color="#16241d" />
+                            <Ionicons name="people-outline" size={11} color="#16241d" />
                             <Text style={styles.compartidaChipTxt}>
                               {item.soyOwner === false ? "Compartida conmigo" : "Compartida"}
                             </Text>
@@ -663,12 +676,18 @@ export default function TareasScreen() {
                     <TouchableOpacity
                       style={[
                         styles.checkCircle,
-                        { borderColor: done ? colors.greenBright : "rgba(0,0,0,0.35)" },
+                        { borderColor: done ? "#75f94c" : "rgba(0,0,0,0.4)" },
                         done && styles.checkCircleDone,
                       ]}
                       onPress={() => toggleComplete(item)}
                       disabled={busyIds.includes(item._id)}
-                    />
+                      hitSlop={8}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: done }}
+                      accessibilityLabel={item.meta}
+                    >
+                      {done ? <Ionicons name="checkmark" size={14} color="#06210a" /> : null}
+                    </TouchableOpacity>
                   </View>
 
                   {/* Fila desplegable: editar (ícono) / compartir / eliminar (ícono) */}
@@ -683,7 +702,7 @@ export default function TareasScreen() {
                         }}
                         accessibilityLabel="Editar tarea"
                       >
-                        <Ionicons name="pencil" size={18} color={fg} />
+                        <Ionicons name="pencil-outline" size={16} color={fg} />
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={[styles.expandedIconBtn, { flexDirection: "row" }]}
@@ -693,8 +712,8 @@ export default function TareasScreen() {
                         }}
                         accessibilityLabel="Compartir tarea"
                       >
-                        <Ionicons name="people-outline" size={18} color={fg} />
-                        <Ionicons name="add" size={14} color={fg} style={{ marginLeft: -1, marginTop: -6 }} />
+                        <Ionicons name="people-outline" size={16} color={fg} />
+                        <Ionicons name="add" size={12} color={fg} style={{ marginLeft: -1, marginTop: -6 }} />
                       </TouchableOpacity>
                       {item.soyOwner === false ? (
                         <TouchableOpacity
@@ -705,7 +724,7 @@ export default function TareasScreen() {
                           }}
                           accessibilityLabel="Salir de la tarea"
                         >
-                          <Ionicons name="exit-outline" size={18} color={fg} />
+                          <Ionicons name="exit-outline" size={16} color={fg} />
                         </TouchableOpacity>
                       ) : (
                         <TouchableOpacity
@@ -716,7 +735,7 @@ export default function TareasScreen() {
                           }}
                           accessibilityLabel="Eliminar tarea"
                         >
-                          <Ionicons name="trash-outline" size={18} color={fg} />
+                          <Ionicons name="trash-outline" size={16} color={fg} />
                         </TouchableOpacity>
                       )}
                     </View>
@@ -730,8 +749,13 @@ export default function TareasScreen() {
       )}
 
       {/* FAB nueva tarea */}
-      <TouchableOpacity style={styles.fab} onPress={openNewTask}>
-        <Ionicons name="add" size={28} color="#fff" />
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={openNewTask}
+        accessibilityRole="button"
+        accessibilityLabel="Nueva tarea"
+      >
+        <Ionicons name="add" size={24} color="#06210a" />
       </TouchableOpacity>
 
       <TaskFormModal
@@ -799,139 +823,109 @@ const makeStyles = (colors) => StyleSheet.create({
   },
   switchBtn: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 7 },
   switchActive: { backgroundColor: "#75f94c" },
-  switchText: { color: colors.muted, fontWeight: "700", fontSize: 12.5 },
-  switchTextActive: { color: "#06210a", fontWeight: "800" },
-  dayNav: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 2,
-  },
-  dateBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  dateText: { color: colors.text, fontWeight: "700", textTransform: "capitalize" },
-  dayHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingTop: 14,
-  },
-  dayHeaderText: {
-    color: colors.text,
-    fontWeight: "800",
-    fontSize: 15,
-    textTransform: "capitalize",
-  },
-  progress: {
-    color: colors.muted,
-    fontWeight: "700",
-    fontSize: 13,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  error: { color: colors.red, padding: 16 },
-  empty: { color: colors.muted, padding: 16, textAlign: "center" },
+  switchText: { color: colors.muted, fontWeight: "400", fontSize: 12.5 },
+  switchTextActive: { color: "#06210a", fontWeight: "500" },
+  error: { color: colors.red, fontSize: 12.5, fontWeight: "400", padding: 16 },
+  empty: { color: colors.muted, fontSize: 12.5, fontWeight: "400", padding: 16, textAlign: "center" },
   // Riel de horario a la izquierda de cada tarea (compacto, como en la web).
-  agendaRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  agendaRow: { flexDirection: "row", alignItems: "stretch", gap: 8 },
   agendaTime: {
-    width: 42,
+    width: 40,
     paddingRight: 8,
-    paddingTop: 12,
+    paddingTop: 11,
     alignItems: "flex-end",
     position: "relative",
   },
   agendaLine: {
     position: "absolute",
     top: 0,
-    bottom: -10,
+    bottom: -8,
     right: 0,
-    width: 2,
+    width: 1,
     backgroundColor: colors.cardBorder,
   },
   agendaTimeLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: colors.text,
+    fontSize: 10.5,
+    fontWeight: "400",
+    color: colors.muted,
     textAlign: "right",
   },
   agendaDot: {
     position: "absolute",
-    top: 15,
+    top: 14,
     right: -3,
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
     backgroundColor: colors.greenBright,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.bg,
   },
   cardFlex: { flex: 1 },
 
   tipCard: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: 16,
+    alignItems: "flex-start",
+    gap: 9,
+    paddingVertical: 10,
+    paddingHorizontal: 11,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(93,199,45,0.30)",
-    backgroundColor: "rgba(93,199,45,0.08)",
-    marginBottom: 12,
+    borderColor: colors.greenBorder,
+    marginBottom: 10,
   },
-  tipTitulo: { color: colors.text, fontSize: 14, fontWeight: "800" },
-  tipTexto: { color: colors.muted, fontSize: 12.5, lineHeight: 18, fontWeight: "600", marginTop: 2 },
+  tipTitulo: { color: colors.text, fontSize: 12.5, fontWeight: "500" },
+  tipTexto: { color: colors.muted, fontSize: 12, lineHeight: 17, fontWeight: "400", marginTop: 2 },
 
   // Banner de invitación a tarea compartida.
   invCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: 16,
+    gap: 9,
+    paddingVertical: 9,
+    paddingHorizontal: 11,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(93,199,45,0.35)",
-    backgroundColor: "rgba(93,199,45,0.10)",
-    marginBottom: 10,
+    borderColor: colors.greenBorder,
+    marginBottom: 8,
   },
-  invTitulo: { color: colors.text, fontSize: 13.5, fontWeight: "700", lineHeight: 19 },
+  invTitulo: { color: colors.text, fontSize: 12.5, fontWeight: "400", lineHeight: 17 },
   invAceptar: {
-    backgroundColor: colors.greenBright,
-    borderRadius: 999,
+    backgroundColor: "#75f94c",
+    borderRadius: 8,
     paddingVertical: 6,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
   },
-  invAceptarTxt: { color: "#06210a", fontSize: 13, fontWeight: "800" },
+  invAceptarTxt: { color: "#06210a", fontSize: 12.5, fontWeight: "500" },
 
   // Panel del día (solo borde, como en la web)
   panel: {
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 14,
-    marginBottom: 12,
-    gap: 10,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 8,
+    marginBottom: 10,
+    gap: 8,
   },
   panelDateRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
-  panelNavBtn: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  panelNavBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   panelDateText: {
     flex: 1,
     textAlign: "center",
     color: colors.text,
-    fontSize: 15,
-    fontWeight: "700",
+    fontSize: 13.5,
+    fontWeight: "500",
     textTransform: "capitalize",
   },
   volverHoy: {
@@ -940,12 +934,12 @@ const makeStyles = (colors) => StyleSheet.create({
     alignItems: "center",
     gap: 5,
     paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderRadius: 7,
+    paddingHorizontal: 10,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.greenBright,
+    borderColor: colors.greenBorder,
   },
-  volverHoyText: { color: colors.greenBright, fontSize: 12, fontWeight: "400" },
+  volverHoyText: { color: colors.green, fontSize: 12, fontWeight: "400" },
   panelToggle: {
     flexDirection: "row",
     alignItems: "center",
@@ -954,7 +948,7 @@ const makeStyles = (colors) => StyleSheet.create({
     paddingVertical: 4,
   },
   panelToggleText: { color: colors.muted, fontSize: 12, fontWeight: "400" },
-  panelRing: { alignItems: "center", marginTop: 6 },
+  panelRing: { alignItems: "center", marginTop: 4 },
   panelKicker: {
     textAlign: "center",
     color: colors.muted,
@@ -1023,93 +1017,78 @@ const makeStyles = (colors) => StyleSheet.create({
   filterCountText: { fontSize: 11, fontWeight: "400", lineHeight: 17 },
 
   card: {
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
     overflow: "hidden",
   },
-  cardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  cardTop: { flexDirection: "row", alignItems: "center", gap: 10 },
   optionsBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 28,
+    height: 28,
+    borderRadius: 7,
     alignItems: "center",
     justifyContent: "center",
   },
   checkCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 2.5,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
     backgroundColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  checkCircleDone: { backgroundColor: colors.greenBright },
+  checkCircleDone: { backgroundColor: "#75f94c" },
   cardExpanded: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 12,
-    paddingTop: 12,
+    gap: 6,
+    marginTop: 9,
+    paddingTop: 7,
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.18)",
-  },
-  expandedBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    // Chip claro y opaco: garantiza contraste del texto sobre cualquier
-    // color de tarjeta (pastel, gris o la oscura) y en tarjeta completada.
-    backgroundColor: "rgba(255,255,255,0.92)",
+    borderTopColor: "rgba(0,0,0,0.14)",
   },
   expandedIconBtn: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    height: 30,
+    paddingHorizontal: 12,
+    borderRadius: 7,
   },
   expandedDelete: {},
-  expandedText: { fontWeight: "800", fontSize: 13 },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  cardTitle: { color: colors.text, fontSize: 13.5, fontWeight: "500", lineHeight: 18 },
   cardTitleDone: { textDecorationLine: "line-through", color: colors.muted },
-  metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 5 },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 4 },
   metaChip: {
     color: "#16241d",
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: "400",
     backgroundColor: "rgba(0,0,0,0.10)",
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    borderRadius: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     textTransform: "capitalize",
     overflow: "hidden",
   },
   compartidaChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
+    gap: 4,
     backgroundColor: "rgba(0,0,0,0.10)",
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderRadius: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
   },
-  compartidaChipTxt: { color: "#16241d", fontSize: 11.5, fontWeight: "800" },
+  compartidaChipTxt: { color: "#16241d", fontSize: 11, fontWeight: "400" },
   fab: {
     position: "absolute",
-    right: 18,
-    bottom: 18,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.greenBright,
+    right: 16,
+    bottom: 16,
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: "#75f94c",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
 });
