@@ -209,7 +209,7 @@ function LineaTendencia({ points, color, track, unidad }) {
         {points[selEff] ? <Circle cx={xy[selEff][0]} cy={xy[selEff][1]} r={4.5} fill={color} /> : null}
         {points.map((p, i) =>
           i % step === 0 || i === n - 1 ? (
-            <SvgText key={`t${i}`} x={x(i)} y={H - 5} fontSize={9} fontWeight="700" fill={track} textAnchor="middle">
+            <SvgText key={`t${i}`} x={x(i)} y={H - 5} fontSize={9} fontWeight="400" fill={track} textAnchor="middle">
               {p.label}
             </SvgText>
           ) : null
@@ -217,7 +217,7 @@ function LineaTendencia({ points, color, track, unidad }) {
       </Svg>
       {points[selEff] ? (
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, alignItems: "center" }}>
-          <Text style={{ color, fontWeight: "800", fontSize: 12 }}>
+          <Text style={{ color, fontWeight: "500", fontSize: 12 }}>
             {points[selEff].value.toLocaleString("es-AR")} {unidad}
           </Text>
         </View>
@@ -1086,7 +1086,7 @@ export default function SaludScreen() {
               <Text style={styles.cardTitle}>Nutrición</Text>
             </View>
             <TouchableOpacity style={styles.metaBtn} onPress={() => setNutriOpen(true)}>
-              <Ionicons name="create-outline" size={14} color={colors.muted} />
+              <Ionicons name="create-outline" size={15} color={colors.text} />
               <Text style={styles.metaBtnText}>{plan ? "Editar" : "Configurar"}</Text>
             </TouchableOpacity>
           </View>
@@ -1199,7 +1199,7 @@ export default function SaludScreen() {
               <Text style={styles.cardTitle}>Hidratación</Text>
             </View>
             <TouchableOpacity style={styles.metaBtn} onPress={() => abrirEdicion("agua")}>
-              <Ionicons name="create-outline" size={14} color={colors.muted} />
+              <Ionicons name="create-outline" size={15} color={colors.text} />
               <Text style={styles.metaBtnText}>Meta</Text>
             </TouchableOpacity>
           </View>
@@ -1247,7 +1247,7 @@ export default function SaludScreen() {
               <Text style={styles.cardTitle}>Actividad</Text>
             </View>
             <TouchableOpacity style={styles.metaBtn} onPress={() => setRecorridosOpen(true)}>
-              <Ionicons name="map-outline" size={14} color={colors.muted} />
+              <Ionicons name="map-outline" size={15} color={colors.text} />
               <Text style={styles.metaBtnText}>Recorridos</Text>
             </TouchableOpacity>
           </View>
@@ -1274,11 +1274,11 @@ export default function SaludScreen() {
             </View>
             <View style={styles.pasosBtns}>
               <TouchableOpacity style={styles.metaBtn} onPress={() => abrirEdicion("manual")}>
-                <Ionicons name="add-circle-outline" size={14} color={colors.muted} />
+                <Ionicons name="add-circle-outline" size={15} color={colors.text} />
                 <Text style={styles.metaBtnText}>Manual</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.metaBtn} onPress={() => abrirEdicion("pasos")}>
-                <Ionicons name="create-outline" size={14} color={colors.muted} />
+                <Ionicons name="create-outline" size={15} color={colors.text} />
                 <Text style={styles.metaBtnText}>Meta</Text>
               </TouchableOpacity>
             </View>
@@ -1288,7 +1288,7 @@ export default function SaludScreen() {
             <Text style={styles.aviso}>Tu teléfono no tiene sensor de pasos disponible.</Text>
           ) : (
             <View style={styles.pasosBody}>
-              <Ring percent={pctPasos} size={116} stroke={12} color={colors.greenBright} track={colors.cardBorder}>
+              <Ring percent={pctPasos} size={116} stroke={6} color={colors.greenBright} track={colors.cardBorder}>
                 <View style={styles.ringCenter}>
                   <Text style={styles.ringBig}>
                     {pasos != null ? pasosHoyTotal.toLocaleString("es-AR") : "—"}
@@ -1399,8 +1399,8 @@ export default function SaludScreen() {
             >
               <Ionicons
                 name={pesoEditOpen ? "close-outline" : "create-outline"}
-                size={14}
-                color={colors.muted}
+                size={15}
+                color={colors.text}
               />
               <Text style={styles.metaBtnText}>
                 {pesoEditOpen ? "Cancelar" : "Actualizar"}
@@ -1534,14 +1534,16 @@ const makeStyles = (colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
     scroll: { padding: 16, paddingTop: 2, paddingBottom: 100, gap: 12 },
-    kicker: { color: colors.greenDark, fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
-    title: { color: colors.text, fontSize: 22, fontWeight: "800" },
+    kicker: { color: colors.greenDark, fontSize: 11, fontWeight: "500", letterSpacing: 1.5 },
+    title: { color: colors.text, fontSize: 18, fontWeight: "500" },
     headerRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: 8,
-      marginBottom: 6,
+      columnGap: 8,
+      rowGap: 2,
+      // Negativo: el título queda pegado al primer bloque (que ya trae su propio aire arriba)
+      marginBottom: -10,
       flexWrap: "wrap",
     },
     headerTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -1571,7 +1573,7 @@ const makeStyles = (colors) =>
     },
     cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     cardHeadLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
-    cardTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+    cardTitle: { color: colors.text, fontSize: 15, fontWeight: "500" },
     periodoSel: {
       flexDirection: "row",
       gap: 2,
@@ -1582,7 +1584,7 @@ const makeStyles = (colors) =>
     },
     periodoBtn: { width: 30, height: 26, borderRadius: 999, alignItems: "center", justifyContent: "center" },
     periodoBtnOn: { backgroundColor: colors.greenBright },
-    periodoText: { color: colors.muted, fontSize: 12, fontWeight: "800" },
+    periodoText: { color: colors.muted, fontSize: 12, fontWeight: "500" },
     periodoTextOn: { color: "#06210a" },
     dateNav: {
       flexDirection: "row",
@@ -1600,7 +1602,7 @@ const makeStyles = (colors) =>
       textAlign: "center",
       color: colors.text,
       fontSize: 12,
-      fontWeight: "800",
+      fontWeight: "500",
       textTransform: "capitalize",
     },
     metricaSel: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
@@ -1612,22 +1614,25 @@ const makeStyles = (colors) =>
       borderColor: colors.cardBorder,
     },
     metricaChipOn: { borderColor: colors.greenBright, backgroundColor: "rgba(93,199,45,0.14)" },
-    metricaText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+    metricaText: { color: colors.muted, fontSize: 12, fontWeight: "500" },
     metricaTextOn: { color: colors.greenBright },
     tendResumen: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginTop: 4 },
-    tendNum: { fontSize: 30, fontWeight: "900" },
-    tendUnidad: { color: colors.muted, fontSize: 13, fontWeight: "700", marginBottom: 4 },
+    tendNum: { fontSize: 30, fontWeight: "500" },
+    tendUnidad: { color: colors.muted, fontSize: 13, fontWeight: "500", marginBottom: 4 },
+    // Botón chico de la cabecera de cada bloque (Recorridos, Manual, Meta, Actualizar):
+    // cuadrado, con fondo y texto del color principal, para que se lea como botón.
     metaBtn: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 3,
-      paddingHorizontal: 9,
-      paddingVertical: 5,
-      borderRadius: 999,
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
     },
-    metaBtnText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+    metaBtnText: { color: colors.text, fontSize: 12, fontWeight: "400" },
     metaBtnIcon: {
       width: 32,
       height: 30,
@@ -1654,11 +1659,11 @@ const makeStyles = (colors) =>
       padding: 18,
       gap: 12,
     },
-    modalTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+    modalTitle: { color: colors.text, fontSize: 16, fontWeight: "500" },
     modalSub: { color: colors.muted, fontSize: 12.5, lineHeight: 18, marginTop: 6 },
     pasosBtns: { flexDirection: "row", gap: 5 },
-    manualHint: { color: colors.greenBright, fontSize: 11, fontWeight: "800", marginTop: 2 },
-    kcalPasos: { color: colors.muted, fontSize: 11, fontWeight: "700", marginTop: 2 },
+    manualHint: { color: colors.greenBright, fontSize: 11, fontWeight: "500", marginTop: 2 },
+    kcalPasos: { color: colors.muted, fontSize: 11, fontWeight: "500", marginTop: 2 },
     modalInput: {
       backgroundColor: colors.card,
       borderWidth: 1,
@@ -1668,28 +1673,28 @@ const makeStyles = (colors) =>
       paddingVertical: 12,
       color: colors.text,
       fontSize: 18,
-      fontWeight: "800",
+      fontWeight: "500",
     },
     modalBtns: { flexDirection: "row", gap: 10, justifyContent: "flex-end" },
     modalCancel: { paddingHorizontal: 16, paddingVertical: 10 },
-    modalCancelText: { color: colors.muted, fontSize: 14, fontWeight: "700" },
+    modalCancelText: { color: colors.muted, fontSize: 14, fontWeight: "500" },
     modalSave: {
       paddingHorizontal: 18,
       paddingVertical: 10,
       borderRadius: 12,
       backgroundColor: colors.greenBright,
     },
-    modalSaveText: { color: "#06210a", fontSize: 14, fontWeight: "800" },
+    modalSaveText: { color: "#06210a", fontSize: 14, fontWeight: "500" },
 
     pasosBody: { flexDirection: "row", alignItems: "center", gap: 16 },
     ringCenter: { alignItems: "center" },
-    ringBig: { color: colors.text, fontSize: 24, fontWeight: "900" },
-    ringSub: { color: colors.muted, fontSize: 12, fontWeight: "600", marginTop: 2 },
+    ringBig: { color: colors.text, fontSize: 24, fontWeight: "500" },
+    ringSub: { color: colors.muted, fontSize: 12, fontWeight: "400", marginTop: 2 },
 
     semanaRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
     semanaCol: { alignItems: "center", gap: 5, flex: 1 },
     semanaBarWrap: { height: 54, justifyContent: "flex-end" },
-    semanaLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+    semanaLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
 
     aviso: { color: colors.muted, fontSize: 13, lineHeight: 18 },
 
@@ -1707,7 +1712,7 @@ const makeStyles = (colors) =>
       borderColor: "rgba(58,160,224,0.4)",
       backgroundColor: "rgba(58,160,224,0.12)",
     },
-    aguaBtnText: { color: "#3aa0e0", fontSize: 13, fontWeight: "800" },
+    aguaBtnText: { color: "#3aa0e0", fontSize: 13, fontWeight: "500" },
     aguaReset: {
       width: 44,
       height: 44,
@@ -1730,11 +1735,11 @@ const makeStyles = (colors) =>
     },
     animoBtnOn: { borderColor: "#d6a92e", backgroundColor: "rgba(214,169,46,0.14)" },
     animoEmoji: { fontSize: 22 },
-    animoLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+    animoLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
     animoLabelOn: { color: "#d6a92e" },
 
     pesoRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-    pesoDelta: { fontSize: 12, fontWeight: "800", marginTop: 2 },
+    pesoDelta: { fontSize: 12, fontWeight: "500", marginTop: 2 },
     pesoInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     pesoInput: {
       width: 72,
@@ -1746,7 +1751,7 @@ const makeStyles = (colors) =>
       paddingVertical: 10,
       color: colors.text,
       fontSize: 16,
-      fontWeight: "800",
+      fontWeight: "500",
       textAlign: "center",
     },
     pesoSave: {
@@ -1758,7 +1763,7 @@ const makeStyles = (colors) =>
       borderRadius: 12,
       backgroundColor: colors.greenBright,
     },
-    pesoSaveText: { color: "#06210a", fontSize: 13, fontWeight: "800" },
+    pesoSaveText: { color: "#06210a", fontSize: 13, fontWeight: "500" },
     // Editor de peso desplegable
     pesoEditBox: {
       marginTop: 12,
@@ -1769,7 +1774,7 @@ const makeStyles = (colors) =>
       backgroundColor: colors.bg,
       gap: 8,
     },
-    pesoEditLabel: { color: colors.muted, fontSize: 12.5, fontWeight: "700" },
+    pesoEditLabel: { color: colors.muted, fontSize: 12.5, fontWeight: "500" },
 
     caminataBtn: {
       flexDirection: "row",
@@ -1780,20 +1785,20 @@ const makeStyles = (colors) =>
       borderRadius: 12,
       backgroundColor: colors.greenBright,
     },
-    caminataBtnText: { color: "#06210a", fontSize: 14, fontWeight: "800" },
+    caminataBtnText: { color: "#06210a", fontSize: 14, fontWeight: "500" },
 
     // Resumen de actividad
     periodoToggle: {
       flexDirection: "row",
       gap: 2,
       padding: 2,
-      borderRadius: 999,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
-    periodoBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
+    periodoBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 6 },
     periodoBtnOn: { backgroundColor: colors.greenBright },
-    periodoText: { color: colors.muted, fontSize: 12, fontWeight: "800" },
+    periodoText: { color: colors.muted, fontSize: 12, fontWeight: "500" },
     periodoTextOn: { color: "#06210a" },
     // Un solo div largo con el fondo; los 4 valores van adentro, repartidos.
     resTiles: {
@@ -1811,23 +1816,22 @@ const makeStyles = (colors) =>
       gap: 2,
       paddingVertical: 12,
     },
-    resTileNum: { color: colors.greenBright, fontSize: 20, fontWeight: "900" },
-    resTileLbl: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+    resTileNum: { color: colors.greenBright, fontSize: 20, fontWeight: "500" },
+    resTileLbl: { color: colors.muted, fontSize: 11, fontWeight: "500" },
     resTipos: { flexDirection: "row", flexWrap: "wrap", gap: 14, marginTop: 12 },
     resTipoItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-    resTipoText: { color: colors.muted, fontSize: 13, fontWeight: "700" },
+    resTipoText: { color: colors.muted, fontSize: 13, fontWeight: "500" },
 
     verTodosTop: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
       paddingVertical: 2,
-      marginBottom: 2,
     },
-    verTodosText: { color: colors.greenDark, fontSize: 14, fontWeight: "800" },
+    verTodosText: { color: colors.greenDark, fontSize: 13, fontWeight: "400" },
 
-    nutriKcal: { color: colors.text, fontSize: 30, fontWeight: "900" },
-    nutriKcalU: { color: colors.muted, fontSize: 15, fontWeight: "700" },
+    nutriKcal: { color: colors.text, fontSize: 30, fontWeight: "500" },
+    nutriKcalU: { color: colors.muted, fontSize: 15, fontWeight: "500" },
     nutriMacros: { flexDirection: "row", gap: 12, marginTop: 10 },
     nutriMacro: {
       flex: 1,
@@ -1837,19 +1841,19 @@ const makeStyles = (colors) =>
       borderRadius: 12,
       backgroundColor: colors.cardSoft,
     },
-    nutriMacroN: { color: colors.text, fontSize: 16, fontWeight: "800" },
-    nutriMacroL: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+    nutriMacroN: { color: colors.text, fontSize: 16, fontWeight: "500" },
+    nutriMacroL: { color: colors.muted, fontSize: 11, fontWeight: "500" },
 
     comidasTop: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 4 },
     macroBarTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
-    macroBarLabel: { color: colors.text, fontSize: 13, fontWeight: "700" },
-    macroBarVal: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+    macroBarLabel: { color: colors.text, fontSize: 13, fontWeight: "500" },
+    macroBarVal: { color: colors.muted, fontSize: 12, fontWeight: "500" },
     macroBarTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
 
     franja: { borderTopWidth: 1, borderTopColor: colors.cardBorder, paddingTop: 10, gap: 6 },
     franjaHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-    franjaLabel: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "800" },
-    franjaKcal: { color: colors.muted, fontSize: 13, fontWeight: "700" },
+    franjaLabel: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "500" },
+    franjaKcal: { color: colors.muted, fontSize: 13, fontWeight: "500" },
     franjaAdd: {
       width: 30,
       height: 30,
@@ -1867,6 +1871,6 @@ const makeStyles = (colors) =>
       borderRadius: 10,
       backgroundColor: colors.cardSoft,
     },
-    comidaNombre: { flex: 1, color: colors.text, fontSize: 13, fontWeight: "600" },
-    comidaKcal: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+    comidaNombre: { flex: 1, color: colors.text, fontSize: 13, fontWeight: "500" },
+    comidaKcal: { color: colors.muted, fontSize: 12, fontWeight: "500" },
   });
