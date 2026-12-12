@@ -40,7 +40,8 @@ export const NAV_GROUPS = [
       { label: "Tareas", icon: "checkbox-outline", route: "Tareas" },
       { label: "Notas", icon: "document-text-outline", route: "Notas" },
       { label: "Journaling", icon: "book-outline", route: "Notas", params: { view: "journal" } },
-      { label: "Afirmac.", icon: "sunny-outline", route: "Notas", params: { view: "afirmaciones" } },
+      // nombre: el nombre entero, para donde hay lugar (la pastilla del seleccionado en la barra)
+      { label: "Afirmac.", nombre: "Afirmaciones", icon: "sunny-outline", route: "Notas", params: { view: "afirmaciones" } },
       { label: "Pomodoro", icon: "timer-outline", route: "Pomodoro", params: { panel: "pomodoro" } },
       { label: "Respirar", icon: "leaf-outline", route: "Respiracion" },
     ],
