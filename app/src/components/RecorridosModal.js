@@ -3,7 +3,6 @@ import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, Platform }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import MapView, { Polyline, Marker } from "react-native-maps";
-import CalendarioFechas from "./CalendarioFechas";
 import { useTheme } from "../theme";
 import { COMPARTIR_IMAGEN_HABILITADO } from "../config";
 import CompartirActividadModal from "./CompartirActividadModal";
@@ -14,6 +13,10 @@ const fmtFecha = (k) =>
 const TIPO_NOMBRE = { caminata: "Caminata", carrera: "Carrera", bici: "Bici" };
 const tipoNombre = (c) => TIPO_NOMBRE[c?.tipo] || "Caminata";
 const coma = (n, dec) => Number(n).toFixed(dec).replace(".", ",");
+const mesNombre = (ym) => {
+  const t = new Date(`${ym}-01T00:00:00`).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 
 // Visor de recorridos de caminata guardados (mapa con el trazado + selector).
 export default function RecorridosModal({ visible, onClose, caminatas }) {
@@ -27,14 +30,35 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
     [caminatas]
   );
   const [idx, setIdx] = useState(0);
-  const [calAbierto, setCalAbierto] = useState(false);
+  const [listaAbierta, setListaAbierta] = useState(false); // "Todos los recorridos", por mes
   const [compartirOpen, setCompartirOpen] = useState(false);
   useEffect(() => {
     if (visible) {
       setIdx(0);
-      setCalAbierto(false);
+      setListaAbierta(false);
     }
   }, [visible]);
+
+  // Recorridos agrupados por mes (vienen del más nuevo al más viejo).
+  const porMes = useMemo(() => {
+    const grupos = [];
+    conRuta.forEach((c, i) => {
+      const ym = String(c.fecha || "").slice(0, 7);
+      let g = grupos[grupos.length - 1];
+      if (!g || g.ym !== ym) {
+        g = { ym, items: [], metros: 0 };
+        grupos.push(g);
+      }
+      g.items.push({ c, i });
+      g.metros += Number(c.metros) || 0;
+    });
+    return grupos;
+  }, [conRuta]);
+
+  const elegir = (i) => {
+    setIdx(i);
+    setListaAbierta(false);
+  };
   const sel = conRuta[idx];
   const kmSel = sel ? sel.metros / 1000 : 0;
   const minSel = sel ? Math.floor((sel.secs || 0) / 60) : 0;
@@ -73,6 +97,15 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
     );
   };
 
+  // Al cambiar de recorrido reencuadra el mapa. Va en un efecto para que use el
+  // recorrido nuevo (llamarlo en el mismo toque encuadraba el anterior).
+  useEffect(() => {
+    if (!visible || listaAbierta) return undefined;
+    const t = setTimeout(ajustar, 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, listaAbierta, visible]);
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.safe, { paddingTop: insets.top }]}>
@@ -87,21 +120,21 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
             <Ionicons name="chevron-back" size={18} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.title} numberOfLines={1}>
-            Recorridos
+            {listaAbierta ? "Todos los recorridos" : "Recorridos"}
           </Text>
-          {conRuta.length ? (
+          {conRuta.length > 1 ? (
             <TouchableOpacity
-              onPress={() => setCalAbierto((v) => !v)}
+              onPress={() => setListaAbierta((v) => !v)}
               hitSlop={10}
-              style={[styles.headBtn, calAbierto && styles.headBtnOn]}
+              style={[styles.headBtn, listaAbierta && styles.headBtnOn]}
               accessibilityRole="button"
-              accessibilityLabel={calAbierto ? "Cerrar calendario" : "Buscar por fecha"}
-              accessibilityState={{ expanded: calAbierto }}
+              accessibilityLabel={listaAbierta ? "Volver al mapa" : "Ver todos los recorridos"}
+              accessibilityState={{ expanded: listaAbierta }}
             >
               <Ionicons
-                name={calAbierto ? "close" : "calendar-outline"}
-                size={16}
-                color={calAbierto ? colors.green : colors.text}
+                name={listaAbierta ? "map-outline" : "list-outline"}
+                size={17}
+                color={listaAbierta ? colors.green : colors.text}
               />
             </TouchableOpacity>
           ) : null}
@@ -115,22 +148,50 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
               Iniciá una actividad con GPS desde Movilidad y el trazado va a aparecer acá.
             </Text>
           </View>
-        ) : calAbierto ? (
-          <View style={styles.calWrap}>
-            <Text style={styles.calAyuda}>Los días con punto tienen un recorrido guardado.</Text>
-            <CalendarioFechas
-              fechaSel={sel?.fecha}
-              tieneDatos={(k) => conRuta.some((c) => c.fecha === k)}
-              onSelect={(k) => {
-                const i = conRuta.findIndex((c) => c.fecha === k);
-                if (i >= 0) {
-                  setIdx(i);
-                  setTimeout(ajustar, 350);
-                }
-                setCalAbierto(false);
-              }}
-            />
-          </View>
+        ) : listaAbierta ? (
+          <ScrollView contentContainerStyle={[styles.listaScroll, { paddingBottom: insets.bottom + 24 }]}>
+            {porMes.map((g) => (
+              <View key={g.ym} style={styles.mes}>
+                <View style={styles.mesHead}>
+                  <Text style={styles.mesNombre}>{mesNombre(g.ym)}</Text>
+                  <Text style={styles.mesResumen}>
+                    {g.items.length === 1 ? "1 recorrido" : `${g.items.length} recorridos`} · {coma(g.metros / 1000, 1)} km
+                  </Text>
+                </View>
+                <View style={styles.mesCaja}>
+                  {g.items.map(({ c, i }, n) => (
+                    <TouchableOpacity
+                      key={i}
+                      style={[styles.item, n > 0 && styles.itemSep, i === idx && styles.itemOn]}
+                      onPress={() => elegir(i)}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: i === idx }}
+                      accessibilityLabel={`${tipoNombre(c)} del ${fmtFecha(c.fecha)}, ${coma(c.metros / 1000, 1)} km`}
+                    >
+                      <View style={styles.itemInfo}>
+                        <Text style={[styles.itemTipo, i === idx && styles.itemTxtOn]} numberOfLines={1}>
+                          {tipoNombre(c)}
+                        </Text>
+                        <Text style={styles.itemFecha} numberOfLines={1}>
+                          {fmtFecha(c.fecha)}
+                        </Text>
+                      </View>
+                      <View style={styles.itemDatos}>
+                        <Text style={[styles.itemKm, i === idx && styles.itemTxtOn]}>{coma(c.metros / 1000, 1)} km</Text>
+                        <Text style={styles.itemMin}>{Math.floor((c.secs || 0) / 60)} min</Text>
+                      </View>
+                      <Ionicons
+                        name={i === idx ? "checkmark" : "chevron-forward"}
+                        size={14}
+                        color={i === idx ? colors.green : colors.muted}
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </ScrollView>
         ) : (
           <>
             <View style={styles.mapWrap}>
@@ -224,36 +285,40 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
               ))}
             </View>
 
-            <Text style={styles.listaTitulo}>
-              Tus recorridos <Text style={styles.listaCuenta}>· {conRuta.length}</Text>
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.chipsWrap}
-              contentContainerStyle={[styles.chips, { paddingBottom: insets.bottom + 14 }]}
-            >
-              {conRuta.map((c, i) => (
-                <TouchableOpacity
-                  key={i}
-                  style={[styles.chip, i === idx && styles.chipOn]}
-                  onPress={() => {
-                    setIdx(i);
-                    setTimeout(ajustar, 350);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: i === idx }}
-                  accessibilityLabel={`${tipoNombre(c)} del ${fmtFecha(c.fecha)}, ${coma(c.metros / 1000, 1)} km`}
-                >
-                  <Text style={[styles.chipFecha, i === idx && styles.chipTxtOn]} numberOfLines={1}>
-                    {fmtFecha(c.fecha)}
-                  </Text>
-                  <Text style={[styles.chipKm, i === idx && styles.chipTxtOn]} numberOfLines={1}>
-                    {coma(c.metros / 1000, 1)} km
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            {conRuta.length < 2 ? <View style={{ height: insets.bottom + 16 }} /> : null}
+            <View style={[styles.navRow, { paddingBottom: insets.bottom + 14 }, conRuta.length < 2 && { display: "none" }]}>
+              <TouchableOpacity
+                style={[styles.navBtn, idx >= conRuta.length - 1 && styles.navBtnOff]}
+                disabled={idx >= conRuta.length - 1}
+                onPress={() => elegir(idx + 1)}
+                accessibilityRole="button"
+                accessibilityLabel="Recorrido anterior"
+              >
+                <Ionicons name="chevron-back" size={15} color={colors.text} />
+                <Text style={styles.navText}>Anterior</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.navBtn, styles.navBtnTodos]}
+                onPress={() => setListaAbierta(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Ver todos los recorridos"
+              >
+                <Ionicons name="list-outline" size={15} color={colors.text} />
+                <Text style={styles.navText} numberOfLines={1}>
+                  Ver todos · {conRuta.length}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.navBtn, idx <= 0 && styles.navBtnOff]}
+                disabled={idx <= 0}
+                onPress={() => elegir(idx - 1)}
+                accessibilityRole="button"
+                accessibilityLabel="Recorrido siguiente"
+              >
+                <Text style={styles.navText}>Siguiente</Text>
+                <Ionicons name="chevron-forward" size={15} color={colors.text} />
+              </TouchableOpacity>
+            </View>
           </>
         )}
       </View>
@@ -297,8 +362,23 @@ const makeStyles = (colors) =>
     hintTitulo: { color: colors.text, fontSize: 14, fontWeight: "500", marginTop: 4 },
     hint: { color: colors.muted, fontSize: 12.5, fontWeight: "400", lineHeight: 18, textAlign: "center" },
 
-    calWrap: { paddingHorizontal: 16, paddingTop: 2, gap: 10 },
-    calAyuda: { color: colors.muted, fontSize: 12, fontWeight: "400" },
+    // Todos los recorridos, separados por mes
+    listaScroll: { paddingHorizontal: 16, paddingTop: 2, gap: 16 },
+    mes: { gap: 7 },
+    mesHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
+    mesNombre: { color: colors.text, fontSize: 14, fontWeight: "500" },
+    mesResumen: { flexShrink: 1, color: colors.muted, fontSize: 11.5, fontWeight: "400", textAlign: "right" },
+    mesCaja: { borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, overflow: "hidden" },
+    item: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 12 },
+    itemSep: { borderTopWidth: 1, borderTopColor: colors.cardBorder },
+    itemOn: { backgroundColor: colors.greenSoft },
+    itemInfo: { flex: 1, minWidth: 0, gap: 1 },
+    itemTipo: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
+    itemFecha: { color: colors.muted, fontSize: 11.5, fontWeight: "400", textTransform: "capitalize" },
+    itemDatos: { alignItems: "flex-end", gap: 1 },
+    itemKm: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
+    itemMin: { color: colors.muted, fontSize: 11.5, fontWeight: "400" },
+    itemTxtOn: { color: colors.green },
 
     // El mapa se queda con el alto que sobra: en pantallas chicas se achica él
     // y los datos de abajo nunca quedan cortados.
@@ -355,30 +435,24 @@ const makeStyles = (colors) =>
     tileNum: { color: colors.text, fontSize: 18, fontWeight: "500" },
     tileLbl: { color: colors.muted, fontSize: 11, fontWeight: "400" },
 
-    listaTitulo: {
-      color: colors.text,
-      fontSize: 13,
-      fontWeight: "500",
-      paddingHorizontal: 16,
-      paddingTop: 14,
-      paddingBottom: 8,
-    },
-    listaCuenta: { color: colors.muted, fontWeight: "400" },
-    chipsWrap: { flexGrow: 0 },
-    chips: { gap: 7, paddingHorizontal: 16 },
-    chip: {
-      minWidth: 88,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+    navRow: { flexDirection: "row", gap: 7, paddingHorizontal: 16, paddingTop: 12 },
+    navBtn: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      height: 38,
+      paddingHorizontal: 6,
       borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      gap: 2,
+      backgroundColor: colors.card,
     },
-    chipOn: { borderColor: colors.greenBorder, backgroundColor: colors.greenSoft },
-    chipFecha: { color: colors.muted, fontSize: 11.5, fontWeight: "400", textTransform: "capitalize" },
-    chipKm: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
-    chipTxtOn: { color: colors.green },
+    navBtnTodos: { flex: 1.25 },
+    navBtnOff: { opacity: 0.35 },
+    navText: { flexShrink: 1, color: colors.text, fontSize: 12, fontWeight: "400" },
 
     dotStart: {
       width: 12,
