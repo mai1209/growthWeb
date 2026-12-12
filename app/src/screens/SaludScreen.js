@@ -1141,7 +1141,7 @@ export default function SaludScreen() {
           {plan ? (
             <>
               <View style={styles.comidasTop}>
-                <Ring percent={consumidoPct} size={116} stroke={12} color={colors.red} track={colors.cardBorder}>
+                <Ring percent={consumidoPct} size={116} stroke={6} color={colors.red} track={colors.cardBorder}>
                   <View style={styles.ringCenter}>
                     <Text style={styles.ringBig}>{restantes.toLocaleString("es-AR")}</Text>
                     <Text style={styles.ringSub}>kcal restantes</Text>
@@ -1205,7 +1205,7 @@ export default function SaludScreen() {
           </View>
 
           <View style={styles.pasosBody}>
-            <Ring percent={pctAgua} color="#3aa0e0" track={colors.cardBorder}>
+            <Ring percent={pctAgua} stroke={6} color="#3aa0e0" track={colors.cardBorder}>
               <View style={styles.ringCenter}>
                 <Text style={styles.ringBig}>{agua}</Text>
                 <Text style={styles.ringSub}>de {metaAgua} ml</Text>
