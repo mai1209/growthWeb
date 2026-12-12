@@ -19,7 +19,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { journalService } from "../api";
 import { useTheme } from "../theme";
 import JournalAyudaModal from "./JournalAyudaModal";
-import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 
 // Ánimo del día: 1 (muy mal) a 5 (muy bien). 0 = sin marcar.
@@ -509,6 +508,9 @@ export default function JournalingPanel({ visible, onClose }) {
         </section>
         ${paginas}
       </body></html>`;
+      // Se carga recién acá: si al build le faltara este módulo, falla solo
+      // Exportar y no el arranque de toda la app (pasó en la 1.0.19 de iOS).
+      const Print = require("expo-print");
       const { uri } = await Print.printToFileAsync({ html, width: 420, height: 595, base64: false });
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri, {
