@@ -148,8 +148,11 @@ export const saludService = {
   get: () => api.get("/api/salud"),
   // Manda solo las secciones a actualizar; el backend mergea por día.
   update: (data) => api.put("/api/salud", data),
-  // Caminatas con su trazado GPS (aparte, para el visor de recorridos).
-  recorridos: () => api.get("/api/salud/recorridos"),
+  // Recorridos con su trazado GPS. Con `mes` ("YYYY-MM") trae los de ese mes;
+  // sin mes, los últimos.
+  recorridos: (mes) => api.get("/api/salud/recorridos", mes ? { params: { mes } } : undefined),
+  // Sube recorridos nuevos (no duplica si ya estaban).
+  guardarRecorridos: (recorridos) => api.post("/api/salud/recorridos", { recorridos }),
 };
 
 export const gymService = {

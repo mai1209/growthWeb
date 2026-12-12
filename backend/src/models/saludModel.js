@@ -29,6 +29,8 @@ const saludSchema = new mongoose.Schema(
     // día → [{ id, franja, nombre, kcal, carbG, protG, fatG }]
     comidas: { type: mongoose.Schema.Types.Mixed, default: {} },
     // [{ fecha, metros, secs, ruta:[{latitude,longitude}] }] — solo del teléfono (GPS).
+    // Lista VIEJA (con tope): la siguen escribiendo las versiones anteriores de
+    // la app. El historial completo está en recorridoModel.
     caminatas: {
       type: [
         {
@@ -47,6 +49,10 @@ const saludSchema = new mongoose.Schema(
     // "tombstone": si la app vuelve a sincronizar una caminata borrada, el
     // backend la descarta (si no, el borrado web no quedaría).
     caminatasBorradas: { type: [String], default: [] },
+    // Huella de `caminatas` la última vez que se copió a la colección propia
+    // (recorridoModel), donde el historial no tiene tope. Si la lista cambia,
+    // se vuelve a copiar lo que falte.
+    recorridosCopia: { type: String, default: "" },
     // Plan nutricional: { peso, altura, edad, sexo, actividad, objetivo }
     nutri: { type: mongoose.Schema.Types.Mixed, default: null },
     // Metas: { pasos, agua }

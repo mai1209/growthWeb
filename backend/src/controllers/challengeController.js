@@ -4,6 +4,7 @@ import Salud from "../models/saludModel.js";
 import User from "../models/userModel.js";
 import Follow from "../models/followModel.js";
 import { subirImagen } from "../lib/blob.js";
+import { caminatasPorUsuario } from "../utils/recorridos.js";
 
 const pubUser = (u) => ({
   id: u._id,
@@ -39,6 +40,13 @@ const sumMetros = (caminatas, inicio, fin, deporte) =>
     if (deporte && deporte !== "mixto" && t !== deporte) return acc;
     return acc + (Number(c.metros) || 0);
   }, 0);
+
+// Recorridos de un usuario para calcular su progreso: salen del historial
+// completo (colección de recorridos) más lo que quede en su documento de Salud.
+const misCaminatas = async (userId, salud, inicio, fin) => {
+  const mapa = await caminatasPorUsuario([userId], salud ? [salud] : [], inicio, fin);
+  return mapa.get(String(userId)) || [];
+};
 
 // POST /api/community/retos — crea un reto (el creador queda apuntado).
 export const crearReto = async (req, res) => {
@@ -114,10 +122,10 @@ export const misRetos = async (req, res) => {
         { $match: { challenge: { $in: ids } } },
         { $group: { _id: "$challenge", n: { $sum: 1 } } },
       ]),
-      Salud.findOne({ usuario: req.userId }).select("caminatas"),
+      Salud.findOne({ usuario: req.userId }).select("usuario caminatas"),
     ]);
     const countMap = new Map(counts.map((c) => [String(c._id), c.n]));
-    const cam = salud?.caminatas || [];
+    const cam = await misCaminatas(req.userId, salud);
     return res.json({
       retos: retos.map((r) =>
         serializar(r, {
@@ -142,14 +150,14 @@ export const getReto = async (req, res) => {
     const [participantes, meApunto, salud] = await Promise.all([
       ChallengeMember.countDocuments({ challenge: r._id }),
       ChallengeMember.exists({ challenge: r._id, user: req.userId }),
-      Salud.findOne({ usuario: req.userId }).select("caminatas"),
+      Salud.findOne({ usuario: req.userId }).select("usuario caminatas"),
     ]);
     return res.json({
       reto: serializar(r, {
         participantes,
         meApunto: !!meApunto,
         soyCreador: String(r.creador) === String(req.userId),
-        miProgreso: sumMetros(salud?.caminatas || [], r.inicio, r.fin, r.deporte),
+        miProgreso: sumMetros(await misCaminatas(req.userId, salud, r.inicio, r.fin), r.inicio, r.fin, r.deporte),
       }),
     });
   } catch (err) {
@@ -201,7 +209,7 @@ export const rankingReto = async (req, res) => {
       Follow.find({ seguidor: req.userId, seguido: { $in: userIds } }).select("seguido"),
     ]);
     const userMap = new Map(users.map((u) => [String(u._id), u]));
-    const camMap = new Map(saludDocs.map((s) => [String(s.usuario), s.caminatas || []]));
+    const camMap = await caminatasPorUsuario(userIds, saludDocs, r.inicio, r.fin);
     const sigoSet = new Set(sigo.map((f) => String(f.seguido)));
     const ranking = userIds
       .map((uid) => {
@@ -238,14 +246,14 @@ export const editarReto = async (req, res) => {
     await r.save();
     const [participantes, salud] = await Promise.all([
       ChallengeMember.countDocuments({ challenge: r._id }),
-      Salud.findOne({ usuario: req.userId }).select("caminatas"),
+      Salud.findOne({ usuario: req.userId }).select("usuario caminatas"),
     ]);
     return res.json({
       reto: serializar(r, {
         participantes,
         meApunto: true,
         soyCreador: true,
-        miProgreso: sumMetros(salud?.caminatas || [], r.inicio, r.fin, r.deporte),
+        miProgreso: sumMetros(await misCaminatas(req.userId, salud, r.inicio, r.fin), r.inicio, r.fin, r.deporte),
       }),
     });
   } catch (err) {

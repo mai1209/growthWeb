@@ -27,6 +27,7 @@ import GymPanel from "../components/GymPanel";
 import NutricionModal from "../components/NutricionModal";
 import AddComidaModal from "../components/AddComidaModal";
 import { calcularPlan } from "../utils/nutricion";
+import { fusionar, marcarSubidos, paraGuardarLocal, subirPendientes } from "../utils/recorridos";
 
 const AGUA_KEY = "salud_agua_v1";
 const CFG_KEY = "salud_config_v1";
@@ -715,40 +716,53 @@ export default function SaludScreen() {
   const [resumenPeriodo, setResumenPeriodo] = useState("semana"); // semana | mes | todo
   const [datosOpen, setDatosOpen] = useState(false); // "Todos los datos"
 
+  // Cambia la lista y deja guardado en el teléfono lo que corresponde (los
+  // últimos y los que falten subir). El historial completo está en el servidor.
+  const cambiarCaminatas = useCallback((fn) => {
+    setCaminatas((prev) => {
+      const next = fn(prev);
+      if (next !== prev) {
+        SecureStore.setItemAsync(CAMINATAS_KEY, JSON.stringify({ lista: paraGuardarLocal(next) })).catch(() => {});
+      }
+      return next;
+    });
+  }, []);
+
+  // Sube lo que falte y marca lo que el servidor confirmó.
+  const subirCaminatas = useCallback(
+    async (lista) => {
+      const firmas = await subirPendientes(lista, saludService);
+      if (firmas.length) cambiarCaminatas((prev) => marcarSubidos(prev, firmas));
+    },
+    [cambiarCaminatas]
+  );
+
   useEffect(() => {
     SecureStore.getItemAsync(CAMINATAS_KEY)
       .then((raw) => {
         if (!raw) return;
         try {
           const d = JSON.parse(raw);
-          if (Array.isArray(d?.lista)) {
-            setCaminatas((prev) => (prev.length ? prev : d.lista));
-            pushSalud({ caminatas: d.lista });
+          if (Array.isArray(d?.lista) && d.lista.length) {
+            setCaminatas((prev) => fusionar(d.lista, prev));
+            subirCaminatas(d.lista); // lo que haya quedado sin subir (p. ej. sin conexión)
           }
         } catch {}
       })
       .catch(() => {});
-    // También traemos los recorridos del servidor (con su ruta GPS): así aparecen
-    // las caminatas viejas / de otro teléfono, no solo las guardadas en este celu.
-    saludService
-      .recorridos()
-      .then(({ data }) => {
-        const remotos = Array.isArray(data?.recorridos) ? data.recorridos : [];
-        if (!remotos.length) return;
-        setCaminatas((prev) => {
-          const clave = (c) => `${c.fecha}|${c.metros}|${c.secs}`;
-          const vistos = new Set(prev.map(clave));
-          const nuevos = remotos.filter((r) => !vistos.has(clave(r)));
-          if (!nuevos.length) return prev;
-          const merged = [...prev, ...nuevos]
-            .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")))
-            .slice(0, 50);
-          SecureStore.setItemAsync(CAMINATAS_KEY, JSON.stringify({ lista: merged })).catch(() => {});
-          return merged;
-        });
-      })
-      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Trae del servidor los trazados de un mes ("YYYY-MM") y los suma a la lista.
+  // Los pide el visor de recorridos, a medida que se necesitan.
+  const cargarRecorridosMes = useCallback(
+    async (mes) => {
+      const { data } = await saludService.recorridos(mes);
+      const remotos = Array.isArray(data?.recorridos) ? data.recorridos : [];
+      if (remotos.length) cambiarCaminatas((prev) => fusionar(prev, remotos, true));
+    },
+    [cambiarCaminatas]
+  );
 
   const guardarCaminata = (walk) => {
     if (!walk || walk.metros <= 0) return;
@@ -760,11 +774,10 @@ export default function SaludScreen() {
       ruta,
       tipo: walk.tipo || "caminata",
       kcal: Number(walk.kcal) || 0,
+      sub: false, // todavía no está en el servidor
     };
-    const lista = [nueva, ...caminatas].slice(0, 50);
-    setCaminatas(lista);
-    SecureStore.setItemAsync(CAMINATAS_KEY, JSON.stringify({ lista })).catch(() => {});
-    pushSalud({ caminatas: lista });
+    cambiarCaminatas((prev) => [nueva, ...prev]);
+    subirCaminatas([nueva]);
   };
 
   const ultimaCaminata = caminatas[0];
@@ -907,7 +920,8 @@ export default function SaludScreen() {
           SecureStore.setItemAsync(COMIDAS_KEY, JSON.stringify({ dias: next })).catch(() => {});
           return next;
         });
-        setCaminatas((prev) => (prev.length ? prev : data.caminatas || []));
+        // El servidor tiene el historial completo (sin los trazados): se suma a lo local.
+        cambiarCaminatas((prev) => fusionar(prev, data.caminatas || [], true));
         if (data.nutri) setNutri((prev) => prev || data.nutri);
         if (data.metas?.pasos > 0) setMetaPasos((prev) => (prev === META_PASOS_DEF ? data.metas.pasos : prev));
         if (data.metas?.agua > 0) setMetaAgua((prev) => (prev === META_AGUA_DEF ? data.metas.agua : prev));
@@ -1549,6 +1563,7 @@ export default function SaludScreen() {
         visible={recorridosOpen}
         onClose={() => setRecorridosOpen(false)}
         caminatas={caminatas}
+        cargarMes={cargarRecorridosMes}
       />
 
       <TodosDatosModal

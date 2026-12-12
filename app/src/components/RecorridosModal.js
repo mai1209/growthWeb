@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, Platform } from "react-native";
+import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, Platform, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import MapView, { Polyline, Marker } from "react-native-maps";
@@ -7,6 +7,7 @@ import CalendarioFechas from "./CalendarioFechas";
 import { useTheme } from "../theme";
 import { COMPARTIR_IMAGEN_HABILITADO } from "../config";
 import CompartirActividadModal from "./CompartirActividadModal";
+import { firmaDe, rutaDe, tieneRuta } from "../utils/recorridos";
 
 const REGION_DEFAULT = { latitude: -31.6333, longitude: -60.7, latitudeDelta: 0.02, longitudeDelta: 0.02 };
 const fmtFecha = (k) =>
@@ -19,27 +20,54 @@ const mesNombre = (ym) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-// Visor de recorridos de caminata guardados (mapa con el trazado + selector).
-export default function RecorridosModal({ visible, onClose, caminatas }) {
+// Visor de recorridos guardados (mapa con el trazado + calendario para buscar).
+// `caminatas` trae todo el historial; el trazado de cada una puede venir ya
+// cargado o pedirse al servidor por mes con `cargarMes("YYYY-MM")`.
+export default function RecorridosModal({ visible, onClose, caminatas, cargarMes }) {
   const { colors, isDark } = useTheme();
   const styles = makeStyles(colors);
   const insets = useSafeAreaInsets();
   const mapRef = useRef(null);
 
-  const conRuta = useMemo(
-    () => (caminatas || []).filter((c) => Array.isArray(c.ruta) && c.ruta.length > 1),
-    [caminatas]
-  );
-  const [idx, setIdx] = useState(0);
+  const conRuta = useMemo(() => (caminatas || []).filter(tieneRuta), [caminatas]);
+  // El elegido se recuerda por su firma: la lista puede crecer mientras se mira.
+  const [selFirma, setSelFirma] = useState(null);
   const [listaAbierta, setListaAbierta] = useState(false); // "Todos los recorridos": calendario
   const [mesVisto, setMesVisto] = useState(""); // "YYYY-MM" que muestra el calendario
   const [diaVisto, setDiaVisto] = useState(""); // día elegido en el calendario
   const [compartirOpen, setCompartirOpen] = useState(false);
+  const [meses, setMeses] = useState({}); // mes pedido -> "cargando" | "ok" | "error"
+  const mesesRef = useRef({});
+  const idx = Math.max(0, conRuta.findIndex((c) => firmaDe(c) === selFirma));
+
+  const pedirMes = (mes, forzar = false) => {
+    if (!cargarMes) return;
+    const estado = mesesRef.current[mes];
+    if (estado === "cargando" || (!forzar && (estado === "ok" || estado === "error"))) return;
+    const marcar = (v) => {
+      mesesRef.current = { ...mesesRef.current, [mes]: v };
+      setMeses(mesesRef.current);
+    };
+    marcar("cargando");
+    Promise.resolve()
+      .then(() => cargarMes(mes))
+      .then(
+        () => marcar("ok"),
+        () => marcar("error")
+      );
+  };
+
   useEffect(() => {
-    if (visible) {
-      setIdx(0);
-      setListaAbierta(false);
-    }
+    if (!visible) return;
+    setSelFirma(conRuta[0] ? firmaDe(conRuta[0]) : null);
+    setListaAbierta(false);
+    // Lo que falló la vez anterior se vuelve a intentar al abrir.
+    mesesRef.current = Object.fromEntries(Object.entries(mesesRef.current).filter(([, v]) => v !== "error"));
+    setMeses(mesesRef.current);
+    // Un servidor viejo no avisa qué recorridos tienen trazado: se los pedimos
+    // todos juntos una vez, como se hacía antes.
+    if (!(caminatas || []).some((c) => c && "conRuta" in c)) pedirMes("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   // Recorridos del mes que muestra el calendario y del día elegido.
@@ -67,10 +95,19 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
   };
 
   const elegir = (i) => {
-    setIdx(i);
+    if (conRuta[i]) setSelFirma(firmaDe(conRuta[i]));
     setListaAbierta(false);
   };
   const sel = conRuta[idx];
+  const rutaSel = rutaDe(sel);
+  const mesSel = String(sel?.fecha || "").slice(0, 7);
+  const estadoMesSel = meses[mesSel];
+
+  // Si el elegido todavía no tiene el trazado en el teléfono, se pide su mes.
+  useEffect(() => {
+    if (visible && sel && !rutaSel && mesSel) pedirMes(mesSel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, selFirma, !!rutaSel, mesSel]);
   const kmSel = sel ? sel.metros / 1000 : 0;
   const minSel = sel ? Math.floor((sel.secs || 0) / 60) : 0;
   const ritmoSel = sel && kmSel > 0.02 && sel.secs > 0 ? sel.secs / 60 / kmSel : 0;
@@ -85,9 +122,9 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
     : [];
 
   const ajustar = () => {
-    if (!mapRef.current || !(sel?.ruta?.length > 1)) return;
-    const lats = sel.ruta.map((p) => p.latitude);
-    const lngs = sel.ruta.map((p) => p.longitude);
+    if (!mapRef.current || !rutaSel) return;
+    const lats = rutaSel.map((p) => p.latitude);
+    const lngs = rutaSel.map((p) => p.longitude);
     const minLat = Math.min(...lats);
     const maxLat = Math.max(...lats);
     const minLng = Math.min(...lngs);
@@ -115,7 +152,7 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
     const t = setTimeout(ajustar, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, listaAbierta, visible]);
+  }, [selFirma, listaAbierta, visible, !!rutaSel]);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -213,7 +250,31 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
         ) : (
           <>
             <View style={styles.mapWrap}>
-              {Platform.OS === "android" ? (
+              {!rutaSel ? (
+                // El trazado de este recorrido todavía no está en el teléfono.
+                <View style={styles.mapSoon}>
+                  {estadoMesSel === "error" || estadoMesSel === "ok" ? (
+                    <>
+                      <Ionicons name="cloud-offline-outline" size={26} color={colors.muted} />
+                      <Text style={styles.mapSoonText}>No se pudo cargar el recorrido</Text>
+                      <Text style={styles.mapSoonSub}>Revisá la conexión y probá de nuevo.</Text>
+                      <TouchableOpacity
+                        style={styles.reintentarBtn}
+                        onPress={() => pedirMes(mesSel, true)}
+                        accessibilityRole="button"
+                      >
+                        <Ionicons name="refresh" size={14} color={colors.text} />
+                        <Text style={styles.compartirText}>Reintentar</Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : (
+                    <>
+                      <ActivityIndicator color={colors.greenBright} />
+                      <Text style={styles.mapSoonSub}>Cargando recorrido…</Text>
+                    </>
+                  )}
+                </View>
+              ) : Platform.OS === "android" ? (
                 <View style={styles.mapSoon}>
                   <Ionicons name="map-outline" size={28} color={colors.muted} />
                   <Text style={styles.mapSoonText}>Mapa próximamente en Android</Text>
@@ -221,39 +282,35 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
                 </View>
               ) : (
                 <>
-              <MapView
-                ref={mapRef}
-                style={styles.map}
-                initialRegion={
-                  sel?.ruta?.[0]
-                    ? { ...sel.ruta[0], latitudeDelta: 0.01, longitudeDelta: 0.01 }
-                    : REGION_DEFAULT
-                }
-                onMapReady={() => {
-                  ajustar();
-                  // Nudge: con Nueva Arquitectura, Apple Maps a veces no pinta los
-                  // tiles hasta un segundo cambio de región. Reajustamos al toque.
-                  setTimeout(ajustar, 600);
-                }}
-                userInterfaceStyle={isDark ? "dark" : "light"}
-                pitchEnabled={false}
-                rotateEnabled={false}
-                toolbarEnabled={false}
-              >
-                {sel?.ruta?.length > 1 ? (
-                  <>
+                  <MapView
+                    ref={mapRef}
+                    style={styles.map}
+                    initialRegion={
+                      rutaSel[0] ? { ...rutaSel[0], latitudeDelta: 0.01, longitudeDelta: 0.01 } : REGION_DEFAULT
+                    }
+                    onMapReady={() => {
+                      ajustar();
+                      // Nudge: con Nueva Arquitectura, Apple Maps a veces no pinta los
+                      // tiles hasta un segundo cambio de región. Reajustamos al toque.
+                      setTimeout(ajustar, 600);
+                    }}
+                    userInterfaceStyle={isDark ? "dark" : "light"}
+                    pitchEnabled={false}
+                    rotateEnabled={false}
+                    toolbarEnabled={false}
+                  >
                     <Polyline
-                      coordinates={sel.ruta}
+                      coordinates={rutaSel}
                       strokeColor={colors.greenBright}
                       strokeWidth={4}
                       lineCap="round"
                       lineJoin="round"
                     />
-                    <Marker coordinate={sel.ruta[0]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+                    <Marker coordinate={rutaSel[0]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
                       <View style={styles.dotStart} />
                     </Marker>
                     <Marker
-                      coordinate={sel.ruta[sel.ruta.length - 1]}
+                      coordinate={rutaSel[rutaSel.length - 1]}
                       anchor={{ x: 0.5, y: 0.5 }}
                       tracksViewChanges={false}
                     >
@@ -261,10 +318,8 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
                         <View style={styles.dotEndInner} />
                       </View>
                     </Marker>
-                  </>
-                ) : null}
-              </MapView>
-              {isDark ? <View pointerEvents="none" style={styles.mapDim} /> : null}
+                  </MapView>
+                  {isDark ? <View pointerEvents="none" style={styles.mapDim} /> : null}
                 </>
               )}
             </View>
@@ -280,11 +335,13 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
               </View>
               {COMPARTIR_IMAGEN_HABILITADO ? (
                 <TouchableOpacity
-                  style={styles.compartirBtn}
+                  style={[styles.compartirBtn, !rutaSel && { opacity: 0.4 }]}
                   onPress={() => setCompartirOpen(true)}
+                  disabled={!rutaSel}
                   activeOpacity={0.85}
                   accessibilityRole="button"
                   accessibilityLabel="Compartir imagen del recorrido"
+                  accessibilityState={{ disabled: !rutaSel }}
                 >
                   <Ionicons name="image-outline" size={15} color={colors.text} />
                   <Text style={styles.compartirText}>Compartir imagen</Text>
@@ -345,7 +402,7 @@ export default function RecorridosModal({ visible, onClose, caminatas }) {
         visible={compartirOpen}
         actividad={
           sel
-            ? { tipo: sel.tipo, metros: sel.metros, secs: sel.secs, kcal: sel.kcal, ruta: sel.ruta }
+            ? { tipo: sel.tipo, metros: sel.metros, secs: sel.secs, kcal: sel.kcal, ruta: rutaSel || [] }
             : {}
         }
         onClose={() => setCompartirOpen(false)}
@@ -438,6 +495,18 @@ const makeStyles = (colors) =>
       backgroundColor: colors.card,
     },
     compartirText: { color: colors.text, fontSize: 12, fontWeight: "400" },
+    reintentarBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 12,
+      height: 34,
+      marginTop: 6,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
+    },
 
     tiles: {
       flexDirection: "row",

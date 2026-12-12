@@ -20,6 +20,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Svg, { Path, Circle } from "react-native-svg";
 import { useTheme } from "../theme";
 import { communityService, gruposService, retosService, saludService } from "../api";
+import { subirPendientes } from "../utils/recorridos";
 import CaminataModal from "../components/CaminataModal";
 import { elegirFotoComida } from "../utils/foto";
 import PostCard from "../components/PostCard";
@@ -205,7 +206,7 @@ export default function ComunidadScreen({ navigation }) {
   );
 
   // Guardado de la caminata iniciada desde un reto: la mandamos al backend (así
-  // el reto la cuenta). Traemos las existentes y agregamos la nueva.
+  // el reto la cuenta). Se sube sola, sin tocar las demás.
   const guardarCaminataComunidad = useCallback((walk) => {
     if (!walk || walk.metros <= 0) return;
     const d = new Date();
@@ -218,13 +219,7 @@ export default function ComunidadScreen({ navigation }) {
       kcal: Number(walk.kcal) || 0,
       ruta: Array.isArray(walk.ruta) ? walk.ruta.slice(0, 500) : [],
     };
-    saludService
-      .recorridos()
-      .then(({ data }) => {
-        const ex = Array.isArray(data?.recorridos) ? data.recorridos : [];
-        saludService.update({ caminatas: [nueva, ...ex].slice(0, 50) }).catch(() => {});
-      })
-      .catch(() => {}); // si no pudimos traer las existentes, no pisamos nada
+    subirPendientes([nueva], saludService);
   }, []);
 
   const publicar = ({ texto, foto }) => {

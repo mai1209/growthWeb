@@ -1,18 +1,29 @@
 import Salud from "../models/saludModel.js";
+import Recorrido from "../models/recorridoModel.js";
+import {
+  esFecha,
+  esMes,
+  firmaCaminata,
+  limpiarCaminata,
+  guardarRecorridos,
+  resumenDe,
+  conRutaDe,
+} from "../utils/recorridos.js";
 
-const esFecha = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
 const num = (v) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? n : 0;
 };
 
-// Firma estable de una caminata para poder marcarla como borrada (tombstone).
-const firmaCaminata = (c) => `${c?.fecha}|${Math.round(num(c?.metros))}|${num(c?.secs)}`;
 const MAX_CAMINATAS_BORRADAS = 300;
 
 // Cuántos días guardamos por sección (con orden cronológico de clave alcanza).
 const MAX_DIAS = { pasos: 400, pasosManual: 400, agua: 60, animo: 120, peso: 400, comidas: 60 };
+// Tope de la lista vieja que queda dentro del documento de Salud. El historial
+// completo vive en la colección de recorridos (sin tope).
 const MAX_CAMINATAS = 100;
+// Cuántos recorridos acepta una sola subida.
+const MAX_SUBIDA = 60;
 const MAX_COMIDAS_DIA = 40;
 
 // Mergea una sección por-día: toma el objeto guardado y le pisa las claves que
@@ -55,22 +66,42 @@ const obtenerDoc = async (userId) => {
   return Salud.create({ usuario: userId });
 };
 
-const serializar = (doc) => ({
+const borradasDe = (doc) => new Set(Array.isArray(doc.caminatasBorradas) ? doc.caminatasBorradas : []);
+
+// Huella de la lista vieja (la que vive dentro del documento de Salud): cambia
+// cuando se le agrega, se le saca o se le borra algo.
+const huellaLista = (doc) => {
+  const arr = Array.isArray(doc.caminatas) ? doc.caminatas : [];
+  const borradas = Array.isArray(doc.caminatasBorradas) ? doc.caminatasBorradas : [];
+  const punta = arr.length ? firmaCaminata(arr[0]) : "";
+  const cola = arr.length ? firmaCaminata(arr[arr.length - 1]) : "";
+  return `${arr.length}|${punta}|${cola}|${borradas.length}`;
+};
+
+// Copia a la colección de recorridos lo que haya en la lista vieja y todavía no
+// esté allá (y saca lo que se borró a propósito). Corre solo cuando la lista
+// vieja cambió desde la última copia: la primera vez, o si la tocó una versión
+// anterior de la app o del servidor. Nunca borra nada de la lista vieja.
+const migrarRecorridos = async (doc) => {
+  const huella = huellaLista(doc);
+  if (doc.recorridosCopia === huella) return;
+  const borradas = borradasDe(doc);
+  if (borradas.size) await Recorrido.deleteMany({ usuario: doc.usuario, firma: { $in: [...borradas] } });
+  await guardarRecorridos(doc.usuario, doc.caminatas || [], borradas);
+  await Salud.updateOne({ _id: doc._id }, { $set: { recorridosCopia: huella } });
+  doc.recorridosCopia = huella;
+};
+
+const serializar = (doc, caminatas) => ({
   pasos: doc.pasos || {},
   pasosManual: doc.pasosManual || {},
   agua: doc.agua || {},
   animo: doc.animo || {},
   peso: doc.peso || {},
   comidas: doc.comidas || {},
-  // La `ruta` (recorrido GPS) NO se manda en la carga general: puede ser grande
-  // y solo la usa el visor de recorridos en el teléfono (que la guarda local).
-  caminatas: (doc.caminatas || []).map((c) => ({
-    fecha: c.fecha,
-    metros: c.metros,
-    secs: c.secs,
-    tipo: c.tipo || "caminata",
-    kcal: c.kcal || 0,
-  })),
+  // Todos los recorridos, SIN la `ruta` (trazado GPS): esa se pide aparte, por
+  // mes, porque puede ser grande. `conRuta` avisa cuáles tienen mapa.
+  caminatas,
   nutri: doc.nutri || null,
   metas: doc.metas || null,
   updatedAt: doc.updatedAt,
@@ -80,32 +111,47 @@ const serializar = (doc) => ({
 export const getSalud = async (req, res) => {
   try {
     const doc = await obtenerDoc(req.userId);
-    return res.json(serializar(doc));
+    await migrarRecorridos(doc);
+    return res.json(serializar(doc, await resumenDe(req.userId)));
   } catch (err) {
     console.error("[salud] get:", err.message);
     return res.status(500).json({ error: "No se pudo cargar salud." });
   }
 };
 
-// GET /api/salud/recorridos — caminatas CON su trazado GPS (aparte del GET general,
-// que no lo manda para ser liviano). Lo usa el visor de recorridos.
+// GET /api/salud/recorridos — recorridos CON su trazado GPS (aparte del GET
+// general, que no lo manda para ser liviano). Con ?mes=YYYY-MM devuelve los de
+// ese mes; sin mes, los últimos (lo que piden la web y las versiones viejas de
+// la app).
 export const getRecorridos = async (req, res) => {
   try {
     const doc = await obtenerDoc(req.userId);
-    const recorridos = (doc.caminatas || [])
-      .filter((c) => Array.isArray(c.ruta) && c.ruta.length > 1)
-      .map((c) => ({
-        fecha: c.fecha,
-        metros: c.metros,
-        secs: c.secs,
-        tipo: c.tipo || "caminata",
-        kcal: c.kcal || 0,
-        ruta: c.ruta.map((p) => ({ latitude: p.latitude, longitude: p.longitude })),
-      }));
-    return res.json({ recorridos });
+    await migrarRecorridos(doc);
+    const mes = esMes(req.query?.mes) ? String(req.query.mes) : "";
+    const recorridos = await conRutaDe(req.userId, mes);
+    return res.json({ recorridos, mes });
   } catch (err) {
     console.error("[salud] recorridos:", err.message);
     return res.status(500).json({ error: "No se pudieron cargar los recorridos." });
+  }
+};
+
+// POST /api/salud/recorridos — guarda uno o varios recorridos nuevos
+// ({ recorridos: [...] }). Subir dos veces el mismo no lo duplica. Los que se
+// borraron a propósito no vuelven. Devuelve las firmas atendidas, para que la
+// app sepa cuáles ya no tiene que reintentar.
+export const postRecorridos = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const lista = Array.isArray(body.recorridos) ? body.recorridos : body.recorrido ? [body.recorrido] : [];
+    if (!lista.length) return res.status(400).json({ error: "No llegó ningún recorrido." });
+    const doc = await obtenerDoc(req.userId);
+    await migrarRecorridos(doc);
+    const firmas = await guardarRecorridos(req.userId, lista.slice(0, MAX_SUBIDA), borradasDe(doc));
+    return res.json({ ok: true, firmas });
+  } catch (err) {
+    console.error("[salud] postRecorridos:", err.message);
+    return res.status(500).json({ error: "No se pudo guardar el recorrido." });
   }
 };
 
@@ -117,42 +163,24 @@ export const deleteRecorrido = async (req, res) => {
     const { fecha, metros, secs } = req.body || {};
     if (!esFecha(fecha)) return res.status(400).json({ error: "Fecha inválida." });
     const doc = await obtenerDoc(req.userId);
-    const arr = Array.isArray(doc.caminatas) ? doc.caminatas : [];
+    await migrarRecorridos(doc);
     const firma = firmaCaminata({ fecha, metros, secs });
-    let removed = false;
-    doc.caminatas = arr.filter((c) => {
-      if (removed) return true;
-      if (firmaCaminata(c) === firma) {
-        removed = true;
-        return false;
-      }
-      return true;
-    });
+    const { deletedCount } = await Recorrido.deleteOne({ usuario: req.userId, firma });
+    // También sale de la lista vieja del documento, si estaba.
+    const arr = Array.isArray(doc.caminatas) ? doc.caminatas : [];
+    const quedan = arr.filter((c) => firmaCaminata(c) !== firma);
+    const removed = deletedCount > 0 || quedan.length !== arr.length;
     if (removed) {
       const borradas = Array.isArray(doc.caminatasBorradas) ? doc.caminatasBorradas : [];
       if (!borradas.includes(firma)) borradas.push(firma);
+      doc.caminatas = quedan;
       doc.caminatasBorradas = borradas.slice(-MAX_CAMINATAS_BORRADAS);
       doc.markModified("caminatas");
       doc.markModified("caminatasBorradas");
       await doc.save();
+      await migrarRecorridos(doc);
     }
-    const recorridos = (doc.caminatas || [])
-      .filter((c) => Array.isArray(c.ruta) && c.ruta.length > 1)
-      .map((c) => ({
-        fecha: c.fecha,
-        metros: c.metros,
-        secs: c.secs,
-        tipo: c.tipo || "caminata",
-        kcal: c.kcal || 0,
-        ruta: c.ruta.map((p) => ({ latitude: p.latitude, longitude: p.longitude })),
-      }));
-    const caminatas = (doc.caminatas || []).map((c) => ({
-      fecha: c.fecha,
-      metros: c.metros,
-      secs: c.secs,
-      tipo: c.tipo || "caminata",
-      kcal: c.kcal || 0,
-    }));
+    const [recorridos, caminatas] = await Promise.all([conRutaDe(req.userId, ""), resumenDe(req.userId)]);
     return res.json({ recorridos, caminatas, removed });
   } catch (err) {
     console.error("[salud] deleteRecorrido:", err.message);
@@ -165,6 +193,9 @@ export const updateSalud = async (req, res) => {
   try {
     const body = req.body || {};
     const doc = await obtenerDoc(req.userId);
+    // Antes de tocar la lista vieja: lo que tenía pasa a la colección, así no se
+    // pierde nada cuando una versión vieja de la app la reemplaza.
+    await migrarRecorridos(doc);
 
     if (body.pasos && typeof body.pasos === "object") {
       // Los pasos automáticos de un día son acumulativos (solo suben). Nos
@@ -195,26 +226,19 @@ export const updateSalud = async (req, res) => {
       doc.comidas = mergeDias(doc.comidas, body.comidas, limpiarComidasDia, MAX_DIAS.comidas);
       doc.markModified("comidas");
     }
+    // Versiones viejas de la app: mandan la lista entera de sus últimas
+    // caminatas. Se sigue guardando en el documento (con tope) y además cada
+    // una se copia a la colección de recorridos, que no tiene tope.
+    let caminatasEntrantes = null;
     if (Array.isArray(body.caminatas)) {
       // Tombstones: caminatas borradas desde la web no vuelven aunque la app las re-suba.
-      const borradas = new Set(Array.isArray(doc.caminatasBorradas) ? doc.caminatasBorradas : []);
-      doc.caminatas = body.caminatas
-        .filter((c) => c && esFecha(c.fecha))
-        .filter((c) => !borradas.has(firmaCaminata({ fecha: c.fecha, metros: c.metros, secs: c.secs })))
-        .slice(0, MAX_CAMINATAS)
-        .map((c) => ({
-          fecha: c.fecha,
-          metros: num(c.metros),
-          secs: num(c.secs),
-          tipo: ["caminata", "carrera", "bici"].includes(c.tipo) ? c.tipo : "caminata",
-          kcal: num(c.kcal),
-          ruta: Array.isArray(c.ruta)
-            ? c.ruta
-                .filter((p) => p && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude)))
-                .slice(0, 500)
-                .map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude) }))
-            : undefined,
-        }));
+      const borradas = borradasDe(doc);
+      caminatasEntrantes = body.caminatas
+        .map(limpiarCaminata)
+        .filter(Boolean)
+        .filter((c) => !borradas.has(firmaCaminata(c)))
+        .slice(0, MAX_CAMINATAS);
+      doc.caminatas = caminatasEntrantes;
     }
     if (body.nutri && typeof body.nutri === "object") {
       doc.nutri = {
@@ -233,7 +257,8 @@ export const updateSalud = async (req, res) => {
     }
 
     await doc.save();
-    return res.json(serializar(doc));
+    if (caminatasEntrantes) await migrarRecorridos(doc); // copia la lista recién llegada
+    return res.json(serializar(doc, await resumenDe(req.userId)));
   } catch (err) {
     console.error("[salud] update:", err.message);
     return res.status(500).json({ error: "No se pudo guardar salud." });
