@@ -1104,15 +1104,15 @@ export default function SaludScreen() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
       >
-        <View style={styles.headerRow}>
-          <View style={styles.headerTitle}>
-            <Ionicons
-              name={esCalorias ? "flame-outline" : "pulse-outline"}
-              size={22}
-              color={colors.greenBright}
-            />
-            <Text style={styles.title}>{esCalorias ? "Calorías diarias" : "Movilidad"}</Text>
-          </View>
+        {/* En Movilidad no va título: la barra de abajo ya dice dónde estás y
+            la pantalla tiene mucha información. Queda solo el acceso a los resultados. */}
+        <View style={[styles.headerRow, !esCalorias && styles.headerRowSolo]}>
+          {esCalorias ? (
+            <View style={styles.headerTitle}>
+              <Ionicons name="flame-outline" size={22} color={colors.greenBright} />
+              <Text style={styles.title}>Calorías diarias</Text>
+            </View>
+          ) : null}
           {!esCalorias ? (
             <TouchableOpacity style={styles.verTodosTop} onPress={() => setDatosOpen(true)}>
               <Text style={styles.verTodosText}>Ver todos los resultados</Text>
@@ -1612,6 +1612,7 @@ const makeStyles = (colors) =>
       marginBottom: -10,
       flexWrap: "wrap",
     },
+    headerRowSolo: { justifyContent: "flex-end" },
     headerTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
     animoTop: { flexDirection: "row", gap: 4 },
     animoTopBtn: {

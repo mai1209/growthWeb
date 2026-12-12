@@ -21,6 +21,11 @@ import { communityService } from "../api";
 import { COMPARTIR_IMAGEN_HABILITADO } from "../config";
 import CompartirActividadModal from "./CompartirActividadModal";
 
+const VERDE = "#75f94c"; // botón principal (el mismo de toda la app)
+const VERDE_TXT = "#06210a";
+const ROJO = "#E03625";
+const AMBAR = "#b68b35";
+
 const R_TIERRA = 6371000; // metros
 const toRad = (x) => (x * Math.PI) / 180;
 const TASK = "growth-caminata-track";
@@ -291,25 +296,34 @@ export default function CaminataModal({ visible, onClose, onGuardar, pesoKg = 70
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={onClose} hitSlop={10}>
-            <Ionicons name="close" size={26} color={colors.text} />
+          <TouchableOpacity
+            onPress={onClose}
+            hitSlop={10}
+            style={styles.headBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+          >
+            <Ionicons name="close" size={17} color={colors.text} />
           </TouchableOpacity>
+          <Text style={styles.title} numberOfLines={1}>
+            Actividad
+          </Text>
           {fase === "permiso" || fase === "denegado" ? null : fase === "listo" ? (
             <View style={styles.estado}>
-              <Ionicons name="location" size={14} color={colors.greenBright} />
-              <Text style={styles.estadoTxt}>GPS LISTO</Text>
+              <Ionicons name="location-outline" size={13} color={colors.green} />
+              <Text style={styles.estadoTxt}>GPS listo</Text>
             </View>
           ) : fase !== "resumen" ? (
-            <View style={[styles.estado, fase === "pausado" && styles.estadoPausa]}>
+            <View style={styles.estado}>
               <View style={[styles.estadoDot, fase === "pausado" && styles.estadoDotPausa]} />
               <Text style={[styles.estadoTxt, fase === "pausado" && styles.estadoTxtPausa]}>
-                {fase === "activo" ? "EN CURSO" : "EN PAUSA"}
+                {fase === "activo" ? "En curso" : "En pausa"}
               </Text>
             </View>
           ) : (
             <View style={styles.estado}>
-              <Ionicons name="checkmark-circle" size={14} color={colors.greenBright} />
-              <Text style={styles.estadoTxt}>{act.label.toUpperCase()} LISTA</Text>
+              <Ionicons name="checkmark" size={14} color={colors.green} />
+              <Text style={styles.estadoTxt}>Guardada</Text>
             </View>
           )}
         </View>
@@ -321,7 +335,7 @@ export default function CaminataModal({ visible, onClose, onGuardar, pesoKg = 70
           </View>
         ) : fase === "denegado" ? (
           <View style={styles.center}>
-            <Ionicons name="location-outline" size={40} color={colors.muted} />
+            <Ionicons name="location-outline" size={30} color={colors.muted} />
             <Text style={styles.hint}>
               Necesitamos permiso de ubicación para medir tu caminata. Podés activarlo en los
               ajustes del teléfono.
@@ -332,7 +346,7 @@ export default function CaminataModal({ visible, onClose, onGuardar, pesoKg = 70
             <View style={styles.mapWrap}>
               {Platform.OS === "android" ? (
                 <View style={styles.mapSoon}>
-                  <Ionicons name="map-outline" size={34} color={colors.muted} />
+                  <Ionicons name="map-outline" size={26} color={colors.muted} />
                   <Text style={styles.mapSoonText}>Mapa próximamente en Android</Text>
                   <Text style={styles.mapSoonSub}>Por ahora disponible solo en iOS</Text>
                 </View>
@@ -353,7 +367,7 @@ export default function CaminataModal({ visible, onClose, onGuardar, pesoKg = 70
                   <Polyline
                     coordinates={ruta}
                     strokeColor={colors.greenBright}
-                    strokeWidth={5}
+                    strokeWidth={4}
                     lineCap="round"
                     lineJoin="round"
                   />
@@ -371,111 +385,121 @@ export default function CaminataModal({ visible, onClose, onGuardar, pesoKg = 70
               )}
             </View>
 
-            <View style={styles.panel}>
+            <View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 16) }]}>
               <View style={styles.selectorRow}>
                 <View style={styles.actSelector}>
-                  {ACTIVIDADES.map((a) => (
-                    <TouchableOpacity
-                      key={a.key}
-                      style={[styles.actChip, tipo === a.key && styles.actChipOn]}
-                      onPress={() => setTipo(a.key)}
-                      activeOpacity={0.85}
-                    >
-                      <MaterialCommunityIcons
-                        name={a.icon}
-                        size={17}
-                        color={tipo === a.key ? colors.greenBright : colors.text}
-                      />
-                      <Text style={[styles.actLabel, tipo === a.key && styles.actLabelOn]} numberOfLines={1}>
-                        {a.label}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+                  {ACTIVIDADES.map((a) => {
+                    const on = tipo === a.key;
+                    return (
+                      <TouchableOpacity
+                        key={a.key}
+                        style={[styles.actChip, on && styles.actChipOn]}
+                        onPress={() => setTipo(a.key)}
+                        activeOpacity={0.85}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on }}
+                      >
+                        <MaterialCommunityIcons name={a.icon} size={15} color={on ? VERDE_TXT : colors.muted} />
+                        <Text style={[styles.actLabel, on && styles.actLabelOn]} numberOfLines={1}>
+                          {a.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
-                <TouchableOpacity style={styles.infoBtn} onPress={infoActividad} hitSlop={10}>
-                  <Ionicons name="information-circle-outline" size={22} color={colors.muted} />
+                <TouchableOpacity
+                  style={styles.infoBtn}
+                  onPress={infoActividad}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="¿Qué actividad elegir?"
+                >
+                  <Ionicons name="information-circle-outline" size={18} color={colors.text} />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.kmRow}>
-                <Text style={styles.kmBig}>{km.toFixed(2)}</Text>
+                <Text style={styles.kmBig}>{km.toFixed(2).replace(".", ",")}</Text>
                 <Text style={styles.kmUnit}>km</Text>
               </View>
 
-              <View style={styles.statCards}>
-                <View style={styles.statCard}>
-                  <Ionicons name="time-outline" size={17} color={colors.greenBright} />
-                  <Text style={styles.statCardNum}>{fmtTiempo(secs)}</Text>
-                  <Text style={styles.statCardLbl}>tiempo</Text>
+              <View style={styles.tiles}>
+                <View style={styles.tile}>
+                  <Text style={styles.tileNum}>{fmtTiempo(secs)}</Text>
+                  <Text style={styles.tileLbl}>tiempo</Text>
                 </View>
-                {act.metrica === "velocidad" ? (
-                  <View style={styles.statCard}>
-                    <Ionicons name="speedometer-outline" size={17} color={colors.greenBright} />
-                    <Text style={styles.statCardNum}>{vel > 0 ? vel.toFixed(1) : "—"}</Text>
-                    <Text style={styles.statCardLbl}>km/h</Text>
-                  </View>
-                ) : (
-                  <View style={styles.statCard}>
-                    <Ionicons name="speedometer-outline" size={17} color={colors.greenBright} />
-                    <Text style={styles.statCardNum}>{ritmo > 0 ? ritmo.toFixed(1) : "—"}</Text>
-                    <Text style={styles.statCardLbl}>min/km</Text>
-                  </View>
-                )}
-                <View style={styles.statCard}>
-                  <Ionicons name="flame-outline" size={17} color={colors.greenBright} />
-                  <Text style={styles.statCardNum}>{kcal > 0 ? kcal : "—"}</Text>
-                  <Text style={styles.statCardLbl}>kcal</Text>
+                <View style={[styles.tile, styles.tileMedio]}>
+                  {act.metrica === "velocidad" ? (
+                    <>
+                      <Text style={styles.tileNum}>{vel > 0 ? vel.toFixed(1).replace(".", ",") : "—"}</Text>
+                      <Text style={styles.tileLbl}>km/h</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.tileNum}>{ritmo > 0 ? ritmo.toFixed(1).replace(".", ",") : "—"}</Text>
+                      <Text style={styles.tileLbl}>min/km</Text>
+                    </>
+                  )}
+                </View>
+                <View style={[styles.tile, styles.tileMedio]}>
+                  <Text style={styles.tileNum}>{kcal > 0 ? kcal.toLocaleString("es-AR") : "—"}</Text>
+                  <Text style={styles.tileLbl}>kcal</Text>
                 </View>
               </View>
 
             {fase === "listo" ? (
               <View style={styles.acciones}>
-                <TouchableOpacity style={styles.btnPrim} onPress={arrancarTracking}>
-                  <Ionicons name="play" size={20} color="#06210a" />
+                <TouchableOpacity style={[styles.btn, styles.btnPrim]} onPress={arrancarTracking} accessibilityRole="button">
+                  <Ionicons name="play-outline" size={17} color={VERDE_TXT} />
                   <Text style={styles.btnPrimText}>Iniciar {act.label.toLowerCase()}</Text>
                 </TouchableOpacity>
               </View>
             ) : fase === "activo" ? (
               <View style={styles.acciones}>
-                <TouchableOpacity style={styles.btnSec} onPress={pausar}>
-                  <Ionicons name="pause" size={20} color={colors.text} />
+                <TouchableOpacity style={[styles.btn, styles.btnSec]} onPress={pausar} accessibilityRole="button">
+                  <Ionicons name="pause-outline" size={17} color={colors.text} />
                   <Text style={styles.btnSecText}>Pausar</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.btnStop} onPress={finalizar}>
-                  <Ionicons name="stop" size={20} color="#fff" />
+                <TouchableOpacity style={[styles.btn, styles.btnStop]} onPress={finalizar} accessibilityRole="button">
+                  <Ionicons name="stop-outline" size={17} color="#fff" />
                   <Text style={styles.btnStopText}>Finalizar</Text>
                 </TouchableOpacity>
               </View>
             ) : fase === "pausado" ? (
               <View style={styles.acciones}>
-                <TouchableOpacity style={styles.btnPrim} onPress={reanudar}>
-                  <Ionicons name="play" size={20} color="#06210a" />
+                <TouchableOpacity style={[styles.btn, styles.btnPrim]} onPress={reanudar} accessibilityRole="button">
+                  <Ionicons name="play-outline" size={17} color={VERDE_TXT} />
                   <Text style={styles.btnPrimText}>Reanudar</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.btnStop} onPress={finalizar}>
-                  <Ionicons name="stop" size={20} color="#fff" />
+                <TouchableOpacity style={[styles.btn, styles.btnStop]} onPress={finalizar} accessibilityRole="button">
+                  <Ionicons name="stop-outline" size={17} color="#fff" />
                   <Text style={styles.btnStopText}>Finalizar</Text>
                 </TouchableOpacity>
               </View>
             ) : fase === "resumen" ? (
-              <>
+              <View style={styles.acciones}>
                 {COMPARTIR_IMAGEN_HABILITADO ? (
-                  <TouchableOpacity style={styles.imgBtn} onPress={() => setCompartirImgOpen(true)}>
-                    <Ionicons name="image-outline" size={18} color={colors.greenBright} />
-                    <Text style={styles.imgBtnText}>Compartir imagen (foto + recorrido)</Text>
+                  <TouchableOpacity
+                    style={[styles.btn, styles.btnSec]}
+                    onPress={() => setCompartirImgOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Compartir imagen del recorrido"
+                  >
+                    <Ionicons name="image-outline" size={16} color={colors.text} />
+                    <Text style={styles.btnSecText} numberOfLines={1}>
+                      Compartir imagen
+                    </Text>
                   </TouchableOpacity>
                 ) : null}
-                <View style={styles.acciones}>
-                  <TouchableOpacity style={[styles.btnPrim, { flex: 1 }]} onPress={onClose}>
-                    <Text style={styles.btnPrimText}>Listo</Text>
-                  </TouchableOpacity>
-                </View>
-              </>
+                <TouchableOpacity style={[styles.btn, styles.btnPrim]} onPress={onClose} accessibilityRole="button">
+                  <Text style={styles.btnPrimText}>Listo</Text>
+                </TouchableOpacity>
+              </View>
             ) : null}
 
             {fase === "listo" ? (
               <Text style={styles.resumenTxt}>
-                Elegí la actividad arriba y tocá Iniciar cuando estés listo/a.
+                Elegí la actividad y tocá Iniciar cuando quieras empezar.
               </Text>
             ) : fase === "resumen" ? (
               <Text style={styles.resumenTxt}>
@@ -512,31 +536,40 @@ const makeStyles = (colors) =>
     header: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "flex-start",
-      gap: 12,
+      gap: 10,
       paddingHorizontal: 16,
       paddingVertical: 10,
     },
-    title: { color: colors.text, fontSize: 18, fontWeight: "800" },
-    center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 32 },
-    hint: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: "center" },
+    headBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "500" },
+    center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
+    hint: { color: colors.muted, fontSize: 13, fontWeight: "400", lineHeight: 19, textAlign: "center" },
 
     body: { flex: 1 },
     mapWrap: {
       flex: 1,
-      minHeight: 200,
-      marginHorizontal: 10,
-      marginTop: 8,
-      borderRadius: 22,
+      minHeight: 170,
+      marginHorizontal: 16,
+      marginTop: 2,
+      borderRadius: 12,
       overflow: "hidden",
       borderWidth: 1,
       borderColor: colors.cardBorder,
     },
     map: { flex: 1 },
     mapDim: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.28)" },
-    mapSoon: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, padding: 20, backgroundColor: colors.card },
-    mapSoonText: { color: colors.text, fontSize: 15, fontWeight: "800" },
-    mapSoonSub: { color: colors.muted, fontSize: 12.5, fontWeight: "600" },
+    mapSoon: { flex: 1, alignItems: "center", justifyContent: "center", gap: 5, padding: 20 },
+    mapSoonText: { color: colors.text, fontSize: 13.5, fontWeight: "500" },
+    mapSoonSub: { color: colors.muted, fontSize: 12, fontWeight: "400" },
     dotOuter: {
       width: 22,
       height: 22,
@@ -553,119 +586,88 @@ const makeStyles = (colors) =>
       borderWidth: 2,
       borderColor: "#fff",
     },
-    panel: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 18, alignItems: "center", gap: 10 },
+    panel: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
 
-    topEstado: {
-      paddingHorizontal: 16,
-      paddingBottom: 6,
-      alignItems: "flex-start",
-    },
-    selectorRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      alignSelf: "stretch",
-    },
-    infoBtn: { padding: 2 },
-    actSelector: { flex: 1, flexDirection: "row", gap: 7 },
-    actChip: {
+    selectorRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    // Tipo de actividad: un solo bloque de tres partes iguales
+    actSelector: {
       flex: 1,
       flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 4,
-      paddingVertical: 7,
-      borderRadius: 999,
+      gap: 3,
+      padding: 3,
       borderWidth: 1,
       borderColor: colors.cardBorder,
-      backgroundColor: colors.card,
+      borderRadius: 10,
     },
-    actChipOn: { borderColor: colors.greenBright, backgroundColor: "rgba(93,199,45,0.14)" },
-    actLabel: { color: colors.muted, fontSize: 12.5, fontWeight: "800" },
-    actLabelOn: { color: colors.greenBright },
-    infoLink: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-    infoLinkText: { color: colors.muted, fontSize: 12, fontWeight: "600" },
-
-    estado: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    estadoPausa: {},
-    estadoDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.greenBright },
-    estadoDotPausa: { backgroundColor: "#d6a92e" },
-    estadoTxt: { color: colors.greenBright, fontSize: 12, fontWeight: "600", letterSpacing: 0.5 },
-    estadoTxtPausa: { color: "#d6a92e" },
-
-    kmRow: { flexDirection: "row", alignItems: "flex-end", gap: 6, marginTop: 2 },
-    kmBig: { color: colors.greenBright, fontSize: 52, fontWeight: "900", letterSpacing: -1.5 },
-    kmUnit: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 9 },
-    kmLabel: { color: colors.muted, fontSize: 15, fontWeight: "700", marginBottom: 24 },
-
-    statCards: { flexDirection: "row", gap: 8, alignSelf: "stretch", marginTop: 4 },
-    statCard: { flex: 1, alignItems: "center", gap: 4, paddingVertical: 6 },
-    statCardNum: { color: colors.text, fontSize: 22, fontWeight: "900" },
-    statCardLbl: { color: colors.muted, fontSize: 11, fontWeight: "700" },
-
-    stats: { flexDirection: "row", gap: 40, marginBottom: 4 },
-    stat: { alignItems: "center", gap: 4 },
-    statNum: { color: colors.text, fontSize: 28, fontWeight: "800" },
-    statLbl: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-
-    compartirRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
-    compartirTxt: { color: colors.text, fontSize: 13.5, fontWeight: "700" },
-    imgBtn: {
+    actChip: {
+      flex: 1,
+      minWidth: 0,
+      height: 32,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
-      paddingVertical: 10,
-      paddingHorizontal: 14,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.greenBright,
-      backgroundColor: "rgba(93,199,45,0.12)",
-      marginBottom: 8,
-      alignSelf: "stretch",
+      gap: 5,
+      paddingHorizontal: 4,
+      borderRadius: 7,
     },
-    imgBtnText: { color: colors.greenBright, fontSize: 13.5, fontWeight: "800" },
-    acciones: { flexDirection: "row", gap: 12 },
-    btnSec: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 22,
-      paddingVertical: 14,
-      borderRadius: 999,
+    actChipOn: { backgroundColor: VERDE },
+    actLabel: { flexShrink: 1, color: colors.muted, fontSize: 12.5, fontWeight: "400" },
+    actLabelOn: { color: VERDE_TXT, fontWeight: "500" },
+    infoBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
+      alignItems: "center",
+      justifyContent: "center",
     },
-    btnSecText: { color: colors.text, fontSize: 15, fontWeight: "800" },
-    btnPrim: {
+
+    estado: { flexDirection: "row", alignItems: "center", gap: 6 },
+    estadoDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.greenBright },
+    estadoDotPausa: { backgroundColor: AMBAR },
+    estadoTxt: { color: colors.green, fontSize: 12.5, fontWeight: "400" },
+    estadoTxtPausa: { color: AMBAR },
+
+    kmRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 6 },
+    kmBig: {
+      color: colors.text,
+      fontSize: 50,
+      fontWeight: "400",
+      letterSpacing: 0.5,
+      fontVariant: ["tabular-nums"],
+    },
+    kmUnit: { color: colors.muted, fontSize: 15, fontWeight: "400", marginBottom: 10 },
+
+    // Tiempo / ritmo / calorías: una franja con divisiones, sin tarjetas sueltas
+    tiles: {
+      flexDirection: "row",
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 10,
+    },
+    tile: { flex: 1, minWidth: 0, alignItems: "center", gap: 1, paddingVertical: 9, paddingHorizontal: 4 },
+    tileMedio: { borderLeftWidth: 1, borderLeftColor: colors.cardBorder },
+    tileNum: { color: colors.text, fontSize: 18, fontWeight: "500", fontVariant: ["tabular-nums"] },
+    tileLbl: { color: colors.muted, fontSize: 11, fontWeight: "400" },
+
+    acciones: { flexDirection: "row", gap: 8, marginTop: 2 },
+    btn: {
+      flex: 1,
+      minWidth: 0,
+      height: 46,
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 26,
-      paddingVertical: 14,
-      borderRadius: 999,
-      backgroundColor: colors.greenBright,
-    },
-    btnPrimText: { color: "#06210a", fontSize: 15, fontWeight: "800" },
-    btnStop: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 26,
-      paddingVertical: 14,
-      borderRadius: 999,
-      backgroundColor: "#E03525",
-    },
-    btnStopText: { color: "#fff", fontSize: 15, fontWeight: "800" },
-    resumenTxt: {
-      color: colors.muted,
-      fontSize: 13,
-      marginTop: 20,
-      textAlign: "center",
+      justifyContent: "center",
+      gap: 7,
       paddingHorizontal: 10,
+      borderRadius: 10,
     },
+    btnSec: { borderWidth: 1, borderColor: colors.cardBorder },
+    btnSecText: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: "500" },
+    btnPrim: { backgroundColor: VERDE },
+    btnPrimText: { color: VERDE_TXT, fontSize: 14.5, fontWeight: "500" },
+    btnStop: { backgroundColor: ROJO },
+    btnStopText: { color: "#fff", fontSize: 14.5, fontWeight: "500" },
+    resumenTxt: { color: colors.muted, fontSize: 12, fontWeight: "400", lineHeight: 17, textAlign: "center" },
   });
