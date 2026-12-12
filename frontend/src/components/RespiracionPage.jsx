@@ -7,6 +7,7 @@ import {
   METODOS,
   PROPIA_DEFAULT,
   SEGUNDOS_MAX,
+  VIAS,
   TIPOS,
   centroDeTexto,
   estadoEn,
@@ -90,6 +91,28 @@ const sonar = (clave) => {
     // sin audio: queda la guía visual
   }
 };
+
+/* ---------- Por dónde va el aire en un paso (nariz o boca) ---------- */
+function SelectorVia({ etiqueta, valor, onChange }) {
+  return (
+    <div className={style.contador}>
+      <span className={style.contadorEtiqueta}>{etiqueta}</span>
+      <div className={style.modos} role="group" aria-label={etiqueta}>
+        {VIAS.map((via) => (
+          <button
+            key={via}
+            type="button"
+            className={`${style.modo} ${valor === via ? style.modoActivo : ""}`}
+            aria-pressed={valor === via}
+            onClick={() => onChange(via)}
+          >
+            {via === "boca" ? "Boca" : "Nariz"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /* ---------- Contador con − y + ---------- */
 function Contador({ etiqueta, valor, min, max, unidad, onChange, deshabilitado }) {
@@ -452,25 +475,11 @@ function RespiracionPage() {
           {metodo.id === "propia" ? (
             <>
               <Contador etiqueta="Inhalar" unidad="s" valor={prefs.propia.inhalar} min={1} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("inhalar", v)} />
+              <SelectorVia etiqueta="Inhalar por" valor={prefs.propia.inhalarPor} onChange={(v) => cambiarPropia("inhalarPor", v)} />
               <Contador etiqueta="Sostener" unidad="s" valor={prefs.propia.sostener} min={0} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("sostener", v)} />
               <Contador etiqueta="Soltar" unidad="s" valor={prefs.propia.soltar} min={1} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("soltar", v)} />
+              <SelectorVia etiqueta="Soltar por" valor={prefs.propia.soltarPor} onChange={(v) => cambiarPropia("soltarPor", v)} />
               <Contador etiqueta="Pausa" unidad="s" valor={prefs.propia.pausa} min={0} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("pausa", v)} />
-              <div className={style.contador}>
-                <span className={style.contadorEtiqueta}>Soltar por</span>
-                <div className={style.modos} role="group" aria-label="Soltar por">
-                  {["boca", "nariz"].map((via) => (
-                    <button
-                      key={via}
-                      type="button"
-                      className={`${style.modo} ${prefs.propia.soltarPor === via ? style.modoActivo : ""}`}
-                      aria-pressed={prefs.propia.soltarPor === via}
-                      onClick={() => cambiarPropia("soltarPor", via)}
-                    >
-                      {via === "boca" ? "Boca" : "Nariz"}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </>
           ) : null}
 

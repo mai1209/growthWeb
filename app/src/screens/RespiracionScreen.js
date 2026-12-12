@@ -23,6 +23,7 @@ import {
   METODOS,
   PROPIA_DEFAULT,
   SEGUNDOS_MAX,
+  VIAS,
   TIPOS,
   centroDeTexto,
   colorDeTipo,
@@ -73,6 +74,34 @@ const vibrar = (clave) => {
     // sin vibración: queda la guía visual
   }
 };
+
+// Por dónde va el aire en un paso (nariz o boca).
+function SelectorVia({ etiqueta, valor, onChange, styles }) {
+  return (
+    <View style={styles.contador}>
+      <Text style={styles.contadorEtiqueta}>{etiqueta}</Text>
+      <View style={styles.modos}>
+        {VIAS.map((via) => {
+          const activo = valor === via;
+          return (
+            <TouchableOpacity
+              key={via}
+              style={[styles.modo, activo && styles.modoActivo]}
+              onPress={() => onChange(via)}
+              accessibilityRole="button"
+              accessibilityLabel={`${etiqueta} la ${via}`}
+              accessibilityState={{ selected: activo }}
+            >
+              <Text style={[styles.modoText, activo && styles.modoTextActivo]}>
+                {via === "boca" ? "Boca" : "Nariz"}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 function Contador({ etiqueta, valor, min, max, unidad, onChange, styles, colors }) {
   const sinMenos = valor <= min;
@@ -453,28 +482,11 @@ export default function RespiracionScreen() {
           {metodo.id === "propia" ? (
             <>
               <Contador etiqueta="Inhalar" unidad="s" valor={prefs.propia.inhalar} min={1} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("inhalar", v)} styles={styles} colors={colors} />
+              <SelectorVia etiqueta="Inhalar por" valor={prefs.propia.inhalarPor} onChange={(v) => cambiarPropia("inhalarPor", v)} styles={styles} />
               <Contador etiqueta="Sostener" unidad="s" valor={prefs.propia.sostener} min={0} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("sostener", v)} styles={styles} colors={colors} />
               <Contador etiqueta="Soltar" unidad="s" valor={prefs.propia.soltar} min={1} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("soltar", v)} styles={styles} colors={colors} />
+              <SelectorVia etiqueta="Soltar por" valor={prefs.propia.soltarPor} onChange={(v) => cambiarPropia("soltarPor", v)} styles={styles} />
               <Contador etiqueta="Pausa" unidad="s" valor={prefs.propia.pausa} min={0} max={SEGUNDOS_MAX} onChange={(v) => cambiarPropia("pausa", v)} styles={styles} colors={colors} />
-              <View style={styles.contador}>
-                <Text style={styles.contadorEtiqueta}>Soltar por</Text>
-                <View style={styles.modos}>
-                  {["boca", "nariz"].map((via) => {
-                    const activo = prefs.propia.soltarPor === via;
-                    return (
-                      <TouchableOpacity
-                        key={via}
-                        style={[styles.modo, activo && styles.modoActivo]}
-                        onPress={() => cambiarPropia("soltarPor", via)}
-                      >
-                        <Text style={[styles.modoText, activo && styles.modoTextActivo]}>
-                          {via === "boca" ? "Boca" : "Nariz"}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
             </>
           ) : null}
 

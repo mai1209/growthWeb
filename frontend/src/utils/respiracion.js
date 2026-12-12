@@ -43,13 +43,16 @@ export const METODOS = [
     id: "propia",
     nombre: "A tu medida",
     para: "Armá tu propio ritmo",
-    detalle: "Elegí cuántos segundos dura cada paso.",
+    detalle: "Elegí cuántos segundos dura cada paso y si el aire va por la nariz o por la boca.",
     fases: null, // salen de la config del usuario
     ciclos: 6,
   },
 ];
 
-export const PROPIA_DEFAULT = { inhalar: 4, sostener: 4, soltar: 6, pausa: 0, soltarPor: "boca" };
+export const PROPIA_DEFAULT = { inhalar: 4, sostener: 4, soltar: 6, pausa: 0, inhalarPor: "nariz", soltarPor: "boca" };
+
+// Por dónde puede ir el aire. Sostener y pausa no lo llevan: ahí no se mueve.
+export const VIAS = ["nariz", "boca"];
 
 export const SEGUNDOS_MAX = 20;
 export const CICLOS_MAX = 30;
@@ -66,6 +69,7 @@ export const limpiarPropia = (propia = {}) => ({
   sostener: entero(propia.sostener, 0, SEGUNDOS_MAX, PROPIA_DEFAULT.sostener),
   soltar: entero(propia.soltar, 1, SEGUNDOS_MAX, PROPIA_DEFAULT.soltar),
   pausa: entero(propia.pausa, 0, SEGUNDOS_MAX, PROPIA_DEFAULT.pausa),
+  inhalarPor: propia.inhalarPor === "boca" ? "boca" : "nariz",
   soltarPor: propia.soltarPor === "nariz" ? "nariz" : "boca",
 });
 
@@ -78,7 +82,7 @@ export const fasesDe = (metodo, propia = PROPIA_DEFAULT) => {
   if (metodo?.fases) return metodo.fases;
   const p = limpiarPropia(propia);
   return [
-    { tipo: "inhalar", segundos: p.inhalar, via: "nariz" },
+    { tipo: "inhalar", segundos: p.inhalar, via: p.inhalarPor },
     { tipo: "sostener", segundos: p.sostener },
     { tipo: "soltar", segundos: p.soltar, via: p.soltarPor },
     { tipo: "pausa", segundos: p.pausa },
