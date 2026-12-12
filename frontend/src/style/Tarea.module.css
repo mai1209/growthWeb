@@ -3513,3 +3513,24 @@
 :global(body[data-theme="light"]) .calendarNav .panelVolverHoy:hover {
   background: rgba(47, 138, 31, 0.08);
 }
+
+/* Ventana "Día seleccionado": los dos botones van uno al lado del otro,
+   más cuadrados, con el ícono arriba del texto. */
+.dayActionSheet .dayActionButtons {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.dayActionSheet .dayActionPrimary,
+.dayActionSheet .dayActionSecondary {
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 72px;
+  padding: 0.6rem 0.5rem;
+  text-align: center;
+  line-height: 1.2;
+}
+.dayActionSheet .dayActionPrimary svg,
+.dayActionSheet .dayActionSecondary svg {
+  width: 17px;
+  height: 17px;
+}
