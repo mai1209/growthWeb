@@ -1,0 +1,381 @@
+/* =====================================================================
+   ESTILO CRISTAL (globo) — capa global de toda la web.
+   Va al final a propósito: pisa lo que traen los módulos.
+
+   Idea: un degradé suave de fondo y, arriba, el menú y las tarjetas
+   principales como láminas translúcidas que flotan (esquinas suaves,
+   borde claro, sombra blanda). Es el mismo estilo del panel de stock.
+
+   Las clases de los módulos llevan un sufijo; por eso se buscan por el
+   nombre ("Archivo_clase__"). El "[class][class]" del final no filtra nada:
+   solo le da más peso a la regla, para ganarle a las de cada módulo. Solo las tarjetas grandes llevan desenfoque:
+   ponérselo a cada renglón de una lista hace lenta la pantalla.
+   ===================================================================== */
+
+:root {
+  --cristal-fondo:
+    radial-gradient(820px 620px at 0% 0%, rgba(59, 203, 35, 0.26), transparent 64%),
+    radial-gradient(760px 560px at 100% 14%, rgba(207, 82, 42, 0.24), transparent 62%),
+    radial-gradient(700px 560px at 32% 112%, rgba(19, 170, 182, 0.26), transparent 64%),
+    #06131a;
+  --cristal-bg: rgba(13, 33, 40, 0.52);
+  --cristal-bg-fuerte: rgba(10, 28, 35, 0.86);
+  --cristal-borde: rgba(255, 255, 255, 0.1);
+  --cristal-sombra: 0 6px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --cristal-sombra-menu: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --cristal-blur: blur(18px) saturate(1.4);
+  --cristal-velo: rgba(0, 0, 0, 0.5);
+  --cristal-sombra-cuadro: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --cristal-renglon: rgba(255, 255, 255, 0.045);
+  --cristal-renglon-borde: rgba(255, 255, 255, 0.07);
+  --cristal-radio: 14px;
+  --cristal-radio-menu: 16px;
+  --cristal-aire: 12px;
+
+  /* El degradé vive una sola vez, en el fondo de toda la web. Las pantallas
+     que pintaban su propio fondo quedan transparentes para no repetirlo. */
+  --page-background: transparent;
+
+  /* Esquinas: las variables de radio estaban en 0 (estilo recto). */
+  --radius-xs: 8px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+}
+
+body[data-theme="light"] {
+  --cristal-fondo:
+    radial-gradient(820px 620px at 0% 0%, rgba(117, 249, 76, 0.5), transparent 64%),
+    radial-gradient(760px 560px at 100% 14%, rgba(255, 178, 125, 0.6), transparent 62%),
+    radial-gradient(700px 560px at 32% 112%, rgba(96, 205, 200, 0.5), transparent 64%),
+    #e6f0ea;
+  --cristal-bg: rgba(255, 255, 255, 0.58);
+  --cristal-bg-fuerte: rgba(255, 255, 255, 0.86);
+  --cristal-borde: rgba(255, 255, 255, 0.8);
+  --cristal-sombra: 0 6px 24px rgba(22, 60, 40, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --cristal-sombra-menu: 0 8px 30px rgba(22, 60, 40, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --cristal-velo: rgba(20, 40, 30, 0.28);
+  --cristal-sombra-cuadro: 0 24px 60px rgba(22, 60, 40, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --cristal-renglon: rgba(255, 255, 255, 0.55);
+  --cristal-renglon-borde: rgba(255, 255, 255, 0.75);
+  --page-background: transparent;
+}
+
+/* ---------- Fondo ---------- */
+html body [class*="MainLayout_shell__"][class][class],
+html body [class*="Login_container__"][class][class] {
+  background: var(--cristal-fondo);
+  background-attachment: fixed;
+}
+
+/* ---------- Menú flotante ----------
+   El aire va en el menú y no en el contenedor general: hay pantallas clavadas
+   al alto de la ventana (Inicio, Notas) que se pasarían de largo. */
+@media (min-width: 1001px) {
+  html body [class*="Nav_rail__"][class][class] {
+    top: var(--cristal-aire);
+    height: calc(100vh - var(--cristal-aire) * 2);
+    margin: var(--cristal-aire) 0 var(--cristal-aire) var(--cristal-aire);
+    background: var(--cristal-bg);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+    border: 1px solid var(--cristal-borde);
+    border-radius: var(--cristal-radio-menu);
+    box-shadow: var(--cristal-sombra-menu);
+  }
+}
+
+/* ---------- Tarjetas principales: láminas de vidrio ---------- */
+html body :is(
+  [class*="LeftSite_tabsShellCard__"],
+  [class*="LeftSite_resPanel__"],
+  [class*="Tarea_progressCard__"],
+  [class*="Gym_cal__"],
+  [class*="Gym_rutinaCard__"],
+  [class*="Gym_progresoCard__"],
+  [class*="LeftSite_typePanel__"],
+  [class*="LeftSite_histPanel__"],
+  [class*="MonthlyFilters_filtersPanel__"],
+  [class*="MonthlyFilters_monthCard__"],
+  [class*="SharedExpenses_sidebar__"],
+  [class*="SharedExpenses_panel__"],
+  [class*="TimeTracker_timerCard__"],
+  [class*="TimeTracker_listCard__"],
+  [class*="TimeTracker_calendarWrap__"],
+  [class*="TaskStudio_trashBar__"],
+  [class*="Comunidad_itemCard__"],
+  [class*="TimeTracker_folderCard__"],
+  [class*="Tarea_historyStat__"],
+  [class*="Tarea_historyChart__"],
+  [class*="Tarea_calendarMode__"],
+  [class*="Login_back__"],
+  [class*="App_dashboardInfoCard__"],
+  [class*="TaskStudio_notesLeftCol__"],
+  [class*="SettingsSidePanel_container__"],
+  [class*="MonthlyFilters_summaryStrip__"],
+  [class*="MonthlyFilters_listShell__"],
+  [class*="MonthlyFilters_sideCol__"],
+  [class*="Metrics_unifiedPanel__"],
+  [class*="Metas_vacioBox__"],
+  [class*="Metas_stat__"],
+  [class*="Metas_card__"],
+  [class*="Metas_chartCard__"],
+  [class*="Salud_card__"],
+  [class*="Respiracion_metodo__"],
+  [class*="Respiracion_ajustes__"],
+  [class*="Pomodoro_timerCard__"],
+  [class*="Pomodoro_notesCard__"],
+  [class*="ShoppingLists_composerV2__"],
+  [class*="Journaling_calBox__"],
+  [class*="Journaling_railCard__"],
+  [class*="Settings_card__"],
+  [class*="SharedExpenses_groupCard__"],
+  [class*="SharedExpenses_settlementPanel__"],
+  [class*="TimeTracker_totalCard__"],
+  [class*="Gym_statTile__"],
+  [class*="Monitoreo_kpi__"],
+  [class*="Monitoreo_card__"],
+  [class*="Apoyar_bloque__"],
+  [class*="Comunidad_post__"],
+  [class*="Comunidad_infoCard__"]
+)[class][class] {
+  background: var(--cristal-bg);
+  -webkit-backdrop-filter: var(--cristal-blur);
+  backdrop-filter: var(--cristal-blur);
+  border: 1px solid var(--cristal-borde);
+  border-radius: var(--cristal-radio);
+  box-shadow: var(--cristal-sombra);
+}
+
+/* ---------- Cuadros (modales): el fondo se difumina ---------- */
+html body :is(
+  [class*="Add_catOverlay__"],
+  [class*="Add_savingsOverlay__"],
+  [class*="App_modalOverlay__"],
+  [class*="Comunidad_overlay__"],
+  [class*="JournalAyuda_overlay__"],
+  [class*="Journaling_calOverlay__"],
+  [class*="LeftSite_infoOverlay__"],
+  [class*="Metas_confirmOverlay__"],
+  [class*="Metas_overlay__"],
+  [class*="MonthlyFilters_settleOverlay__"],
+  [class*="MonthlyFilters_sheetOverlay__"],
+  [class*="Pomodoro_overlay__"],
+  [class*="Salud_calOverlay__"],
+  [class*="Salud_histOverlay__"],
+  [class*="Salud_planOverlay__"],
+  [class*="Salud_recOverlay__"],
+  [class*="Settings_modalOverlay__"],
+  [class*="Tarea_taskModalOverlay__"],
+  [class*="TaskStudio_fcOverlay__"],
+  [class*="TaskStudio_tagPopupOverlay__"],
+  [class*="TimeTracker_overlay__"]
+)[class][class] {
+  background: var(--cristal-velo);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+html body :is(
+  [class*="Add_catModal__"],
+  [class*="Metas_panel__"],
+  [class*="Metas_confirmCaja__"],
+  [class*="PhotoCropper_card__"],
+  [class*="TaskReminders_cartel__"],
+  [class*="Add_savingsCard__"],
+  [class*="Comunidad_modal__"],
+  [class*="LeftSite_infoModal__"],
+  [class*="MonthlyFilters_settleModal__"],
+  [class*="Pomodoro_modal__"],
+  [class*="Salud_calModal__"],
+  [class*="Salud_histModal__"],
+  [class*="Salud_planModal__"],
+  [class*="Salud_recModal__"],
+  [class*="Settings_modalCard__"],
+  [class*="Settings_editModalCard__"],
+  [class*="Settings_wipeModal__"],
+  [class*="Tarea_taskModal__"],
+  [class*="TaskStudio_fcModal__"],
+  [class*="TaskStudio_fcStudyModal__"],
+  [class*="TimeTracker_modal__"]
+)[class][class] {
+  background: var(--cristal-bg-fuerte);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid var(--cristal-borde);
+  box-shadow: var(--cristal-sombra-cuadro);
+}
+
+/* Sin transparencias si la persona lo pidió en su sistema. */
+@media (prefers-reduced-transparency: reduce) {
+  html body [class*="Nav_rail__"][class][class],
+  html body :is(
+    [class*="LeftSite_tabsShellCard__"],
+    [class*="LeftSite_resPanel__"],
+    [class*="Tarea_progressCard__"],
+    [class*="Gym_cal__"],
+    [class*="Gym_rutinaCard__"],
+    [class*="Gym_progresoCard__"],
+    [class*="LeftSite_typePanel__"],
+    [class*="LeftSite_histPanel__"],
+    [class*="MonthlyFilters_filtersPanel__"],
+    [class*="MonthlyFilters_monthCard__"],
+    [class*="SharedExpenses_sidebar__"],
+    [class*="SharedExpenses_panel__"],
+    [class*="TimeTracker_timerCard__"],
+    [class*="TimeTracker_listCard__"],
+    [class*="TimeTracker_calendarWrap__"],
+    [class*="TaskStudio_trashBar__"],
+    [class*="Comunidad_itemCard__"],
+    [class*="TimeTracker_folderCard__"],
+    [class*="Tarea_historyStat__"],
+    [class*="Tarea_historyChart__"],
+    [class*="Tarea_calendarMode__"],
+    [class*="Login_back__"],
+    [class*="App_dashboardInfoCard__"],
+    [class*="TaskStudio_notesLeftCol__"],
+    [class*="SettingsSidePanel_container__"],
+    [class*="MonthlyFilters_summaryStrip__"],
+    [class*="MonthlyFilters_listShell__"],
+    [class*="MonthlyFilters_sideCol__"],
+    [class*="Metrics_unifiedPanel__"],
+    [class*="Metas_vacioBox__"],
+    [class*="Metas_stat__"],
+    [class*="Metas_card__"],
+    [class*="Metas_chartCard__"],
+    [class*="Salud_card__"],
+    [class*="Respiracion_metodo__"],
+    [class*="Respiracion_ajustes__"],
+    [class*="Pomodoro_timerCard__"],
+    [class*="Pomodoro_notesCard__"],
+    [class*="ShoppingLists_composerV2__"],
+    [class*="Journaling_calBox__"],
+    [class*="Journaling_railCard__"],
+    [class*="Settings_card__"],
+    [class*="SharedExpenses_groupCard__"],
+    [class*="SharedExpenses_settlementPanel__"],
+    [class*="TimeTracker_totalCard__"],
+    [class*="Gym_statTile__"],
+    [class*="Monitoreo_kpi__"],
+    [class*="Monitoreo_card__"],
+    [class*="Apoyar_bloque__"],
+    [class*="Comunidad_post__"],
+    [class*="Comunidad_infoCard__"],
+    [class*="Add_catModal__"],
+    [class*="Metas_panel__"],
+    [class*="Metas_confirmCaja__"],
+    [class*="PhotoCropper_card__"],
+    [class*="TaskReminders_cartel__"],
+    [class*="Add_savingsCard__"],
+    [class*="Comunidad_modal__"],
+    [class*="LeftSite_infoModal__"],
+    [class*="MonthlyFilters_settleModal__"],
+    [class*="Pomodoro_modal__"],
+    [class*="Salud_calModal__"],
+    [class*="Salud_histModal__"],
+    [class*="Salud_planModal__"],
+    [class*="Salud_recModal__"],
+    [class*="Settings_modalCard__"],
+    [class*="Settings_editModalCard__"],
+    [class*="Settings_wipeModal__"],
+    [class*="Tarea_taskModal__"],
+    [class*="TaskStudio_fcModal__"],
+    [class*="TaskStudio_fcStudyModal__"],
+    [class*="TimeTracker_modal__"]
+  )[class][class] {
+    background: var(--cristal-bg-fuerte);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* =====================================================================
+   Ajustes por pantalla: lo que antes eran secciones separadas por una
+   línea pasa a ser una tarjeta, así que necesita aire adentro.
+   ===================================================================== */
+
+/* Salud, Calorías: cada sección es una tarjeta. */
+html body [class*="Salud_card__"][class][class] {
+  padding: 1rem 1.15rem;
+}
+
+/* Respiración: el ritmo elegido se marca con el borde verde, no pierde el vidrio. */
+html body [class*="Respiracion_metodoActivo__"][class][class] {
+  border-color: var(--accent-border);
+}
+
+/* Inicio: el panel de movimientos es una tarjeta. */
+html body [class*="App_dashboardInfoCard__"][class][class] {
+  padding: 0.9rem 1rem;
+}
+
+/* Notas: la columna de carpetas y etiquetas es una tarjeta. */
+html body [class*="TaskStudio_notesLeftCol__"][class][class] {
+  padding: 0.75rem;
+  align-self: flex-start;
+}
+
+/* Ajustes: la lista de secciones flota como el menú. */
+@media (min-width: 1001px) {
+  html body [class*="SettingsSidePanel_container__"][class][class] {
+    position: sticky;
+    top: var(--cristal-aire);
+    margin: var(--cristal-aire) 0 var(--cristal-aire) var(--cristal-aire);
+    min-height: 0;
+    height: calc(100vh - var(--cristal-aire) * 2);
+    border-radius: var(--cristal-radio-menu);
+  }
+}
+
+/* Compras: cada lista conserva su color, ahora como un tinte sobre el vidrio. */
+html body [class*="ShoppingLists_cardV2__"][class][class] {
+  background:
+    linear-gradient(165deg, color-mix(in srgb, var(--acc) 20%, transparent), transparent 62%),
+    var(--cristal-bg);
+  -webkit-backdrop-filter: var(--cristal-blur);
+  backdrop-filter: var(--cristal-blur);
+  border-radius: var(--cristal-radio);
+  box-shadow: var(--cristal-sombra);
+}
+
+/* Tarjetas que se tocan: al pasar el mouse se marca el borde. */
+html body :is(
+  [class*="Metas_card__"],
+  [class*="Respiracion_metodo__"],
+  [class*="SharedExpenses_groupCard__"],
+  [class*="TimeTracker_folderCard__"],
+  [class*="Gym_rutinaCard__"]
+)[class][class]:hover {
+  border-color: var(--accent-border);
+}
+
+/* Salud en celular: Peso ocupa todo el ancho, igual que las otras tarjetas
+   (antes no se notaba porque no tenía caja). */
+@media (max-width: 700px) {
+  html body [class*="Salud_trioRow__"][class][class] > section {
+    flex: 1 1 100%;
+  }
+}
+
+/* Ingreso y registro: la tarjeta flota sobre el degradé. */
+html body [class*="Login_back__"][class][class] {
+  border-radius: 20px;
+  box-shadow: var(--cristal-sombra-cuadro);
+}
+
+/* Tareas: el calendario del mes es una tarjeta. */
+html body [class*="Tarea_calendarMode__"][class][class] {
+  padding: 0.9rem;
+}
+
+/* Compras: el detalle de una lista, con su color como tinte. */
+html body [class*="ShoppingLists_detailV2__"][class][class] {
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--acc) 22%, transparent), transparent 55%),
+    var(--cristal-bg);
+  -webkit-backdrop-filter: var(--cristal-blur);
+  backdrop-filter: var(--cristal-blur);
+  border-radius: var(--cristal-radio);
+  box-shadow: var(--cristal-sombra);
+}
