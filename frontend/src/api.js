@@ -173,7 +173,8 @@ export const metaService = {
 
 export const journalService = {
   // `fecha` es la fecha local del cliente (YYYY-MM-DD).
-  get: (fecha) => api.get(`/api/journal?fecha=${fecha}`),
+  // La web pide también las fotos del día (fotos=1); la app no las usa.
+  get: (fecha) => api.get(`/api/journal?fecha=${fecha}&fotos=1`),
   save: (data) => api.put("/api/journal", data),
   savePreguntas: (data) => api.put("/api/journal/preguntas", data),
   // Fotos del collage: { fecha, imagen (data URI), ar, x, y, w, rot } → { foto }

@@ -3,13 +3,19 @@ import JournalConfig from "../models/journalConfigModel.js";
 import { borrarImagen, subirImagen } from "../lib/blob.js";
 
 const MAX_CAMPO = 2000;
+// "Notas libres" es también la hoja de quien escribe sin preguntas: entra mucho más.
+const MAX_LIBRE = 20000;
 const MAX_LISTADO = 60;
 const MAX_PREGUNTA = 200;
 const MAX_EXTRAS = 15;
 const MAX_FOTOS = 10;
 const MAX_LEYENDA = 60;
 // Largo máximo del data URI de una foto (la web la achica antes de mandarla).
-const MAX_IMAGEN = 3_500_000;
+// Si no hay dónde subirla queda guardada en la entrada, así que 10 fotos de
+// este tamaño tienen que entrar holgadas en un documento.
+const MAX_IMAGEN = 1_200_000;
+// El listado nunca trae las imágenes: solo dónde está cada foto.
+const SIN_IMAGENES = "-fotos.url";
 
 // Textos por defecto de las preguntas guiadas.
 const PREGUNTAS_DEFAULT = {
@@ -124,26 +130,35 @@ const serialize = (e, conFotos = false) => ({
   ...(conFotos ? { fotos: Array.isArray(e.fotos) ? e.fotos.map(serializeFoto) : [] } : {}),
 });
 
-const armarRespuesta = (entradas, hoy) => {
+// `fotosDeHoy` son las fotos completas del día pedido; sin ellas, "hoy" viaja
+// como el resto: solo con la cantidad.
+const armarRespuesta = (entradas, hoy, fotosDeHoy = null) => {
   const conContenido = entradas.filter(tieneContenido);
+  const deHoy = entradas.find((e) => e.fecha === hoy);
   return {
-    hoy: entradas.find((e) => e.fecha === hoy) ? serialize(entradas.find((e) => e.fecha === hoy), true) : null,
+    hoy: deHoy
+      ? { ...serialize(deHoy), ...(fotosDeHoy ? { fotos: fotosDeHoy.map(serializeFoto) } : {}) }
+      : null,
     // Historial: sólo entradas con algo escrito, sin la de hoy.
     entradas: conContenido.filter((e) => e.fecha !== hoy).map(serialize),
     racha: esFecha(hoy) ? calcularRacha(conContenido.map((e) => e.fecha), hoy) : 0,
   };
 };
 
-// GET /api/journal?fecha=YYYY-MM-DD  (fecha local del cliente)
+// GET /api/journal?fecha=YYYY-MM-DD[&fotos=1]  (fecha local del cliente)
+// Las fotos del día solo viajan si se piden: quien no las muestra no las baja.
 export const getJournal = async (req, res) => {
   try {
     const fecha = String(req.query.fecha || "");
-    const [entradas, config] = await Promise.all([
-      Journal.find({ usuario: req.user.id }).sort({ fecha: -1 }).limit(MAX_LISTADO),
+    const conFotos = Boolean(req.query.fotos) && esFecha(fecha);
+    const [entradas, config, delDia] = await Promise.all([
+      Journal.find({ usuario: req.user.id }).select(SIN_IMAGENES).sort({ fecha: -1 }).limit(MAX_LISTADO),
       JournalConfig.findOne({ usuario: req.user.id }),
+      conFotos ? Journal.findOne({ usuario: req.user.id, fecha }).select("fotos") : null,
     ]);
+    const fotosDeHoy = conFotos ? (Array.isArray(delDia?.fotos) ? delDia.fotos : []) : null;
     return res.status(200).json({
-      ...armarRespuesta(entradas, fecha),
+      ...armarRespuesta(entradas, fecha, fotosDeHoy),
       preguntas: preguntasDe(config),
       extras: extrasDe(config),
     });
@@ -214,7 +229,7 @@ export const saveJournal = async (req, res) => {
     if (Number.isFinite(animo) && animo >= 0 && animo <= 5) cambios.animo = animo;
     for (const campo of ["gratitud", "mejor", "distinto", "libre"]) {
       if (typeof req.body[campo] === "string") {
-        cambios[campo] = req.body[campo].slice(0, MAX_CAMPO);
+        cambios[campo] = req.body[campo].slice(0, campo === "libre" ? MAX_LIBRE : MAX_CAMPO);
       }
     }
     // Respuestas a las preguntas extra: cada una guarda id + texto + valor.
@@ -269,7 +284,7 @@ export const saveJournal = async (req, res) => {
             },
           },
         },
-        { upsert: true, new: true }
+        { upsert: true }
       );
     }
 
@@ -286,6 +301,7 @@ export const saveJournal = async (req, res) => {
     }
 
     const entradas = await Journal.find({ usuario: req.user.id })
+      .select(SIN_IMAGENES)
       .sort({ fecha: -1 })
       .limit(MAX_LISTADO);
     return res.status(200).json(armarRespuesta(entradas, fecha));
@@ -311,7 +327,7 @@ export const subirFoto = async (req, res) => {
     }
 
     const [actual, config] = await Promise.all([
-      Journal.findOne({ usuario: req.user.id, fecha }).select("fotos"),
+      Journal.findOne({ usuario: req.user.id, fecha }).select(SIN_IMAGENES),
       JournalConfig.findOne({ usuario: req.user.id }),
     ]);
     const fotos = Array.isArray(actual?.fotos) ? actual.fotos : [];
@@ -319,12 +335,11 @@ export const subirFoto = async (req, res) => {
       return res.status(400).json({ error: `Podés pegar hasta ${MAX_FOTOS} fotos por día` });
     }
 
+    // Si el almacenamiento no está o rechaza la subida, subirImagen devuelve la
+    // misma imagen y queda guardada dentro de la entrada: la foto nunca se pierde.
     url = await subirImagen(imagen, "journal");
-    // Con el almacenamiento configurado, la foto TIENE que quedar como URL: si
-    // la subida falló no la guardamos como base64 en la base.
-    if (!url || (process.env.BLOB_READ_WRITE_TOKEN && !/^https?:\/\//i.test(url))) {
-      url = "";
-      return res.status(502).json({ error: "No se pudo subir la foto. Probá de nuevo." });
+    if (!url) {
+      return res.status(400).json({ error: "La imagen no es válida" });
     }
 
     const foto = serializeFoto({

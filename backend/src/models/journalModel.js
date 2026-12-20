@@ -41,7 +41,8 @@ const journalSchema = new mongoose.Schema(
       default: [],
     },
     // Fotos del día, pegadas en el collage. La imagen vive en Vercel Blob (acá
-    // va solo la URL). x / y son el centro de la foto y w su ancho, los tres en
+    // va solo la URL); si el almacenamiento no está disponible, `url` guarda la
+    // imagen misma, por eso los listados la dejan afuera. x / y son el centro de la foto y w su ancho, los tres en
     // porcentaje de la zona del collage: así se ve igual en cualquier pantalla.
     // rot son grados, z el orden de apilado y ar la proporción ancho/alto.
     fotos: {
