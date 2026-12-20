@@ -2091,7 +2091,7 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
   const enPapeleraCount = tasks.filter((task) => task.papelera).length;
 
   return (
-    <section className={style.page}>
+    <section className={`${style.page} ${effectiveView === "journal" ? style.pageDiario : ""}`}>
       {confirmNota ? (
         <div
           className={style.tagPopupOverlay}
@@ -2207,7 +2207,8 @@ function TaskStudioPage({ activeWorkspace = "personal" }) {
             {/* En la vista notas el título va dentro de la columna de carpetas
                 (izquierda) para que la grilla quede a la misma altura.
                 Compras trae su propio encabezado (ShoppingLists), no va acá. */}
-            {effectiveView !== "notes" && effectiveView !== "shopping" && (
+            {/* El Journaling tampoco: el diario ocupa toda la pantalla. */}
+            {effectiveView !== "notes" && effectiveView !== "shopping" && effectiveView !== "journal" && (
               <div className={style.editorHeader}>
                 <div>
                   {/* Journaling y Afirmaciones ya tienen su título adentro: no repetimos el rótulo */}

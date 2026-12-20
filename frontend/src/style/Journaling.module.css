@@ -28,44 +28,9 @@
   box-shadow: 0 0 0 2px var(--accent-soft, rgba(93, 199, 45, 0.2));
 }
 
-.headerAcciones {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
 /* ===== Plantillas de preguntas ===== */
 .plantillasWrap {
   position: relative;
-}
-
-.plantillasBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: var(--surface-card);
-  color: var(--color-text);
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.plantillasBtn:hover,
-.plantillasBtnOpen {
-  border-color: var(--accent-border, rgba(93, 199, 45, 0.4));
-}
-
-.plantillasChevron {
-  transition: transform 0.18s ease;
-}
-
-.plantillasChevronOpen {
-  transform: rotate(180deg);
 }
 
 .plantillasBackdrop {
@@ -161,12 +126,6 @@
 .plantillaHint {
   color: var(--color-muted);
   font-size: 0.78rem;
-}
-
-.plantillasPie {
-  margin: 0.3rem 0.35rem 0.1rem;
-  color: var(--color-muted);
-  font-size: 0.72rem;
 }
 
 /* ===== Switch Libro / Calendario con pastilla deslizante ===== */
@@ -528,41 +487,11 @@
 }
 
 /* ===== Encabezado ===== */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  flex-wrap: wrap;
-}
-
-.fechaBloque {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
 
 .fechaIcono {
   width: 18px;
   height: 18px;
   color: var(--color-verde, #5dc72d);
-}
-
-.fecha {
-  color: var(--color-text);
-  font-size: 1.05rem;
-  font-weight: 800;
-  text-transform: capitalize;
-}
-
-.racha {
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  background: var(--accent-soft, rgba(93, 199, 45, 0.14));
-  color: var(--color-verde, #5dc72d);
-  font-size: 0.82rem;
-  font-weight: 800;
-  white-space: nowrap;
 }
 
 /* ===== Ánimo ===== */
@@ -658,47 +587,6 @@
   justify-content: flex-end;
   gap: 0.5rem;
   margin-bottom: -0.4rem;
-}
-
-.preguntasBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.7rem;
-  border: 1px dashed var(--border-color);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-muted);
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
-}
-
-.preguntasBtn:hover {
-  border-color: var(--accent-border, rgba(93, 199, 45, 0.4));
-  color: var(--color-verde, #5dc72d);
-}
-
-/* Mientras se editan las preguntas: Guardar en verde y Cancelar en rojo, los dos con borde de rayas */
-.preguntasBtnGuardar,
-.preguntasBtnGuardar:hover {
-  border-color: var(--color-verde, #5dc72d);
-  color: var(--color-verde, #5dc72d);
-}
-
-.preguntasBtnGuardar:hover {
-  background: var(--accent-soft, rgba(93, 199, 45, 0.12));
-}
-
-.preguntasBtnCancelar,
-.preguntasBtnCancelar:hover {
-  border-color: #e5484d;
-  color: #e5484d;
-}
-
-.preguntasBtnCancelar:hover {
-  background: rgba(229, 72, 77, 0.1);
 }
 
 .preguntaInput {
@@ -1213,98 +1101,12 @@
   font-size: 0.62rem;
 }
 
-/* Título "Journaling" en verde, en la misma línea que la racha */
-.fecha {
-  color: var(--color-verde, #5dc72d);
-}
-
-/* ---- Cabecera: título chico y blanco sin ícono, racha sin fondo, menú Utilidades,
-        calendario en popup desde un botón (teléfono) ---- */
-.fecha {
-  color: var(--color-text);
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.racha {
-  padding: 0;
-  background: transparent;
-  font-size: 0.78rem;
-}
-
-.plantillasBtn {
-  border-radius: 9px;
-  padding: 0.4rem 0.7rem;
-  font-size: 0.78rem;
-  background: transparent;
-}
-
-.utilidadesMenu {
-  width: 260px;
-  padding: 0.35rem;
-}
-
-.utilidadItem {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.55rem 0.6rem;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.utilidadItem:hover:not(:disabled) {
-  background: rgba(127, 137, 129, 0.14);
-}
-
-.utilidadItem:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.utilidadIcono {
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: rgba(93, 199, 45, 0.14);
-  color: var(--color-verde, #5dc72d);
-}
-
-.utilidadTextos {
-  display: grid;
-  gap: 0.05rem;
-  min-width: 0;
-}
-
-.utilidadLabel {
-  font-size: 0.86rem;
-  font-weight: 800;
-}
-
-.utilidadHint {
-  color: var(--color-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-/* El menú de plantillas ahora se abre desde Utilidades: mismo lugar */
+/* El menú de plantillas se abre hacia la izquierda de su botón */
 .plantillasMenu {
   right: 0;
 }
 
-/* Botón Calendario: solo en teléfono (en desktop el calendario está a la derecha) */
-.calMobileBtn {
-  display: none;
-}
-
+/* Calendario en popup (teléfono) */
 .calOverlay {
   position: fixed;
   inset: 0;
@@ -1346,48 +1148,10 @@
   cursor: pointer;
 }
 
-@media (max-width: 760px) {
-  .calMobileBtn {
-    display: inline-flex;
-  }
-
-  .header {
-    gap: 0.5rem;
-  }
-}
-
 /* =====================================================================
    Journaling: más chico y fino, sin sombras. La hoja conserva su letra
    de diario. (Menda solo tiene Medium y Bold: menos de 600 = fino)
    ===================================================================== */
-.fecha { font-size: 0.95rem; font-weight: 500; text-transform: none; }
-.fechaBloque { flex-wrap: wrap; gap: 0.8rem; }
-.racha { color: var(--color-muted); font-size: 0.7rem; font-weight: 400; }
-.plantillasBtn { font-size: 0.72rem; font-weight: 400; }
-
-/* Semana: letra + puntito (lleno si ese día está escrito) */
-.semana { display: inline-flex; gap: 2px; }
-.semanaDia {
-  width: 22px;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  padding: 0.2rem 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-muted);
-  font-size: 0.6rem;
-  cursor: pointer;
-}
-.semanaDia i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--color-text) 28%, transparent);
-}
-.semanaDia:disabled { opacity: 0.4; cursor: default; }
-.semanaDiaActivo { border-color: var(--border-color); color: var(--color-text); }
 
 .plantillaActualBtn {
   display: inline-flex;
@@ -1504,9 +1268,10 @@
   --color-verde: var(--j-acento);
 
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr) minmax(270px, 0.8fr);
-  /* Mismo alto mínimo que tenía la hoja: llega al pie de la pantalla. */
-  min-height: calc(100vh - 210px);
+  grid-template-columns: clamp(270px, 19vw, 320px) minmax(0, 1fr) minmax(280px, 0.9fr);
+  /* Ocupa la pantalla entera: en la página de Notas queda con un borde de
+     0.75rem arriba y abajo (.pageDiario, en TaskStudio.module.css). */
+  min-height: calc(100vh - 1.5rem);
   border-radius: 14px;
   background: var(--j-fondo);
   color: var(--j-tinta);
@@ -1580,6 +1345,26 @@
   border: none;
 }
 
+/* Con la columna más ancha, el calendario se lee un poco más grande. */
+.lado .calMes {
+  font-size: 0.8rem;
+}
+
+.lado .calWeekdays {
+  font-size: 0.62rem;
+}
+
+.lado .calCell {
+  min-height: 32px;
+  font-size: 0.72rem;
+}
+
+.rachaLado {
+  margin: -0.3rem 0 0;
+  color: var(--j-suave);
+  font-size: 0.7rem;
+}
+
 .diario .herramienta:hover:not(:disabled) {
   border-color: var(--j-acento);
 }
@@ -1643,6 +1428,97 @@
   margin-bottom: 1.6rem;
   padding-bottom: 0.9rem;
   border-bottom: 1px solid var(--j-linea);
+}
+
+.paginaControles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.diario .hoyBtn {
+  margin-left: 0;
+}
+
+/* Con preguntas / Solo escribir */
+.modos {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--j-linea);
+  border-radius: 8px;
+}
+
+.modoBtn {
+  padding: 0.24rem 0.58rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--j-suave);
+  font-size: 0.68rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modoBtn:hover {
+  color: var(--j-tinta);
+}
+
+.modoBtnOn {
+  background: color-mix(in srgb, var(--j-tinta) 14%, transparent);
+  color: var(--j-tinta);
+}
+
+/* Botón chico con borde, para las acciones sueltas de la página */
+.controlBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--j-linea);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--j-tinta);
+  font-size: 0.68rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.controlBtn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.controlBtn:hover {
+  border-color: var(--j-acento);
+}
+
+.controlBtnFuerte {
+  border-color: var(--j-acento);
+  background: var(--j-acento);
+  color: var(--j-fondo);
+}
+
+.soloTelefono {
+  display: none;
+}
+
+.plantillaItemPropio {
+  margin-top: 0.3rem;
+  border-top: 1px solid var(--border-color);
+  border-radius: 0 0 8px 8px;
+}
+
+.plantillaItemPropio .plantillaTema {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.plantillaItemPropio svg {
+  width: 12px;
+  height: 12px;
 }
 
 .titulo {
@@ -1737,6 +1613,45 @@
 
 .respuestaLibre {
   min-height: 4.6rem;
+}
+
+/* ---- Solo escribir: una hoja en blanco ---- */
+/* Las caritas quedan sueltas, sin pregunta arriba. */
+.animoSuelto {
+  margin-bottom: 1.3rem;
+}
+
+.diario .animoSuelto .caritas {
+  margin: 0;
+}
+
+/* Todo el espacio que queda de la página es para escribir. */
+.hojaZona {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 16rem;
+  margin-bottom: 1.2rem;
+  cursor: text;
+}
+
+.hoja {
+  padding-bottom: 0;
+  font-size: 1.06rem;
+  line-height: 1.85;
+}
+
+/* Al pasar por arriba no se subraya (sería una línea suelta al pie del
+   texto); al escribir sí, como en las respuestas. */
+.respuesta.hoja:hover:not(:focus) {
+  border-bottom-color: transparent;
+}
+
+.editorAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
 }
 
 /* Editor de preguntas, sobre el fondo del diario */
@@ -1836,7 +1751,8 @@
 @media (max-width: 1240px) {
   .diario {
     grid-template-columns: minmax(0, 1fr) minmax(250px, 0.8fr);
-    min-height: 0;
+    /* El alto que sobra es para escribir, no para la franja de abajo. */
+    grid-template-rows: 1fr auto;
   }
 
   .lado {
@@ -1859,11 +1775,28 @@
   }
 }
 
+/* Pantallas chicas: la página de Notas vuelve a sus márgenes de siempre (deja
+   lugar al menú de abajo), así que el diario mide lo que su contenido. */
+@media (max-width: 1000px) {
+  .diario {
+    min-height: 0;
+  }
+}
+
 /* Teléfono: una sola columna (texto, fotos, herramientas). El calendario se
-   abre desde su botón de arriba. */
+   abre desde su botón, al lado de la fecha. */
 @media (max-width: 760px) {
   .diario {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .soloTelefono {
+    display: inline-flex;
+  }
+
+  .hojaZona {
+    min-height: 12rem;
   }
 
   .lado {
@@ -1897,6 +1830,8 @@
   .diario,
   .lado,
   .respuesta,
+  .modoBtn,
+  .controlBtn,
   .pieBtn {
     transition: none;
   }
