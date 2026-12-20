@@ -176,6 +176,9 @@ export const journalService = {
   get: (fecha) => api.get(`/api/journal?fecha=${fecha}`),
   save: (data) => api.put("/api/journal", data),
   savePreguntas: (data) => api.put("/api/journal/preguntas", data),
+  // Fotos del collage: { fecha, imagen (data URI), ar, x, y, w, rot } → { foto }
+  subirFoto: (data) => api.post("/api/journal/foto", data),
+  quitarFoto: (fecha, id) => api.delete(`/api/journal/foto/${fecha}/${encodeURIComponent(id)}`),
 };
 
 export const saludService = {

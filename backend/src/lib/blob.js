@@ -1,4 +1,4 @@
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 
 // Sube una imagen (data URI base64) a Vercel Blob y devuelve su URL pública.
 // - Idempotente: si `valor` ya es una URL http(s), la devuelve tal cual.
@@ -21,5 +21,17 @@ export async function subirImagen(valor, carpeta = "img") {
   } catch (e) {
     console.error("[blob] subirImagen:", e.message);
     return valor; // si falla, dejamos lo que había (no rompemos)
+  }
+}
+
+// Borra de Vercel Blob una imagen subida con subirImagen. Nunca rompe la
+// request: si la URL no es de Blob, falta el token o falla, no hace nada.
+export async function borrarImagen(url) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return;
+  if (!/^https:\/\/[^/]+\.blob\.vercel-storage\.com\//i.test(String(url || ""))) return;
+  try {
+    await del(url);
+  } catch (e) {
+    console.error("[blob] borrarImagen:", e.message);
   }
 }

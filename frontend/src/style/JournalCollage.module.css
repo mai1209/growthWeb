@@ -1,0 +1,291 @@
+/* Collage del Journaling. Los colores (--j-*) los pone el diario según el
+   fondo elegido; acá van con un valor de respaldo por si se usa suelto. */
+.collage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* Proporción fija: las posiciones se guardan en porcentaje de esta zona, así
+   que el collage se ve igual en la compu y en el teléfono. */
+.zona {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border: 1px dashed var(--j-linea, rgba(240, 228, 210, 0.2));
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.zonaVacia {
+  border-color: color-mix(in srgb, var(--j-suave, #a88f78) 55%, transparent);
+}
+
+.zonaSoltando {
+  border-color: var(--j-acento, #d9a36c);
+  background: color-mix(in srgb, var(--j-acento, #d9a36c) 10%, transparent);
+}
+
+.vacio {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 1.5rem;
+  color: var(--j-suave, #a88f78);
+  text-align: center;
+  pointer-events: none;
+}
+
+.vacio svg {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 0.3rem;
+}
+
+.vacioTitulo {
+  margin: 0;
+  color: var(--j-tinta, #f0e4d2);
+  font-family: var(--j-serif, Georgia, serif);
+  font-size: 1rem;
+  font-style: italic;
+}
+
+.vacioTexto {
+  margin: 0;
+  max-width: 22ch;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+/* ---- Cada foto: una copia en papel, pegada con cinta ---- */
+.foto {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 6px 6px 0;
+  background: #f6efe3;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.32);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.fotoEnMano {
+  cursor: grabbing;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25), 0 18px 34px rgba(0, 0, 0, 0.42);
+}
+
+.fotoElegida,
+.foto:focus-visible {
+  outline: 2px solid var(--j-acento, #d9a36c);
+  outline-offset: 3px;
+}
+
+.cinta {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 38%;
+  max-width: 62px;
+  height: 15px;
+  background: color-mix(in srgb, var(--j-acento, #d9a36c) 62%, transparent);
+  transform: translateX(-50%) rotate(-2deg);
+  pointer-events: none;
+}
+
+.imagen {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  background: #d9cdb8;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.leyenda {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 2px 5px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #5a4636;
+  font-family: var(--j-serif, Georgia, serif);
+  font-size: 0.72rem;
+  font-style: italic;
+  text-align: center;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.leyenda::placeholder {
+  color: transparent;
+}
+
+/* El lugar para escribir se insinúa recién al elegir la foto. */
+.fotoElegida .leyenda::placeholder,
+.leyenda:focus::placeholder {
+  color: rgba(90, 70, 54, 0.5);
+}
+
+/* ---- Manijas de la foto elegida ---- */
+.manija {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 50%;
+  background: #fffaf1;
+  color: #3a2a22;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  touch-action: none;
+}
+
+/* La manija gira con la foto, pero su ícono queda siempre derecho. */
+.manija svg {
+  width: 13px;
+  height: 13px;
+  transform: rotate(var(--giro, 0deg));
+}
+
+.manija:focus-visible {
+  outline: 2px solid var(--j-acento, #d9a36c);
+  outline-offset: 2px;
+}
+
+.manijaQuitar {
+  top: -10px;
+  left: -10px;
+  cursor: pointer;
+}
+
+.manijaQuitar:hover {
+  background: #e03625;
+  border-color: #e03625;
+  color: #fff;
+}
+
+.manijaGirar {
+  top: -10px;
+  right: -10px;
+  cursor: grab;
+}
+
+.manijaTamano {
+  right: -10px;
+  bottom: -10px;
+  cursor: nwse-resize;
+}
+
+.manijaTamano svg {
+  transform: rotate(calc(var(--giro, 0deg) + 90deg));
+}
+
+@media (pointer: coarse) {
+  .manija {
+    width: 34px;
+    height: 34px;
+  }
+
+  .manijaQuitar {
+    top: -14px;
+    left: -14px;
+  }
+
+  .manijaGirar {
+    top: -14px;
+    right: -14px;
+  }
+
+  .manijaTamano {
+    right: -14px;
+    bottom: -14px;
+  }
+}
+
+.subiendo {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 200000;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--j-lado, #2e211b);
+  color: var(--j-tinta, #f0e4d2);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* ---- Pie: agregar + cuántas van ---- */
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.agregar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--j-linea, rgba(240, 228, 210, 0.2));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--j-tinta, #f0e4d2);
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.agregar:hover:not(:disabled) {
+  border-color: var(--j-acento, #d9a36c);
+  color: var(--j-acento, #d9a36c);
+}
+
+.agregar:focus-visible {
+  outline: 2px solid var(--j-acento, #d9a36c);
+  outline-offset: 2px;
+}
+
+.agregar:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cuenta {
+  color: var(--j-suave, #a88f78);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ayuda,
+.aviso {
+  margin: 0;
+  color: var(--j-suave, #a88f78);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.aviso {
+  color: var(--j-aviso, #f0a08c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zona,
+  .agregar {
+    transition: none;
+  }
+}

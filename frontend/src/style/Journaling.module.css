@@ -5,29 +5,6 @@
   width: 100%;
 }
 
-/* Dos columnas: escribir a la izquierda, releer a la derecha */
-.cols {
-  display: grid;
-  grid-template-columns: minmax(320px, 1fr) minmax(340px, 1fr);
-  gap: 1.4rem;
-  /* stretch: la columna del libro acompaña el alto de la izquierda */
-  align-items: stretch;
-}
-
-.colIzq,
-.colDer {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-
-@media (max-width: 1000px) {
-  .cols {
-    grid-template-columns: 1fr;
-  }
-}
-
 .hoyBtn {
   margin-left: 0.5rem;
   padding: 0.25rem 0.7rem;
@@ -727,7 +704,6 @@
 .preguntaInput {
   width: 100%;
   padding: 0.45rem 0.7rem;
-  /* Van sobre la hoja clara: tinta oscura como el resto del papel (el verde claro no se leía) */
   border: 1px solid rgba(58, 45, 36, 0.25);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.55);
@@ -1098,9 +1074,6 @@
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
   }
-  .cols {
-    min-width: 0;
-  }
 }
 
 /* Botón chico para descargar todas las hojas como PDF, debajo del libro. */
@@ -1136,145 +1109,7 @@
   background: rgba(93, 199, 45, 0.1);
 }
 
-/* ===== Rediseño: se escribe DIRECTO sobre la hoja de papel ===== */
-
-.colDer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-/* La hoja */
-.hoja {
-  border-radius: 16px;
-  border: 1px solid #e0d5bd;
-  background: #faf5e9;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
-  padding: 1.5rem 1.7rem 1.1rem;
-  color: #2c2620;
-}
-
-.papel_crema { background: #faf5e9; }
-.papel_blanco { background: #ffffff; }
-.papel_rosa { background: #fbeef0; }
-.papel_celeste { background: #eaf3f8; }
-.papel_verde { background: #eef6e4; }
-
-.hojaHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  border-bottom: 1px solid #d9cbab;
-  padding-bottom: 0.6rem;
-  margin-bottom: 0.9rem;
-}
-
-.hojaTitulo {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #3a2d24;
-  text-transform: capitalize;
-}
-
-.hojaAnimo {
-  margin-bottom: 1.1rem;
-}
-
-.hojaAnimoTexto {
-  margin: 0.45rem 0 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  color: #7a6c5e;
-  font-size: 0.92rem;
-}
-
-.hojaBloque {
-  margin-bottom: 0.9rem;
-}
-
-.hojaPregunta {
-  margin: 0 0 0.15rem;
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: #4c7020;
-}
-
-.hojaInput {
-  display: block;
-  width: 100%;
-  border: none;
-  outline: none;
-  resize: none;
-  background: transparent;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.02rem;
-  line-height: 1.55;
-  color: #2c2620;
-  padding: 0.1rem 0 0.45rem;
-  border-bottom: 1px dashed rgba(58, 45, 36, 0.14);
-  overflow: hidden;
-}
-
-.hojaInput::placeholder {
-  color: rgba(122, 108, 94, 0.55);
-  font-style: italic;
-}
-
-.hojaInput:focus {
-  border-bottom-color: rgba(76, 112, 32, 0.45);
-}
-
-.hojaInputLibre {
-  min-height: 64px;
-}
-
-/* Pie de la hoja: navegación entre días + estado de guardado */
-.hojaPie {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.9rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid #d9cbab;
-}
-
-.hojaNavBtn {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #d9cbab;
-  border-radius: 999px;
-  background: transparent;
-  color: #3a2d24;
-  cursor: pointer;
-}
-
-.hojaNavBtn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.hojaPagina {
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: 0.85rem;
-  color: #7a6c5e;
-}
-
-.hojaGuardado {
-  margin-left: auto;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #4c7020;
-}
-
-/* Panel derecho: acciones (Compartir / Exportar / Estilos de papel / Métricas) */
+/* Tarjeta de métricas de ánimo, debajo del calendario */
 .railCard {
   border: 1px solid rgba(127, 137, 129, 0.28);
   border-radius: 14px;
@@ -1313,58 +1148,6 @@
   background: rgba(93, 199, 45, 0.12);
 }
 
-.papelRow {
-  display: grid;
-  gap: 0.4rem;
-  padding: 0.2rem 0.1rem;
-}
-
-.papelLabel {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-.papelSwatches {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.papelSwatch {
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  border: 1px solid rgba(58, 45, 36, 0.25);
-  cursor: pointer;
-}
-
-.papelSwatchOn {
-  outline: 2px solid #5dc72d;
-  outline-offset: 2px;
-}
-
-/* Ajustes: hoja más ancha y a página completa; panel derecho más compacto */
-.cols {
-  grid-template-columns: minmax(0, 1fr) 300px;
-}
-
-.hoja {
-  flex: 1;
-  min-height: calc(100vh - 210px);
-  display: flex;
-  flex-direction: column;
-}
-
-.hojaPie {
-  margin-top: auto;
-}
-
-.cols .calBox {
-  padding: 0.75rem 0.75rem 0.6rem;
-}
-
 .railCard {
   padding: 0.65rem;
   gap: 0.45rem;
@@ -1373,16 +1156,6 @@
 .railBtn {
   padding: 0.5rem 0.7rem;
   font-size: 0.82rem;
-}
-
-@media (max-width: 1000px) {
-  .cols {
-    grid-template-columns: 1fr;
-  }
-
-  .hoja {
-    min-height: auto;
-  }
 }
 
 /* Métricas de ánimo dentro del rail angosto: sin doble marco, sin desborde */
@@ -1578,15 +1351,10 @@
     display: inline-flex;
   }
 
-  .colDer .calBox {
-    display: none;
-  }
-
   .header {
     gap: 0.5rem;
   }
 }
-
 
 /* =====================================================================
    Journaling: más chico y fino, sin sombras. La hoja conserva su letra
@@ -1621,18 +1389,6 @@
 .semanaDia:disabled { opacity: 0.4; cursor: default; }
 .semanaDiaActivo { border-color: var(--border-color); color: var(--color-text); }
 
-/* ---- Hoja ---- */
-.cols { grid-template-columns: minmax(0, 1fr) 250px; gap: 1rem; }
-.hoja { padding: 1.1rem 1.35rem 0.8rem; border-radius: 12px; box-shadow: none; }
-.hojaHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-.hojaTitulo { font-size: 1.05rem; text-transform: none; }
-.hojaTitulo::first-letter { text-transform: uppercase; }
 .plantillaActualBtn {
   display: inline-flex;
   align-items: center;
@@ -1650,8 +1406,6 @@
 .plantillasMenu { color: var(--color-text); border-radius: 10px; width: 250px; }
 .plantillaItem { border-radius: 8px; }
 .plantillasTitulo { font-weight: 400; letter-spacing: 0; text-transform: none; }
-
-.hojaAnimo { margin-bottom: 0.85rem; }
 .caritas { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; margin: 0.15rem 0 0.35rem; }
 .carita {
   width: 32px;
@@ -1670,21 +1424,10 @@
 }
 .carita:hover { filter: none; opacity: 1; }
 .caritaOn { filter: none; opacity: 1; border-width: 2px; background: rgba(255, 255, 255, 0.6); }
-.hojaAnimoTexto { margin: 0 0 0 0.35rem; font-size: 0.8rem; }
-
-.hojaBloque { margin-bottom: 0.65rem; }
-.hojaPregunta { font-size: 0.84rem; }
-.hojaInput { font-size: 0.88rem; padding-bottom: 0.3rem; }
-.hojaInputLibre { min-height: 56px; }
-.hojaPie { gap: 0.4rem; padding-top: 0.45rem; }
-.hojaNavBtn { width: 24px; height: 24px; border-radius: 6px; }
-.hojaPagina { font-size: 0.76rem; min-width: 3rem; text-align: center; }
-.hojaGuardado { font-size: 0.68rem; font-weight: 400; }
 .hoyBtn { font-size: 0.68rem; font-weight: 400; }
 
 /* ---- Calendario chico, sin círculos de fondo ---- */
-.calBox,
-.cols .calBox { flex: 0 0 auto; gap: 0.4rem; padding: 0.65rem; border-radius: 10px; background: transparent; }
+.calBox { flex: 0 0 auto; gap: 0.4rem; padding: 0.65rem; border-radius: 10px; background: transparent; }
 .calNav { justify-content: center; }
 .calNavGrupo { width: 100%; justify-content: space-between; gap: 0.3rem; }
 .calNavBtn { width: 22px; height: 22px; border: none; border-radius: 6px; }
@@ -1710,7 +1453,7 @@
 .calDot { width: 4px; height: 4px; }
 .calAyuda { font-size: 0.6rem; }
 
-/* ---- Acciones: iconos y colores de papel ---- */
+/* ---- Acciones: iconos ---- */
 .herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 .herramienta {
   width: 30px;
@@ -1727,16 +1470,434 @@
 .herramienta:hover:not(:disabled) { border-color: #75f94c; }
 .herramienta:disabled { opacity: 0.4; cursor: default; }
 .herramientaOn { border-color: #75f94c; background: #75f94c; color: #06210a; }
-.papelSwatches { gap: 0.3rem; margin-left: auto; }
-.papelSwatch { width: 17px; height: 17px; border-radius: 5px; }
-.papelSwatchOn { outline: 1.5px solid #75f94c; outline-offset: 1px; }
 .railCard { border-radius: 10px; background: transparent; }
 .railCard .metricasTitulo { font-size: 0.78rem; font-weight: 500; }
 .railCard .metricasSub { font-size: 0.66rem; }
 
-@media (max-width: 1000px) {
-  .cols { grid-template-columns: minmax(0, 1fr); }
+/* =====================================================================
+   El diario: una sola pieza con tres zonas (calendario y herramientas ·
+   lo que se escribe · collage de fotos). El color de fondo se elige, y
+   cada fondo trae su tinta y su acento (.fondo_<id>, más abajo).
+   ===================================================================== */
+.diario {
+  --j-fondo: #3a2a22;
+  --j-lado: #2e211b;
+  --j-tinta: #f0e4d2;
+  --j-suave: #b09a84;
+  --j-acento: #d9a36c;
+  --j-aviso: #f0a08c;
+  --j-linea: color-mix(in srgb, var(--j-tinta) 16%, transparent);
+  --j-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+  /* Lo que vive adentro (calendario, menús, métricas) usa las variables de la
+     app: acá se apuntan a la tinta del diario, así se lee sobre cualquier
+     fondo y con la web en claro u oscuro. */
+  --color-text: var(--j-tinta);
+  --color-muted: var(--j-suave);
+  --border-color: var(--j-linea);
+  --surface-card: transparent;
+  --panel-background: var(--j-lado);
+  --accent: var(--j-acento);
+  --accent-border: color-mix(in srgb, var(--j-acento) 55%, transparent);
+  --accent-soft: color-mix(in srgb, var(--j-acento) 16%, transparent);
+  --accent-contrast: var(--j-fondo);
+  --color-verde: var(--j-acento);
+
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) minmax(270px, 0.8fr);
+  /* Mismo alto mínimo que tenía la hoja: llega al pie de la pantalla. */
+  min-height: calc(100vh - 210px);
+  border-radius: 14px;
+  background: var(--j-fondo);
+  color: var(--j-tinta);
+  transition: background-color 0.25s ease;
 }
-@media (max-width: 640px) {
-  .hoja { padding: 0.9rem 0.85rem 0.7rem; }
+
+.fondo_vino {
+  --j-fondo: #3f1f27;
+  --j-lado: #31171e;
+  --j-tinta: #f4e4e0;
+  --j-suave: #bd9c99;
+  --j-acento: #e3a383;
+}
+
+.fondo_bosque {
+  --j-fondo: #20322a;
+  --j-lado: #182720;
+  --j-tinta: #e7efe2;
+  --j-suave: #94aa9a;
+  --j-acento: #bcd58c;
+}
+
+.fondo_noche {
+  --j-fondo: #1f2a3d;
+  --j-lado: #172031;
+  --j-tinta: #e5eaf3;
+  --j-suave: #93a1b8;
+  --j-acento: #e6b877;
+}
+
+.fondo_ciruela {
+  --j-fondo: #33243d;
+  --j-lado: #281b30;
+  --j-tinta: #efe5f3;
+  --j-suave: #ae9ab8;
+  --j-acento: #e3adc6;
+}
+
+.fondo_grafito {
+  --j-fondo: #2a2a2c;
+  --j-lado: #202022;
+  --j-tinta: #ecebe7;
+  --j-suave: #a3a19b;
+  --j-acento: #dcc48e;
+}
+
+/* El único claro: para quien prefiere escribir sobre papel. */
+.fondo_crema {
+  --j-fondo: #faf5e9;
+  --j-lado: #f0e8d5;
+  --j-tinta: #2c2620;
+  --j-suave: #6f6152;
+  --j-acento: #8a5a2b;
+  --j-aviso: #b3261e;
+}
+
+/* ---- Columna izquierda: calendario, herramientas, fondos ---- */
+.lado {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
+  padding: 1.1rem 1rem;
+  border-radius: 14px 0 0 14px;
+  background: var(--j-lado);
+  transition: background-color 0.25s ease;
+}
+
+.lado .calBox {
+  padding: 0;
+  border: none;
+}
+
+.diario .herramienta:hover:not(:disabled) {
+  border-color: var(--j-acento);
+}
+
+.diario .herramientaOn {
+  border-color: var(--j-acento);
+  background: var(--j-acento);
+  color: var(--j-fondo);
+}
+
+.fondos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fondosLabel {
+  color: var(--j-suave);
+  font-size: 0.66rem;
+}
+
+.fondosLista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.fondoBtn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--j-tinta) 38%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.fondoBtnOn {
+  outline: 2px solid var(--j-acento);
+  outline-offset: 2px;
+}
+
+.fondoBtn:focus-visible {
+  outline: 2px solid var(--j-tinta);
+  outline-offset: 2px;
+}
+
+/* ---- Columna del medio: lo que se escribe ---- */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.6rem 1.8rem 1.1rem;
+}
+
+.paginaHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1.6rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--j-linea);
+}
+
+.titulo {
+  margin: 0;
+  color: var(--j-tinta);
+  font-family: var(--j-serif);
+  font-size: 1.55rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.diario .plantillaActualBtn {
+  border-color: var(--j-linea);
+  color: var(--j-suave);
+}
+
+.diario .plantillaActualBtn:hover {
+  border-color: var(--j-acento);
+  color: var(--j-tinta);
+}
+
+.animo,
+.bloque {
+  margin-bottom: 1.9rem;
+}
+
+.pregunta {
+  margin: 0 0 0.4rem;
+  color: var(--j-acento);
+  font-family: var(--j-serif);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.diario .caritas {
+  margin: 0.3rem 0 0.5rem;
+}
+
+.diario .carita {
+  border-color: var(--j-linea);
+}
+
+.diario .caritaOn {
+  background: color-mix(in srgb, var(--j-tinta) 12%, transparent);
+}
+
+.animoTexto {
+  margin-left: 0.4rem;
+  color: var(--j-suave);
+  font-family: var(--j-serif);
+  font-size: 0.86rem;
+  font-style: italic;
+}
+
+/* Sin renglones: se escribe suelto, y la línea aparece recién al pasar por
+   arriba o al escribir, para mostrar dónde va el texto. */
+.respuesta {
+  display: block;
+  width: 100%;
+  padding: 0.1rem 0 0.35rem;
+  border: none;
+  border-bottom: 1px solid transparent;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--j-tinta);
+  caret-color: var(--j-acento);
+  font-family: var(--j-serif);
+  font-size: 1rem;
+  line-height: 1.75;
+  transition: border-color 0.15s ease;
+}
+
+.respuesta::placeholder {
+  color: var(--j-suave);
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.respuesta:hover {
+  border-bottom-color: var(--j-linea);
+}
+
+.respuesta:focus {
+  border-bottom-color: color-mix(in srgb, var(--j-acento) 60%, transparent);
+}
+
+.respuestaLibre {
+  min-height: 4.6rem;
+}
+
+/* Editor de preguntas, sobre el fondo del diario */
+.diario .editorPreguntas {
+  margin-bottom: 1.6rem;
+}
+
+.diario .preguntaInput {
+  border-color: var(--j-linea);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--j-tinta) 7%, transparent);
+  color: var(--j-tinta);
+  font-weight: 500;
+}
+
+.diario .preguntaInput::placeholder {
+  color: var(--j-suave);
+}
+
+.diario .preguntaInput:focus {
+  border-color: var(--j-acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--j-acento) 18%, transparent);
+}
+
+.diario .agregarPreguntaBtn {
+  border-color: color-mix(in srgb, var(--j-acento) 60%, transparent);
+  color: var(--j-acento);
+  font-weight: 500;
+}
+
+/* Pie: navegar entre días + estado de guardado */
+.pie {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--j-linea);
+}
+
+.pieBtn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--j-linea);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--j-tinta);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.pieBtn:hover:not(:disabled) {
+  border-color: var(--j-acento);
+}
+
+.pieBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pieDia {
+  min-width: 3.6rem;
+  color: var(--j-suave);
+  font-family: var(--j-serif);
+  font-size: 0.82rem;
+  font-style: italic;
+  text-align: center;
+}
+
+.guardado {
+  margin-left: auto;
+  color: var(--j-suave);
+  font-size: 0.7rem;
+}
+
+.diario button:focus-visible,
+.diario .preguntaInput:focus-visible {
+  outline: 2px solid var(--j-acento);
+  outline-offset: 2px;
+}
+
+/* ---- Columna derecha: el collage ---- */
+.collageCol {
+  min-width: 0;
+  padding: 1.6rem 1.6rem 1.4rem 0.4rem;
+}
+
+/* Acompaña al texto cuando la página se hace larga. */
+.collageCol > * {
+  position: sticky;
+  top: 1rem;
+}
+
+/* Pantallas medianas: el calendario y las herramientas bajan a una franja. */
+@media (max-width: 1240px) {
+  .diario {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 0.8fr);
+    min-height: 0;
+  }
+
+  .lado {
+    /* Aunque en el código va primero, acá se dibuja al final. */
+    order: 1;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.4rem;
+    border-radius: 0 0 14px 14px;
+  }
+
+  .lado .calBox {
+    flex: 0 0 236px;
+  }
+
+  .lado .railCard {
+    flex: 1 1 240px;
+  }
+}
+
+/* Teléfono: una sola columna (texto, fotos, herramientas). El calendario se
+   abre desde su botón de arriba. */
+@media (max-width: 760px) {
+  .diario {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lado {
+    align-items: center;
+    gap: 0.9rem 1.2rem;
+    padding: 0.9rem 1.1rem;
+  }
+
+  .lado .calBox {
+    display: none;
+  }
+
+  .pagina {
+    padding: 1.2rem 1.1rem 0.9rem;
+  }
+
+  .titulo {
+    font-size: 1.3rem;
+  }
+
+  .collageCol {
+    padding: 0.4rem 1.1rem 1.3rem;
+  }
+
+  .collageCol > * {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diario,
+  .lado,
+  .respuesta,
+  .pieBtn {
+    transition: none;
+  }
 }

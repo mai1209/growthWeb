@@ -40,6 +40,27 @@ const journalSchema = new mongoose.Schema(
       type: [{ _id: false, id: String, texto: String, valor: { type: String, default: "" } }],
       default: [],
     },
+    // Fotos del día, pegadas en el collage. La imagen vive en Vercel Blob (acá
+    // va solo la URL). x / y son el centro de la foto y w su ancho, los tres en
+    // porcentaje de la zona del collage: así se ve igual en cualquier pantalla.
+    // rot son grados, z el orden de apilado y ar la proporción ancho/alto.
+    fotos: {
+      type: [
+        {
+          _id: false,
+          id: String,
+          url: String,
+          x: { type: Number, default: 50 },
+          y: { type: Number, default: 50 },
+          w: { type: Number, default: 40 },
+          rot: { type: Number, default: 0 },
+          z: { type: Number, default: 1 },
+          ar: { type: Number, default: 1 },
+          leyenda: { type: String, default: "" },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true }
 );

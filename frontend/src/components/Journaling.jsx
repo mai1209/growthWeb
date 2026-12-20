@@ -18,7 +18,9 @@ import {
 } from "react-icons/fi";
 import { FiHelpCircle } from "react-icons/fi";
 import { journalService } from "../api";
+import { prepararFoto } from "../utils/fotoJournal";
 import JournalAyuda from "./JournalAyuda";
+import JournalCollage from "./JournalCollage";
 import style from "../style/Journaling.module.css";
 
 // Ánimo del día: 1 (muy mal) a 5 (muy bien). El 0 es sin marcar.
@@ -73,14 +75,18 @@ const ayudaDe = (texto) => AYUDAS[String(texto || "").trim()] || "Escribí tu re
 // se escribe ahí mismo y no se repite el título.
 const ES_PREGUNTA_ANIMO = /^¿?\s*c[oó]mo\s+(me\s+siento|te\s+sent[ií]s)(\s+hoy)?(\s+y\s+por\s+qu[eé])?\s*\??$/i;
 
-// Estilos de papel de la hoja (preferencia local del navegador)
-const PAPEL_ESTILOS = [
-  { id: "crema", nombre: "Crema", fondo: "#faf5e9" },
-  { id: "blanco", nombre: "Blanco", fondo: "#ffffff" },
-  { id: "rosa", nombre: "Rosa", fondo: "#fbeef0" },
-  { id: "celeste", nombre: "Celeste", fondo: "#eaf3f8" },
-  { id: "verde", nombre: "Verde", fondo: "#eef6e4" },
+// Fondos del diario (preferencia local del navegador). El color de cada uno
+// se repite en Journaling.module.css (.fondo_<id>), junto con su tinta.
+const FONDOS = [
+  { id: "cafe", nombre: "Café", color: "#3a2a22" },
+  { id: "vino", nombre: "Vino", color: "#3f1f27" },
+  { id: "bosque", nombre: "Bosque", color: "#20322a" },
+  { id: "noche", nombre: "Noche", color: "#1f2a3d" },
+  { id: "ciruela", nombre: "Ciruela", color: "#33243d" },
+  { id: "grafito", nombre: "Grafito", color: "#2a2a2c" },
+  { id: "crema", nombre: "Crema", color: "#faf5e9" },
 ];
+const FONDO_DEFAULT = "cafe";
 
 // Textarea sin bordes que crece con el contenido: se escribe "sobre el papel".
 function AutoTextarea({ value, onChange, placeholder, className }) {
@@ -91,6 +97,21 @@ function AutoTextarea({ value, onChange, placeholder, className }) {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
+  // Si cambia el ancho de la columna (ventana, menú), el texto se reacomoda
+  // en otra cantidad de renglones: hay que volver a medir el alto.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    let ancho = el.clientWidth;
+    const observador = new ResizeObserver(() => {
+      if (el.clientWidth === ancho) return;
+      ancho = el.clientWidth;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    });
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
   return (
     <textarea
       ref={ref}
@@ -149,7 +170,7 @@ const PLANTILLAS = [
 // Color de cada nivel de ánimo (rojo → verde) para el gráfico y el calendario.
 const ANIMO_COLORS = { 1: "#e5484d", 2: "#e58a3a", 3: "#c9a23a", 4: "#8fbf3f", 5: "#14d95f" };
 
-const ENTRADA_VACIA = { animo: 0, gratitud: "", mejor: "", distinto: "", libre: "", preguntas: {}, extras: [] };
+const ENTRADA_VACIA = { animo: 0, gratitud: "", mejor: "", distinto: "", libre: "", preguntas: {}, extras: [], fotos: [] };
 
 let extraSeq = 0;
 const nuevoId = () => `x${Date.now().toString(36)}${(extraSeq++).toString(36)}`;
@@ -210,7 +231,10 @@ const emojiDe = (animo) => ANIMOS.find((a) => a.valor === Number(animo))?.emoji 
 const tieneContenido = (e) =>
   Number(e?.animo) > 0 ||
   [e?.gratitud, e?.mejor, e?.distinto, e?.libre].some((c) => String(c || "").trim()) ||
-  (Array.isArray(e?.extras) && e.extras.some((x) => String(x?.valor || "").trim()));
+  (Array.isArray(e?.extras) && e.extras.some((x) => String(x?.valor || "").trim())) ||
+  // Un día solo con fotos también cuenta. El historial trae nada más que la cantidad.
+  (Array.isArray(e?.fotos) && e.fotos.length > 0) ||
+  Number(e?.nFotos) > 0;
 
 function Journaling() {
   const [fecha, setFecha] = useState(hoyLocal);
@@ -231,21 +255,27 @@ function Journaling() {
   const [metricasOpen, setMetricasOpen] = useState(false);
   const [ayudaOpen, setAyudaOpen] = useState(false);
   const [calRef, setCalRef] = useState(() => new Date());
-  // Estilo del papel de la hoja (se recuerda en este navegador)
-  const [papelEstilo, setPapelEstilo] = useState(() => {
+  // Color de fondo del diario (se recuerda en este navegador)
+  const [fondo, setFondo] = useState(() => {
     try {
-      return localStorage.getItem("gw-journal-papel") || "crema";
+      const guardado = localStorage.getItem("gw-journal-fondo");
+      return FONDOS.some((f) => f.id === guardado) ? guardado : FONDO_DEFAULT;
     } catch {
-      return "crema";
+      return FONDO_DEFAULT;
     }
   });
-  const elegirPapel = (id) => {
-    setPapelEstilo(id);
+  const elegirFondo = (id) => {
+    setFondo(id);
     try {
-      localStorage.setItem("gw-journal-papel", id);
+      localStorage.setItem("gw-journal-fondo", id);
     } catch {}
   };
   const guardadoRef = useRef(null);
+  // Día cuyos datos ya llegaron del servidor. Hasta entonces el collage queda
+  // quieto: así nunca se mezclan las fotos de un día con las de otro.
+  const [diaListo, setDiaListo] = useState("");
+  const fechaRef = useRef(fecha);
+  fechaRef.current = fecha;
 
   const aplicar = useCallback((data) => {
     setEntrada(data?.hoy ? { ...ENTRADA_VACIA, ...data.hoy } : ENTRADA_VACIA);
@@ -256,11 +286,20 @@ function Journaling() {
   }, []);
 
   useEffect(() => {
+    // Si se cambia de día antes de que llegue la respuesta, la vieja se descarta.
+    let vigente = true;
     journalService
       .get(fecha)
-      .then(({ data }) => aplicar(data))
+      .then(({ data }) => {
+        if (!vigente) return;
+        aplicar(data);
+        setDiaListo(fecha);
+      })
       .catch(() => {})
       .finally(() => setCargando(false));
+    return () => {
+      vigente = false;
+    };
   }, [fecha, aplicar]);
 
   // Si la pestaña cruza la medianoche, refrescamos el día.
@@ -323,6 +362,53 @@ function Journaling() {
           el.setSelectionRange(caret, caret);
         } catch {}
       });
+    }
+  };
+
+  /* ---- Fotos del collage ---- */
+  // Mover, agrandar, girar o escribirle algo a una foto: va por el autoguardado.
+  const cambiarFotos = (lista) => editar("fotos", lista);
+
+  // Sube una foto y la pega en el día activo. Queda guardada en ese día aunque
+  // mientras tanto se haya pasado a otro.
+  const agregarFoto = async (archivo, lugarPara) => {
+    const dia = fecha;
+    let lista;
+    try {
+      lista = await prepararFoto(archivo);
+    } catch {
+      throw new Error("No se pudo leer esa imagen. Probá con otra.");
+    }
+    let data;
+    try {
+      ({ data } = await journalService.subirFoto({
+        fecha: dia,
+        imagen: lista.imagen,
+        ar: lista.ar,
+        ...lugarPara(lista.ar),
+      }));
+    } catch (error) {
+      throw new Error(error?.response?.data?.error || "No se pudo subir la foto. Probá de nuevo.");
+    }
+    if (data?.foto && fechaRef.current === dia) {
+      setEntrada((prev) => ({ ...prev, fotos: [...(prev.fotos || []), data.foto] }));
+    }
+  };
+
+  const quitarFoto = async (id) => {
+    const dia = fecha;
+    const foto = (entrada.fotos || []).find((f) => f.id === id);
+    const sin = (lista) => (lista || []).filter((f) => f.id !== id);
+    setEntrada((prev) => ({ ...prev, fotos: sin(prev.fotos) }));
+    if (Array.isArray(pendienteRef.current.fotos)) pendienteRef.current.fotos = sin(pendienteRef.current.fotos);
+    try {
+      await journalService.quitarFoto(dia, id);
+    } catch (error) {
+      // No se pudo: vuelve a su lugar.
+      if (foto && fechaRef.current === dia) {
+        setEntrada((prev) => ({ ...prev, fotos: [...sin(prev.fotos), foto] }));
+      }
+      throw error;
     }
   };
 
@@ -989,220 +1075,10 @@ function Journaling() {
         </div>
       ) : null}
 
-      <div className={style.cols}>
-        {/* La hoja: se escribe DIRECTAMENTE sobre el papel (lo que ves es lo
-            que se exporta). */}
-        <div className={style.colIzq}>
-          <div className={`${style.hoja} ${style[`papel_${papelEstilo}`] || ""}`}>
-            <div className={style.hojaHead}>
-              <h2 className={style.hojaTitulo}>{fechaLarga(fecha)}</h2>
-              {esHoy ? (
-                <div className={style.plantillasWrap}>
-                  <button
-                    type="button"
-                    className={style.plantillaActualBtn}
-                    onClick={() => setPlantillasOpen((prev) => !prev)}
-                    aria-expanded={plantillasOpen}
-                    title="Cambiar de plantilla"
-                  >
-                    <FiGrid /> {plantillaActiva ? plantillaActiva.tema : "Mis preguntas"}
-                    <FiChevronDown />
-                  </button>
-              {plantillasOpen ? (
-                <>
-                  <div
-                    className={style.plantillasBackdrop}
-                    onClick={() => setPlantillasOpen(false)}
-                    role="presentation"
-                  />
-                  <div className={style.plantillasMenu} role="menu">
-                    <p className={style.plantillasTitulo}>Elegí un set de preguntas</p>
-                    {PLANTILLAS.map((pl) => (
-                      <button
-                        key={pl.id}
-                        type="button"
-                        className={`${style.plantillaItem} ${
-                          pl.id === plantillaActivaId ? style.plantillaItemActivo : ""
-                        }`}
-                        onClick={() => aplicarPlantilla(pl)}
-                        role="menuitem"
-                      >
-                        <span className={style.plantillaTextos}>
-                          <span className={style.plantillaNivel}>{pl.nivel}</span>
-                          <span className={style.plantillaTema}>{pl.tema}</span>
-                          <span className={style.plantillaHint}>{pl.hint}</span>
-                        </span>
-                        {pl.id === plantillaActivaId ? (
-                          <FiCheck className={style.plantillaCheck} />
-                        ) : null}
-                      </button>
-                    ))}
-                    <p className={style.plantillasPie}>
-                      Después las podés editar o escribir las tuyas.
-                    </p>
-                  </div>
-                </>
-              ) : null}
-                </div>
-              ) : (
-                <button type="button" className={style.hoyBtn} onClick={() => irADia(hoyLocal())}>
-                  Volver a hoy
-                </button>
-              )}
-            </div>
-
-            {/* Ánimo del día, sobre el papel */}
-            <div className={style.hojaAnimo}>
-              <p className={style.hojaPregunta}>
-                {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
-              </p>
-              <div className={style.caritas} role="group" aria-label="Ánimo del día">
-                {ANIMOS.map((a) => (
-                  <button
-                    key={a.valor}
-                    type="button"
-                    className={`${style.carita} ${animoActual === a.valor ? style.caritaOn : ""}`}
-                    style={animoActual === a.valor ? { borderColor: ANIMO_COLORS[a.valor] } : undefined}
-                    onClick={() => editar("animo", animoActual === a.valor ? 0 : a.valor)}
-                    aria-pressed={animoActual === a.valor}
-                    aria-label={ANIMO_LABELS[a.valor]}
-                    title={ANIMO_LABELS[a.valor]}
-                  >
-                    {a.emoji}
-                  </button>
-                ))}
-                {animoActual > 0 ? (
-                  <span className={style.hojaAnimoTexto}>
-                    {esHoy ? "Hoy me siento" : "Me sentí"} {ANIMO_LABELS[animoActual] || ""}
-                  </span>
-                ) : null}
-              </div>
-              {animoUnido && !(editandoPreguntas && esHoy) ? (
-                <AutoTextarea
-                  className={style.hojaInput}
-                  value={entrada.gratitud}
-                  onChange={onCap(entrada.gratitud, (v) => editar("gratitud", v))}
-                  placeholder="¿Por qué? Contá qué lo provocó…"
-                />
-              ) : null}
-            </div>
-
-            {editandoPreguntas && esHoy ? (
-              <div className={style.editorPreguntas}>
-                {CAMPOS.map((p) => (
-                  <input
-                    key={p.campo}
-                    className={style.preguntaInput}
-                    value={borradorPreguntas[p.campo]}
-                    onChange={(e) =>
-                      setBorradorPreguntas((prev) => ({ ...prev, [p.campo]: e.target.value }))
-                    }
-                    placeholder={PREGUNTAS_DEFAULT[p.campo]}
-                    maxLength={200}
-                  />
-                ))}
-                {borradorExtras.map((x) => (
-                  <div key={x.id} className={style.extraEditRow}>
-                    <input
-                      className={style.preguntaInput}
-                      value={x.texto}
-                      onChange={(e) =>
-                        setBorradorExtras((prev) =>
-                          prev.map((it) => (it.id === x.id ? { ...it, texto: e.target.value } : it))
-                        )
-                      }
-                      placeholder="Tu pregunta…"
-                      maxLength={200}
-                    />
-                    <button
-                      type="button"
-                      className={style.extraDelBtn}
-                      onClick={() =>
-                        setBorradorExtras((prev) => prev.filter((it) => it.id !== x.id))
-                      }
-                      aria-label="Quitar pregunta"
-                    >
-                      <FiTrash2 />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className={style.agregarPreguntaBtn}
-                  onClick={() => setBorradorExtras((prev) => [...prev, { id: nuevoId(), texto: "" }])}
-                >
-                  <FiPlus /> Agregar pregunta
-                </button>
-              </div>
-            ) : (
-              <>
-                {CAMPOS.filter((p) => !(animoUnido && p.campo === "gratitud")).map((p) => (
-                  <div key={p.campo} className={style.hojaBloque}>
-                    <p className={style.hojaPregunta}>{preguntasActivas[p.campo]}</p>
-                    <AutoTextarea
-                      className={style.hojaInput}
-                      value={entrada[p.campo]}
-                      onChange={onCap(entrada[p.campo], (v) => editar(p.campo, v))}
-                      placeholder={ayudaDe(preguntasActivas[p.campo])}
-                    />
-                  </div>
-                ))}
-                {extrasActivos.map((x) => (
-                  <div key={x.id} className={style.hojaBloque}>
-                    <p className={style.hojaPregunta}>{x.texto}</p>
-                    <AutoTextarea
-                      className={style.hojaInput}
-                      value={valorExtra(x.id)}
-                      onChange={onCap(valorExtra(x.id), (v) => editarExtra(x.id, v))}
-                      placeholder={ayudaDe(x.texto)}
-                    />
-                  </div>
-                ))}
-                <div className={style.hojaBloque}>
-                  <p className={style.hojaPregunta}>Notas libres</p>
-                  <AutoTextarea
-                    className={`${style.hojaInput} ${style.hojaInputLibre}`}
-                    value={entrada.libre}
-                    onChange={onCap(entrada.libre, (v) => editar("libre", v))}
-                    placeholder="Lo que quieras dejar escrito de este día…"
-                  />
-                </div>
-              </>
-            )}
-
-            {/* Pie de la hoja: navegar entre días + estado de guardado */}
-            <div className={style.hojaPie}>
-              <button
-                type="button"
-                className={style.hojaNavBtn}
-                onClick={() => irADia(diaVecino(-1))}
-                aria-label="Día anterior"
-                title="Día anterior"
-              >
-                <FiChevronLeft />
-              </button>
-              <span className={style.hojaPagina}>
-                {esHoy ? "Hoy" : fecha.split("-").reverse().join("/")}
-              </span>
-              <button
-                type="button"
-                className={style.hojaNavBtn}
-                onClick={() => irADia(diaVecino(1))}
-                disabled={esHoy}
-                aria-label="Día siguiente"
-                title="Día siguiente"
-              >
-                <FiChevronRight />
-              </button>
-              <span className={style.hojaGuardado}>
-                {guardando ? "Guardando…" : "Guardado ✓"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Panel derecho: calendario + acciones (como el mockup) */}
-        <div className={style.colDer}>
+      {/* El diario: a la izquierda el calendario y las herramientas, en el
+          medio se escribe y a la derecha va el collage de fotos del día. */}
+      <div className={`${style.diario} ${style[`fondo_${fondo}`] || ""}`}>
+        <aside className={style.lado}>
           {renderCalendario()}
 
           <div className={style.herramientas}>
@@ -1236,23 +1112,246 @@ function Journaling() {
             >
               <FiBarChart2 />
             </button>
-            <div className={style.papelSwatches} aria-label="Color del papel">
-              {PAPEL_ESTILOS.map((p) => (
+          </div>
+
+          <div className={style.fondos}>
+            <span className={style.fondosLabel}>Fondo</span>
+            <div className={style.fondosLista} role="group" aria-label="Color de fondo del diario">
+              {FONDOS.map((f) => (
                 <button
-                  key={p.id}
+                  key={f.id}
                   type="button"
-                  className={`${style.papelSwatch} ${papelEstilo === p.id ? style.papelSwatchOn : ""}`}
-                  style={{ background: p.fondo }}
-                  onClick={() => elegirPapel(p.id)}
-                  title={`Papel ${p.nombre}`}
-                  aria-label={`Papel ${p.nombre}`}
+                  className={`${style.fondoBtn} ${fondo === f.id ? style.fondoBtnOn : ""}`}
+                  style={{ background: f.color }}
+                  onClick={() => elegirFondo(f.id)}
+                  title={`Fondo ${f.nombre}`}
+                  aria-label={`Fondo ${f.nombre}`}
+                  aria-pressed={fondo === f.id}
                 />
               ))}
             </div>
           </div>
 
           {metricasOpen ? <div className={style.railCard}>{renderMetricas()}</div> : null}
-        </div>
+        </aside>
+
+        <section className={style.pagina} aria-label="Lo que escribís">
+          <div className={style.paginaHead}>
+            <h2 className={style.titulo}>{fechaLarga(fecha)}</h2>
+            {esHoy ? (
+              <div className={style.plantillasWrap}>
+                <button
+                  type="button"
+                  className={style.plantillaActualBtn}
+                  onClick={() => setPlantillasOpen((prev) => !prev)}
+                  aria-expanded={plantillasOpen}
+                  title="Cambiar de plantilla"
+                >
+                  <FiGrid /> {plantillaActiva ? plantillaActiva.tema : "Mis preguntas"}
+                  <FiChevronDown />
+                </button>
+            {plantillasOpen ? (
+              <>
+                <div
+                  className={style.plantillasBackdrop}
+                  onClick={() => setPlantillasOpen(false)}
+                  role="presentation"
+                />
+                <div className={style.plantillasMenu} role="menu">
+                  <p className={style.plantillasTitulo}>Elegí un set de preguntas</p>
+                  {PLANTILLAS.map((pl) => (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      className={`${style.plantillaItem} ${
+                        pl.id === plantillaActivaId ? style.plantillaItemActivo : ""
+                      }`}
+                      onClick={() => aplicarPlantilla(pl)}
+                      role="menuitem"
+                    >
+                      <span className={style.plantillaTextos}>
+                        <span className={style.plantillaNivel}>{pl.nivel}</span>
+                        <span className={style.plantillaTema}>{pl.tema}</span>
+                        <span className={style.plantillaHint}>{pl.hint}</span>
+                      </span>
+                      {pl.id === plantillaActivaId ? (
+                        <FiCheck className={style.plantillaCheck} />
+                      ) : null}
+                    </button>
+                  ))}
+                  <p className={style.plantillasPie}>
+                    Después las podés editar o escribir las tuyas.
+                  </p>
+                </div>
+              </>
+            ) : null}
+              </div>
+            ) : (
+              <button type="button" className={style.hoyBtn} onClick={() => irADia(hoyLocal())}>
+                Volver a hoy
+              </button>
+            )}
+          </div>
+
+          {/* Ánimo del día */}
+          <div className={style.animo}>
+            <p className={style.pregunta}>
+              {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
+            </p>
+            <div className={style.caritas} role="group" aria-label="Ánimo del día">
+              {ANIMOS.map((a) => (
+                <button
+                  key={a.valor}
+                  type="button"
+                  className={`${style.carita} ${animoActual === a.valor ? style.caritaOn : ""}`}
+                  style={animoActual === a.valor ? { borderColor: ANIMO_COLORS[a.valor] } : undefined}
+                  onClick={() => editar("animo", animoActual === a.valor ? 0 : a.valor)}
+                  aria-pressed={animoActual === a.valor}
+                  aria-label={ANIMO_LABELS[a.valor]}
+                  title={ANIMO_LABELS[a.valor]}
+                >
+                  {a.emoji}
+                </button>
+              ))}
+              {animoActual > 0 ? (
+                <span className={style.animoTexto}>
+                  {esHoy ? "Hoy me siento" : "Me sentí"} {ANIMO_LABELS[animoActual] || ""}
+                </span>
+              ) : null}
+            </div>
+            {animoUnido && !(editandoPreguntas && esHoy) ? (
+              <AutoTextarea
+                className={style.respuesta}
+                value={entrada.gratitud}
+                onChange={onCap(entrada.gratitud, (v) => editar("gratitud", v))}
+                placeholder="¿Por qué? Contá qué lo provocó…"
+              />
+            ) : null}
+          </div>
+
+          {editandoPreguntas && esHoy ? (
+            <div className={style.editorPreguntas}>
+              {CAMPOS.map((p) => (
+                <input
+                  key={p.campo}
+                  className={style.preguntaInput}
+                  value={borradorPreguntas[p.campo]}
+                  onChange={(e) =>
+                    setBorradorPreguntas((prev) => ({ ...prev, [p.campo]: e.target.value }))
+                  }
+                  placeholder={PREGUNTAS_DEFAULT[p.campo]}
+                  maxLength={200}
+                />
+              ))}
+              {borradorExtras.map((x) => (
+                <div key={x.id} className={style.extraEditRow}>
+                  <input
+                    className={style.preguntaInput}
+                    value={x.texto}
+                    onChange={(e) =>
+                      setBorradorExtras((prev) =>
+                        prev.map((it) => (it.id === x.id ? { ...it, texto: e.target.value } : it))
+                      )
+                    }
+                    placeholder="Tu pregunta…"
+                    maxLength={200}
+                  />
+                  <button
+                    type="button"
+                    className={style.extraDelBtn}
+                    onClick={() =>
+                      setBorradorExtras((prev) => prev.filter((it) => it.id !== x.id))
+                    }
+                    aria-label="Quitar pregunta"
+                  >
+                    <FiTrash2 />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className={style.agregarPreguntaBtn}
+                onClick={() => setBorradorExtras((prev) => [...prev, { id: nuevoId(), texto: "" }])}
+              >
+                <FiPlus /> Agregar pregunta
+              </button>
+            </div>
+          ) : (
+            <>
+              {CAMPOS.filter((p) => !(animoUnido && p.campo === "gratitud")).map((p) => (
+                <div key={p.campo} className={style.bloque}>
+                  <p className={style.pregunta}>{preguntasActivas[p.campo]}</p>
+                  <AutoTextarea
+                    className={style.respuesta}
+                    value={entrada[p.campo]}
+                    onChange={onCap(entrada[p.campo], (v) => editar(p.campo, v))}
+                    placeholder={ayudaDe(preguntasActivas[p.campo])}
+                  />
+                </div>
+              ))}
+              {extrasActivos.map((x) => (
+                <div key={x.id} className={style.bloque}>
+                  <p className={style.pregunta}>{x.texto}</p>
+                  <AutoTextarea
+                    className={style.respuesta}
+                    value={valorExtra(x.id)}
+                    onChange={onCap(valorExtra(x.id), (v) => editarExtra(x.id, v))}
+                    placeholder={ayudaDe(x.texto)}
+                  />
+                </div>
+              ))}
+              <div className={style.bloque}>
+                <p className={style.pregunta}>Notas libres</p>
+                <AutoTextarea
+                  className={`${style.respuesta} ${style.respuestaLibre}`}
+                  value={entrada.libre}
+                  onChange={onCap(entrada.libre, (v) => editar("libre", v))}
+                  placeholder="Lo que quieras dejar escrito de este día…"
+                />
+              </div>
+            </>
+          )}
+
+          {/* Pie: navegar entre días + estado de guardado */}
+          <div className={style.pie}>
+            <button
+              type="button"
+              className={style.pieBtn}
+              onClick={() => irADia(diaVecino(-1))}
+              aria-label="Día anterior"
+              title="Día anterior"
+            >
+              <FiChevronLeft />
+            </button>
+            <span className={style.pieDia}>
+              {esHoy ? "Hoy" : fecha.split("-").reverse().join("/")}
+            </span>
+            <button
+              type="button"
+              className={style.pieBtn}
+              onClick={() => irADia(diaVecino(1))}
+              disabled={esHoy}
+              aria-label="Día siguiente"
+              title="Día siguiente"
+            >
+              <FiChevronRight />
+            </button>
+            <span className={style.guardado}>
+              {guardando ? "Guardando…" : "Guardado ✓"}
+            </span>
+          </div>
+        </section>
+
+        <section className={style.collageCol} aria-label="Fotos del día">
+          <JournalCollage
+            key={fecha}
+            fotos={diaListo === fecha ? entrada.fotos || [] : []}
+            bloqueado={diaListo !== fecha}
+            onCambiar={cambiarFotos}
+            onAgregar={agregarFoto}
+            onQuitar={quitarFoto}
+          />
+        </section>
       </div>
 
       {ayudaOpen ? <JournalAyuda onClose={() => setAyudaOpen(false)} /> : null}
