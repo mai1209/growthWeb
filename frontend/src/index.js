@@ -8,8 +8,6 @@
   import ErrorBoundary from './components/ErrorBoundary.jsx';
   import reportWebVitals from './reportWebVitals.js';
   import { BrowserRouter } from 'react-router-dom';
-  // Va después de App: así queda al final de todos los estilos y los pisa.
-  import './style/cristal.css';
 
 
   // Calendarios desplegables en español
