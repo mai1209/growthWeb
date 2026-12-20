@@ -1421,13 +1421,19 @@
 
 .paginaHead {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.7rem;
   margin-bottom: 1.6rem;
   padding-bottom: 0.9rem;
   border-bottom: 1px solid var(--j-linea);
+}
+
+.paginaFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
 }
 
 .paginaControles {
@@ -1567,6 +1573,36 @@
 
 .diario .caritaOn {
   background: color-mix(in srgb, var(--j-tinta) 12%, transparent);
+}
+
+/* La pregunta del ánimo y sus caritas, en la misma línea: la pregunta a la
+   izquierda y las caritas en el extremo derecho. */
+.animoFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin-bottom: 0.45rem;
+}
+
+.animoFila .pregunta {
+  margin: 0;
+}
+
+.diario .animoFila .caritas {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+/* La carita elegida, dicha en una palabra ("feliz") */
+.animoPalabra {
+  margin-right: 0.3rem;
+  color: var(--j-suave);
+  font-family: var(--j-serif);
+  font-size: 0.86rem;
+  font-style: italic;
+  white-space: nowrap;
 }
 
 .animoTexto {
@@ -1738,13 +1774,32 @@
 /* ---- Columna derecha: el collage ---- */
 .collageCol {
   min-width: 0;
-  padding: 1.6rem 1.6rem 1.4rem 0.4rem;
+  padding: 1.6rem 1.6rem 1.1rem 0.4rem;
 }
 
 /* Acompaña al texto cuando la página se hace larga. */
 .collageCol > * {
   position: sticky;
   top: 1rem;
+}
+
+/* En pantallas grandes el collage mide lo que la pantalla: llega hasta abajo,
+   con «Agregar foto» al pie, a la altura de las flechas de los días. Las
+   cuentas salen del borde de la página (0.75rem arriba y abajo) y del relleno
+   de esta columna (1.6rem arriba y 1.1rem abajo). */
+@media (min-width: 1001px) {
+  .collageCol > * {
+    top: 2.35rem;
+    height: calc(100vh - 4.2rem);
+    min-height: 420px;
+  }
+}
+
+/* El menú de preguntas, cómodo de leer */
+.diario .plantillasMenu {
+  width: 340px;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem;
 }
 
 /* Pantallas medianas: el calendario y las herramientas bajan a una franja. */
@@ -1793,6 +1848,23 @@
 
   .soloTelefono {
     display: inline-flex;
+  }
+
+  /* El menú de preguntas se abre debajo de la cabecera, de lado a lado: así
+     entra siempre, quede el botón a la derecha o a la izquierda. */
+  .paginaHead {
+    position: relative;
+  }
+
+  .diario .plantillasWrap {
+    position: static;
+  }
+
+  .diario .plantillasMenu {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
   }
 
   .hojaZona {

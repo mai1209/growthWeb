@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FiImage, FiMaximize2, FiPlus, FiRotateCw, FiX } from "react-icons/fi";
 import style from "../style/JournalCollage.module.css";
 
 // Collage del día: fotos sueltas que se mueven, agrandan y giran con el mouse
 // (o el dedo). x / y son el centro de cada foto y w su ancho, en porcentaje de
-// la zona: como la zona tiene proporción fija, se ve igual en cualquier pantalla.
+// la zona. La zona cambia de forma según la pantalla (en la compu llega hasta
+// abajo; en el teléfono es más baja), así que cada foto conserva su lugar
+// relativo y, si en una pantalla no entra, se dibuja corrida hacia adentro.
 export const MAX_FOTOS = 10;
 const W_MIN = 14;
 const W_MAX = 78;
@@ -30,14 +32,15 @@ const LUGARES = [
   { x: 60, y: 60, rot: -3 },
 ];
 
-// Lugar para la foto número n, sabiendo su proporción (ancho / alto): las
-// verticales entran más chicas, y ninguna arranca saliéndose de la zona.
-const lugarNuevo = (n, ar) => {
+// Lugar para la foto número n, sabiendo su proporción (ancho / alto) y la forma
+// de la zona (ancho / alto): las verticales entran más chicas, y ninguna
+// arranca saliéndose de la zona.
+const lugarNuevo = (n, ar, forma) => {
   const base = LUGARES[n % LUGARES.length];
   const w = ar < 0.9 ? 34 : 44;
-  // La zona es 4:5, así que el alto de la foto (más el margen blanco de abajo)
-  // en porcentaje del alto de la zona es:
-  const alto = w / (ar || 1) / 1.25 + 7;
+  // Alto de la foto (más el margen blanco de abajo) en porcentaje del alto de
+  // la zona:
+  const alto = (w / (ar || 1)) * (forma || 0.8) + 7;
   const mx = w / 2 + 4;
   const my = alto / 2 + 4;
   return {
@@ -87,6 +90,50 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
       montadoRef.current = false;
     };
   }, []);
+
+  // Fotos que en esta pantalla no entran donde fueron guardadas (la zona tiene
+  // otra forma): se dibujan corridas hacia adentro. Es solo para mostrarlas; lo
+  // guardado no cambia hasta que se las mueva.
+  const [corridas, setCorridas] = useState({});
+  const fotosRef = useRef(fotos);
+  fotosRef.current = fotos;
+  const reacomodar = useCallback(() => {
+    const zona = zonaRef.current;
+    if (!zona || !zona.clientWidth || !zona.clientHeight) return;
+    const nuevas = {};
+    zona.querySelectorAll("[data-foto]").forEach((el) => {
+      const foto = fotosRef.current.find((f) => f.id === el.dataset.foto);
+      if (!foto) return;
+      const v = acomodar(
+        { x: foto.x, y: foto.y, w: foto.w, rot: foto.rot },
+        {
+          zonaAncho: zona.clientWidth,
+          zonaAlto: zona.clientHeight,
+          ancho: el.offsetWidth,
+          alto: el.offsetHeight,
+          w0: foto.w,
+        }
+      );
+      if (Math.abs(v.x - foto.x) > 0.05 || Math.abs(v.y - foto.y) > 0.05) {
+        nuevas[foto.id] = { x: redondear(v.x), y: redondear(v.y) };
+      }
+    });
+    setCorridas((antes) => {
+      const ids = Object.keys(nuevas);
+      const igual =
+        ids.length === Object.keys(antes).length &&
+        ids.every((id) => antes[id] && antes[id].x === nuevas[id].x && antes[id].y === nuevas[id].y);
+      return igual ? antes : nuevas;
+    });
+  }, []);
+  useLayoutEffect(reacomodar, [fotos, reacomodar]);
+  useEffect(() => {
+    const zona = zonaRef.current;
+    if (!zona || typeof ResizeObserver === "undefined") return undefined;
+    const observador = new ResizeObserver(reacomodar);
+    observador.observe(zona);
+    return () => observador.disconnect();
+  }, [reacomodar]);
 
   const cantidad = fotos.length + subiendo;
   const lleno = cantidad >= MAX_FOTOS;
@@ -249,7 +296,9 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
     for (const archivo of tanda) {
       try {
         const n = puesto;
-        await onAgregar(archivo, (ar) => lugarNuevo(n, ar));
+        const zona = zonaRef.current;
+        const forma = zona && zona.clientHeight ? zona.clientWidth / zona.clientHeight : 0.8;
+        await onAgregar(archivo, (ar) => lugarNuevo(n, ar, forma));
         puesto += 1;
       } catch (error) {
         if (montadoRef.current) setAviso(error?.message || "No se pudo subir la foto. Probá de nuevo.");
@@ -292,7 +341,9 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
         ) : null}
 
         {fotos.map((foto, i) => {
-          const v = gesto && gesto.id === foto.id ? gesto : foto;
+          // Dónde se ve en esta pantalla (igual a lo guardado, salvo que no entre).
+          const vista = corridas[foto.id] ? { ...foto, ...corridas[foto.id] } : foto;
+          const v = gesto && gesto.id === foto.id ? gesto : vista;
           const activa = elegida === foto.id;
           return (
             <div
@@ -309,16 +360,16 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
                 // Los íconos de las manijas se enderezan con el giro contrario.
                 "--giro": `${-v.rot}deg`,
               }}
-              data-foto
+              data-foto={foto.id}
               role="group"
               tabIndex={bloqueado ? -1 : 0}
               aria-label={`Foto ${i + 1}${foto.leyenda ? `: ${foto.leyenda}` : ""}`}
-              onPointerDown={(e) => empezar(e, foto, "mover")}
+              onPointerDown={(e) => empezar(e, vista, "mover")}
               onPointerMove={seguir}
               onPointerUp={terminar}
               onPointerCancel={cancelar}
               onFocus={() => setElegida(foto.id)}
-              onKeyDown={(e) => tecla(e, foto)}
+              onKeyDown={(e) => tecla(e, vista)}
             >
               <span className={style.cinta} aria-hidden="true" />
               <img
@@ -353,7 +404,7 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
                   <button
                     type="button"
                     className={`${style.manija} ${style.manijaGirar}`}
-                    onPointerDown={(e) => empezar(e, foto, "girar")}
+                    onPointerDown={(e) => empezar(e, vista, "girar")}
                     title="Arrastrá para girar"
                     aria-label="Girar: arrastrá, o usá las teclas [ y ] con la foto elegida"
                   >
@@ -362,7 +413,7 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
                   <button
                     type="button"
                     className={`${style.manija} ${style.manijaTamano}`}
-                    onPointerDown={(e) => empezar(e, foto, "tamano")}
+                    onPointerDown={(e) => empezar(e, vista, "tamano")}
                     title="Arrastrá para agrandar o achicar"
                     aria-label="Tamaño: arrastrá, o usá las teclas + y - con la foto elegida"
                   >
@@ -381,6 +432,17 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
         ) : null}
       </div>
 
+      {aviso ? (
+        <p className={style.aviso} role="alert">
+          {aviso}
+        </p>
+      ) : fotos.length ? (
+        <p className={style.ayuda}>
+          Arrastrá una foto para moverla. Al tocarla aparecen las manijas para girarla y cambiarle el tamaño.
+        </p>
+      ) : null}
+
+      {/* Abajo de todo: agregar fotos y cuántas van */}
       <div className={style.pie}>
         <button
           type="button"
@@ -406,16 +468,6 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
           }}
         />
       </div>
-
-      {aviso ? (
-        <p className={style.aviso} role="alert">
-          {aviso}
-        </p>
-      ) : fotos.length ? (
-        <p className={style.ayuda}>
-          Arrastrá una foto para moverla. Al tocarla aparecen las manijas para girarla y cambiarle el tamaño.
-        </p>
-      ) : null}
     </div>
   );
 }

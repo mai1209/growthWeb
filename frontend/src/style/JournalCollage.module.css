@@ -7,10 +7,13 @@
   min-width: 0;
 }
 
-/* Proporción fija: las posiciones se guardan en porcentaje de esta zona, así
-   que el collage se ve igual en la compu y en el teléfono. */
+/* Si quien lo usa le da un alto al collage, la zona ocupa todo lo que sobra y
+   el botón queda abajo; si no, la zona es 4:5. Las posiciones se guardan en
+   porcentaje de la zona. */
 .zona {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   aspect-ratio: 4 / 5;
   border: 1px dashed var(--j-linea, rgba(240, 228, 210, 0.2));
   border-radius: 10px;
@@ -230,6 +233,7 @@
 
 /* ---- Pie: agregar + cuántas van ---- */
 .pie {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -273,6 +277,7 @@
 
 .ayuda,
 .aviso {
+  flex: none;
   margin: 0;
   color: var(--j-suave, #a88f78);
   font-size: 0.68rem;

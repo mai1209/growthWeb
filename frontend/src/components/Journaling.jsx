@@ -390,7 +390,12 @@ function Journaling() {
 
   /* ---- Fotos del collage ---- */
   // Mover, agrandar, girar o escribirle algo a una foto: va por el autoguardado.
-  const cambiarFotos = (lista) => editar("fotos", lista);
+  // Al servidor viaja solo dónde quedó cada una, nunca la imagen.
+  const cambiarFotos = (lista) => {
+    pendienteRef.current.fotos = lista.map(({ id, x, y, w, rot, z, leyenda }) => ({ id, x, y, w, rot, z, leyenda }));
+    setEntrada((prev) => ({ ...prev, fotos: lista }));
+    guardarDiferido();
+  };
 
   // Sube una foto y la pega en el día activo. Queda guardada en ese día aunque
   // mientras tanto se haya pasado a otro.
@@ -1067,32 +1072,9 @@ function Journaling() {
 
         <section className={style.pagina} aria-label="Lo que escribís">
           <div className={style.paginaHead}>
-            <h2 className={style.titulo}>{fechaLarga(fecha)}</h2>
-            <div className={style.paginaControles}>
-              {/* Calendario en popup: solo en teléfono (en pantallas grandes está al costado) */}
-              <button
-                type="button"
-                className={`${style.controlBtn} ${style.soloTelefono}`}
-                onClick={() => setCalOpen(true)}
-              >
-                <FiCalendar /> Calendario
-              </button>
-
-              <div className={style.modos} role="group" aria-label="Cómo querés escribir">
-                {MODOS.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={`${style.modoBtn} ${modo === m.id ? style.modoBtnOn : ""}`}
-                    onClick={() => elegirModo(m.id)}
-                    aria-pressed={modo === m.id}
-                    title={m.ayuda}
-                  >
-                    {m.nombre}
-                  </button>
-                ))}
-              </div>
-
+            {/* Fila de arriba: la fecha y, a la derecha, las preguntas del día */}
+            <div className={style.paginaFila}>
+              <h2 className={style.titulo}>{fechaLarga(fecha)}</h2>
               {!esHoy ? (
                 <button type="button" className={style.hoyBtn} onClick={() => irADia(hoyLocal())}>
                   Volver a hoy
@@ -1157,35 +1139,67 @@ function Journaling() {
                 </div>
               ) : null}
             </div>
+            <div className={style.paginaControles}>
+              {/* Calendario en popup: solo en teléfono (en pantallas grandes está al costado) */}
+              <button
+                type="button"
+                className={`${style.controlBtn} ${style.soloTelefono}`}
+                onClick={() => setCalOpen(true)}
+              >
+                <FiCalendar /> Calendario
+              </button>
+
+              <div className={style.modos} role="group" aria-label="Cómo querés escribir">
+                {MODOS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`${style.modoBtn} ${modo === m.id ? style.modoBtnOn : ""}`}
+                    onClick={() => elegirModo(m.id)}
+                    aria-pressed={modo === m.id}
+                    title={m.ayuda}
+                  >
+                    {m.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Ánimo del día */}
           <div className={`${style.animo} ${soloEscribir ? style.animoSuelto : ""}`}>
-            {soloEscribir ? null : (
-              <p className={style.pregunta}>
-                {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
-              </p>
-            )}
-            <div className={style.caritas} role="group" aria-label="Ánimo del día">
-              {ANIMOS.map((a) => (
-                <button
-                  key={a.valor}
-                  type="button"
-                  className={`${style.carita} ${animoActual === a.valor ? style.caritaOn : ""}`}
-                  style={animoActual === a.valor ? { borderColor: ANIMO_COLORS[a.valor] } : undefined}
-                  onClick={() => editar("animo", animoActual === a.valor ? 0 : a.valor)}
-                  aria-pressed={animoActual === a.valor}
-                  aria-label={ANIMO_LABELS[a.valor]}
-                  title={ANIMO_LABELS[a.valor]}
-                >
-                  {a.emoji}
-                </button>
-              ))}
-              {animoActual > 0 ? (
-                <span className={style.animoTexto}>
-                  {esHoy ? "Hoy me siento" : "Me sentí"} {ANIMO_LABELS[animoActual] || ""}
-                </span>
-              ) : null}
+            {/* Con preguntas: la pregunta a la izquierda y las caritas en el
+                extremo derecho de la misma línea. */}
+            <div className={soloEscribir ? undefined : style.animoFila}>
+              {soloEscribir ? null : (
+                <p className={style.pregunta}>
+                  {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
+                </p>
+              )}
+              <div className={style.caritas} role="group" aria-label="Ánimo del día">
+                {!soloEscribir && animoActual > 0 ? (
+                  <span className={style.animoPalabra}>{ANIMO_LABELS[animoActual] || ""}</span>
+                ) : null}
+                {ANIMOS.map((a) => (
+                  <button
+                    key={a.valor}
+                    type="button"
+                    className={`${style.carita} ${animoActual === a.valor ? style.caritaOn : ""}`}
+                    style={animoActual === a.valor ? { borderColor: ANIMO_COLORS[a.valor] } : undefined}
+                    onClick={() => editar("animo", animoActual === a.valor ? 0 : a.valor)}
+                    aria-pressed={animoActual === a.valor}
+                    aria-label={ANIMO_LABELS[a.valor]}
+                    title={ANIMO_LABELS[a.valor]}
+                  >
+                    {a.emoji}
+                  </button>
+                ))}
+                {soloEscribir && animoActual > 0 ? (
+                  <span className={style.animoTexto}>
+                    {esHoy ? "Hoy me siento" : "Me sentí"} {ANIMO_LABELS[animoActual] || ""}
+                  </span>
+                ) : null}
+              </div>
             </div>
             {!soloEscribir && animoUnido && !(editandoPreguntas && esHoy) ? (
               <AutoTextarea
