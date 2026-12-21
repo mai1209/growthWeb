@@ -1212,72 +1212,78 @@ function Journaling() {
 
         <section className={style.pagina} aria-label="Lo que escribís">
           <div className={style.paginaHead}>
-            {/* Fila de arriba: la fecha y, a la derecha, las preguntas del día */}
+            {/* Fila de arriba: la fecha y, a la derecha, las preguntas del día
+                (en la primera hoja) o qué hoja es (en las demás) */}
             <div className={style.paginaFila}>
               <h2 className={style.titulo}>{fechaLarga(fecha)}</h2>
-              {!esHoy ? (
-                <button type="button" className={style.hoyBtn} onClick={() => irADia(hoyLocal())}>
-                  Volver a hoy
-                </button>
-              ) : !hojaActiva ? (
-                <div className={style.plantillasWrap}>
-                  <button
-                    type="button"
-                    className={style.plantillaActualBtn}
-                    onClick={() => setPlantillasOpen((prev) => !prev)}
-                    aria-expanded={plantillasOpen}
-                    title="Cambiar las preguntas"
-                  >
-                    <FiGrid /> {plantillaActiva ? plantillaActiva.tema : "Mis preguntas"}
-                    <FiChevronDown />
+              <div className={style.paginaDerecha}>
+                {!esHoy ? (
+                  <button type="button" className={style.hoyBtn} onClick={() => irADia(hoyLocal())}>
+                    Volver a hoy
                   </button>
-                  {plantillasOpen ? (
-                    <>
-                      <div
-                        className={style.plantillasBackdrop}
-                        onClick={() => setPlantillasOpen(false)}
-                        role="presentation"
-                      />
-                      <div className={style.plantillasMenu} role="menu">
-                        <p className={style.plantillasTitulo}>Elegí un set de preguntas</p>
-                        {PLANTILLAS.map((pl) => (
+                ) : null}
+                {hojaActiva ? (
+                  <span className={style.hojaEtiqueta}>Hoja {numeroHoja}</span>
+                ) : esHoy ? (
+                  <div className={style.plantillasWrap}>
+                    <button
+                      type="button"
+                      className={style.plantillaActualBtn}
+                      onClick={() => setPlantillasOpen((prev) => !prev)}
+                      aria-expanded={plantillasOpen}
+                      title="Cambiar las preguntas"
+                    >
+                      <FiGrid /> {plantillaActiva ? plantillaActiva.tema : "Mis preguntas"}
+                      <FiChevronDown />
+                    </button>
+                    {plantillasOpen ? (
+                      <>
+                        <div
+                          className={style.plantillasBackdrop}
+                          onClick={() => setPlantillasOpen(false)}
+                          role="presentation"
+                        />
+                        <div className={style.plantillasMenu} role="menu">
+                          <p className={style.plantillasTitulo}>Elegí un set de preguntas</p>
+                          {PLANTILLAS.map((pl) => (
+                            <button
+                              key={pl.id}
+                              type="button"
+                              className={`${style.plantillaItem} ${
+                                pl.id === plantillaActivaId ? style.plantillaItemActivo : ""
+                              }`}
+                              onClick={() => aplicarPlantilla(pl)}
+                              role="menuitem"
+                            >
+                              <span className={style.plantillaTextos}>
+                                <span className={style.plantillaNivel}>{pl.nivel}</span>
+                                <span className={style.plantillaTema}>{pl.tema}</span>
+                                <span className={style.plantillaHint}>{pl.hint}</span>
+                              </span>
+                              {pl.id === plantillaActivaId ? (
+                                <FiCheck className={style.plantillaCheck} />
+                              ) : null}
+                            </button>
+                          ))}
                           <button
-                            key={pl.id}
                             type="button"
-                            className={`${style.plantillaItem} ${
-                              pl.id === plantillaActivaId ? style.plantillaItemActivo : ""
-                            }`}
-                            onClick={() => aplicarPlantilla(pl)}
+                            className={`${style.plantillaItem} ${style.plantillaItemPropio}`}
+                            onClick={abrirEditorPreguntas}
                             role="menuitem"
                           >
                             <span className={style.plantillaTextos}>
-                              <span className={style.plantillaNivel}>{pl.nivel}</span>
-                              <span className={style.plantillaTema}>{pl.tema}</span>
-                              <span className={style.plantillaHint}>{pl.hint}</span>
+                              <span className={style.plantillaTema}>
+                                <FiEdit2 aria-hidden="true" /> Personalizar
+                              </span>
+                              <span className={style.plantillaHint}>Cambiá tus preguntas o agregá más</span>
                             </span>
-                            {pl.id === plantillaActivaId ? (
-                              <FiCheck className={style.plantillaCheck} />
-                            ) : null}
                           </button>
-                        ))}
-                        <button
-                          type="button"
-                          className={`${style.plantillaItem} ${style.plantillaItemPropio}`}
-                          onClick={abrirEditorPreguntas}
-                          role="menuitem"
-                        >
-                          <span className={style.plantillaTextos}>
-                            <span className={style.plantillaTema}>
-                              <FiEdit2 aria-hidden="true" /> Personalizar
-                            </span>
-                            <span className={style.plantillaHint}>Cambiá tus preguntas o agregá más</span>
-                          </span>
-                        </button>
-                      </div>
-                    </>
-                  ) : null}
-                </div>
-              ) : null}
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             </div>
             {/* En la primera hoja esta fila solo se ve en teléfono (el calendario) */}
             <div className={`${style.paginaControles} ${hojaActiva ? "" : style.soloTelefono}`}>
@@ -1290,17 +1296,14 @@ function Journaling() {
                 <FiCalendar /> Calendario
               </button>
               {hojaActiva ? (
-                <>
-                  <span className={style.hojaEtiqueta}>Hoja {numeroHoja}</span>
-                  <button
-                    type="button"
-                    className={`${style.controlBtn} ${style.hojaBorrar}`}
-                    onClick={borrarHoja}
-                    disabled={hojaOcupada}
-                  >
-                    <FiTrash2 /> Borrar hoja
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className={`${style.controlBtn} ${style.hojaBorrar}`}
+                  onClick={borrarHoja}
+                  disabled={hojaOcupada}
+                >
+                  <FiTrash2 /> Borrar hoja
+                </button>
               ) : null}
             </div>
           </div>
