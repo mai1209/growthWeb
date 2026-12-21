@@ -86,13 +86,8 @@ const FONDOS = [
 ];
 const FONDO_DEFAULT = "cafe";
 
-// Cómo se escribe el día (preferencia local del navegador): con las preguntas
-// guiadas, o en una hoja en blanco. La hoja es el mismo campo "Notas libres",
-// así que pasar de un modo al otro no pierde nada.
-const MODOS = [
-  { id: "preguntas", nombre: "Con preguntas", ayuda: "Las preguntas guiadas de cada día" },
-  { id: "libre", nombre: "Solo escribir", ayuda: "Una hoja en blanco, sin preguntas" },
-];
+// Hojas que se pueden agregar a un día, además de la primera (la de las preguntas).
+const MAX_HOJAS = 4;
 
 // Textarea sin bordes que crece con el contenido: se escribe "sobre el papel".
 function AutoTextarea({ value, onChange, placeholder, className, etiqueta }) {
@@ -241,7 +236,19 @@ const tieneContenido = (e) =>
   (Array.isArray(e?.extras) && e.extras.some((x) => String(x?.valor || "").trim())) ||
   // Un día solo con fotos también cuenta. El historial trae nada más que la cantidad.
   (Array.isArray(e?.fotos) && e.fotos.length > 0) ||
-  Number(e?.nFotos) > 0;
+  Number(e?.nFotos) > 0 ||
+  // …y uno que solo tiene algo en sus otras hojas.
+  Number(e?.hojasEscritas) > 0;
+
+// ¿La hoja extra tiene algo escrito o pegado? (Sus fotos se cargan recién al
+// abrirla; hasta entonces alcanza con la cantidad.)
+const hojaConAlgo = (h) =>
+  Boolean(String(h?.texto || "").trim()) ||
+  (Array.isArray(h?.fotos) ? h.fotos.length : Number(h?.nFotos) || 0) > 0;
+
+// De cada foto, solo dónde quedó: es lo único que viaja al guardar.
+const soloLugar = (lista) =>
+  lista.map(({ id, x, y, w, rot, z, leyenda }) => ({ id, x, y, w, rot, z, leyenda }));
 
 function Journaling() {
   const [fecha, setFecha] = useState(hoyLocal);
@@ -276,23 +283,11 @@ function Journaling() {
       localStorage.setItem("gw-journal-fondo", id);
     } catch {}
   };
-  const [modo, setModo] = useState(() => {
-    try {
-      return localStorage.getItem("gw-journal-modo") === "libre" ? "libre" : "preguntas";
-    } catch {
-      return "preguntas";
-    }
-  });
-  const elegirModo = (id) => {
-    setModo(id);
-    if (id === "libre") {
-      setEditandoPreguntas(false);
-      setPlantillasOpen(false);
-    }
-    try {
-      localStorage.setItem("gw-journal-modo", id);
-    } catch {}
-  };
+  // Hojas extra del día activo: páginas en blanco, cada una con su collage.
+  // La primera hoja (las preguntas) es `entrada`; hojaId vacío = estás en ella.
+  const [hojas, setHojas] = useState([]);
+  const [hojaId, setHojaId] = useState("");
+  const [hojaOcupada, setHojaOcupada] = useState(false); // agregando o borrando una
   const guardadoRef = useRef(null);
   // Día cuyos datos ya llegaron del servidor. Hasta entonces el collage queda
   // quieto: así nunca se mezclan las fotos de un día con las de otro.
@@ -300,15 +295,25 @@ function Journaling() {
   const fechaRef = useRef(fecha);
   fechaRef.current = fecha;
 
+  // Mientras llega el día, de las hojas no se muestra nada (son del día anterior).
+  const diaCargado = diaListo === fecha;
+  const hojasDia = diaCargado ? hojas : [];
+  const hojaActiva = hojasDia.find((h) => h.id === hojaId) || null;
+  const numeroHoja = hojaActiva ? hojasDia.indexOf(hojaActiva) + 2 : 1;
+  const hojasEscritas = hojasDia.filter(hojaConAlgo).length;
+
   const aplicar = useCallback((data) => {
     setEntrada(data?.hoy ? { ...ENTRADA_VACIA, ...data.hoy } : ENTRADA_VACIA);
     setHistorial(Array.isArray(data?.entradas) ? data.entradas : []);
     setRacha(Number(data?.racha) || 0);
     if (data?.preguntas) setPreguntas({ ...PREGUNTAS_DEFAULT, ...data.preguntas });
     setExtras(Array.isArray(data?.extras) ? data.extras : []);
+    setHojas(Array.isArray(data?.hojas) ? data.hojas : []);
   }, []);
 
   useEffect(() => {
+    // Cada día se abre en su primera hoja.
+    setHojaId("");
     // Si se cambia de día antes de que llegue la respuesta, la vieja se descarta.
     let vigente = true;
     journalService
@@ -324,6 +329,26 @@ function Journaling() {
       vigente = false;
     };
   }, [fecha, aplicar]);
+
+  // Las fotos de una hoja extra se piden recién al abrirla.
+  const faltanFotos = Boolean(hojaActiva && !hojaActiva.fotos);
+  useEffect(() => {
+    if (!faltanFotos) return undefined;
+    let vigente = true;
+    journalService
+      .getHoja(fecha, hojaId)
+      .then(({ data }) => {
+        if (!vigente) return;
+        const fotos = Array.isArray(data?.hoja?.fotos) ? data.hoja.fotos : [];
+        setHojas((prev) =>
+          prev.map((h) => (h.id === hojaId && !h.fotos ? { ...h, fotos, nFotos: fotos.length } : h))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [faltanFotos, fecha, hojaId]);
 
   // Si la pestaña cruza la medianoche, refrescamos el día.
   useEffect(() => {
@@ -344,32 +369,72 @@ function Journaling() {
 
   // Autoguardado PARCIAL: se mandan solo los campos tocados en esta sesión.
   // Así un estado viejo o vacío jamás puede pisar lo que ya está guardado.
+  // La primera hoja y cada hoja extra llevan su propia lista de pendientes.
   const pendienteRef = useRef({});
-  const guardarDiferido = useCallback(() => {
-    if (guardadoRef.current) clearTimeout(guardadoRef.current);
-    guardadoRef.current = setTimeout(async () => {
-      const cambios = { ...pendienteRef.current };
-      if (!Object.keys(cambios).length) return;
-      pendienteRef.current = {};
-      setGuardando(true);
+  const pendHojasRef = useRef({});
+
+  // Manda todo lo pendiente del día. Devuelve la última respuesta (historial y
+  // racha al día) o null si no había nada o no se pudo.
+  const enviarPendiente = useCallback(async () => {
+    const cambios = { ...pendienteRef.current };
+    const deHojas = { ...pendHojasRef.current };
+    pendienteRef.current = {};
+    pendHojasRef.current = {};
+    let ultima = null;
+    if (Object.keys(cambios).length) {
       try {
-        const { data } = await journalService.save({ ...cambios, fecha });
-        setHistorial(Array.isArray(data?.entradas) ? data.entradas : []);
-        setRacha(Number(data?.racha) || 0);
+        ({ data: ultima } = await journalService.save({ ...cambios, fecha }));
       } catch {
         // Reencola lo no guardado sin pisar ediciones nuevas.
         pendienteRef.current = { ...cambios, ...pendienteRef.current };
+      }
+    }
+    for (const id of Object.keys(deHojas)) {
+      try {
+        ({ data: ultima } = await journalService.guardarHoja(fecha, id, deHojas[id]));
+      } catch (error) {
+        // Si la hoja ya no existe (se borró), no hay nada que reintentar.
+        if (error?.response?.status !== 404) {
+          pendHojasRef.current[id] = { ...deHojas[id], ...(pendHojasRef.current[id] || {}) };
+        }
+      }
+    }
+    return ultima;
+  }, [fecha]);
+
+  const guardarDiferido = useCallback(() => {
+    if (guardadoRef.current) clearTimeout(guardadoRef.current);
+    guardadoRef.current = setTimeout(async () => {
+      if (!Object.keys(pendienteRef.current).length && !Object.keys(pendHojasRef.current).length) return;
+      setGuardando(true);
+      try {
+        const data = await enviarPendiente();
+        if (data) {
+          setHistorial(Array.isArray(data.entradas) ? data.entradas : []);
+          setRacha(Number(data.racha) || 0);
+        }
       } finally {
         setGuardando(false);
       }
     }, 800);
-  }, [fecha]);
+  }, [enviarPendiente]);
 
   useEffect(() => () => guardadoRef.current && clearTimeout(guardadoRef.current), []);
 
   const editar = (campo, valor) => {
     pendienteRef.current[campo] = valor;
     setEntrada((prev) => ({ ...prev, [campo]: valor }));
+    guardarDiferido();
+  };
+
+  // Lo mismo para una hoja extra: `cambios` trae el texto y/o sus fotos.
+  const editarHoja = (id, cambios) => {
+    pendHojasRef.current[id] = {
+      ...(pendHojasRef.current[id] || {}),
+      ...("texto" in cambios ? { texto: cambios.texto } : {}),
+      ...("fotos" in cambios ? { fotos: soloLugar(cambios.fotos) } : {}),
+    };
+    setHojas((prev) => prev.map((h) => (h.id === id ? { ...h, ...cambios } : h)));
     guardarDiferido();
   };
 
@@ -388,19 +453,24 @@ function Journaling() {
     }
   };
 
-  /* ---- Fotos del collage ---- */
+  /* ---- Fotos del collage (el de la hoja que se está viendo) ---- */
   // Mover, agrandar, girar o escribirle algo a una foto: va por el autoguardado.
   // Al servidor viaja solo dónde quedó cada una, nunca la imagen.
   const cambiarFotos = (lista) => {
-    pendienteRef.current.fotos = lista.map(({ id, x, y, w, rot, z, leyenda }) => ({ id, x, y, w, rot, z, leyenda }));
+    if (hojaActiva) {
+      editarHoja(hojaActiva.id, { fotos: lista });
+      return;
+    }
+    pendienteRef.current.fotos = soloLugar(lista);
     setEntrada((prev) => ({ ...prev, fotos: lista }));
     guardarDiferido();
   };
 
-  // Sube una foto y la pega en el día activo. Queda guardada en ese día aunque
-  // mientras tanto se haya pasado a otro.
+  // Sube una foto y la pega en la hoja activa. Queda guardada ahí aunque
+  // mientras tanto se haya pasado a otra hoja o a otro día.
   const agregarFoto = async (archivo, lugarPara) => {
     const dia = fecha;
+    const hoja = hojaActiva ? hojaActiva.id : "";
     let lista;
     try {
       lista = await prepararFoto(archivo);
@@ -411,6 +481,7 @@ function Journaling() {
     try {
       ({ data } = await journalService.subirFoto({
         fecha: dia,
+        ...(hoja ? { hoja } : {}),
         imagen: lista.imagen,
         ar: lista.ar,
         ...lugarPara(lista.ar),
@@ -418,25 +489,99 @@ function Journaling() {
     } catch (error) {
       throw new Error(error?.response?.data?.error || "No se pudo subir la foto. Probá de nuevo.");
     }
-    if (data?.foto && fechaRef.current === dia) {
-      setEntrada((prev) => ({ ...prev, fotos: [...(prev.fotos || []), data.foto] }));
+    const foto = data?.foto;
+    if (!foto || fechaRef.current !== dia) return;
+    const con = (fotos) => ((fotos || []).some((f) => f.id === foto.id) ? fotos : [...(fotos || []), foto]);
+    if (hoja) {
+      setHojas((prev) =>
+        prev.map((h) => {
+          if (h.id !== hoja) return h;
+          const fotos = con(h.fotos);
+          return { ...h, fotos, nFotos: fotos.length };
+        })
+      );
+    } else {
+      setEntrada((prev) => ({ ...prev, fotos: con(prev.fotos) }));
     }
   };
 
   const quitarFoto = async (id) => {
     const dia = fecha;
-    const foto = (entrada.fotos || []).find((f) => f.id === id);
+    const hoja = hojaActiva ? hojaActiva.id : "";
+    const foto = ((hojaActiva ? hojaActiva.fotos : entrada.fotos) || []).find((f) => f.id === id);
     const sin = (lista) => (lista || []).filter((f) => f.id !== id);
-    setEntrada((prev) => ({ ...prev, fotos: sin(prev.fotos) }));
-    if (Array.isArray(pendienteRef.current.fotos)) pendienteRef.current.fotos = sin(pendienteRef.current.fotos);
+    // Pone la lista de fotos de esa hoja como diga `cambio`.
+    const enSuHoja = (cambio) => {
+      if (hoja) {
+        setHojas((prev) =>
+          prev.map((h) => {
+            if (h.id !== hoja) return h;
+            const fotos = cambio(h.fotos);
+            return { ...h, fotos, nFotos: fotos.length };
+          })
+        );
+      } else {
+        setEntrada((prev) => ({ ...prev, fotos: cambio(prev.fotos) }));
+      }
+    };
+    enSuHoja(sin);
+    const pendiente = hoja ? pendHojasRef.current[hoja] : pendienteRef.current;
+    if (Array.isArray(pendiente?.fotos)) pendiente.fotos = sin(pendiente.fotos);
     try {
-      await journalService.quitarFoto(dia, id);
+      await journalService.quitarFoto(dia, id, hoja);
     } catch (error) {
       // No se pudo: vuelve a su lugar.
-      if (foto && fechaRef.current === dia) {
-        setEntrada((prev) => ({ ...prev, fotos: [...sin(prev.fotos), foto] }));
-      }
+      if (foto && fechaRef.current === dia) enSuHoja((lista) => [...sin(lista), foto]);
       throw error;
+    }
+  };
+
+  /* ---- Hojas extra ---- */
+  const agregarHoja = async () => {
+    if (hojaOcupada || !diaCargado || hojas.length >= MAX_HOJAS) return;
+    const dia = fecha;
+    setHojaOcupada(true);
+    try {
+      const { data } = await journalService.crearHoja({ fecha: dia });
+      if (data?.hoja && fechaRef.current === dia) {
+        setHojas((prev) => [...prev, { ...data.hoja, fotos: data.hoja.fotos || [] }]);
+        setHojaId(data.hoja.id);
+      }
+    } catch (error) {
+      window.alert(error?.response?.data?.error || "No se pudo agregar la hoja. Probá de nuevo.");
+    } finally {
+      setHojaOcupada(false);
+    }
+  };
+
+  // Borra la hoja que se está viendo (nunca la primera).
+  const borrarHoja = async () => {
+    if (!hojaActiva || hojaOcupada) return;
+    const { id } = hojaActiva;
+    const dia = fecha;
+    if (
+      hojaConAlgo(hojaActiva) &&
+      !window.confirm(`¿Borrar la hoja ${numeroHoja}? Se pierde lo que escribiste ahí y sus fotos.`)
+    ) {
+      return;
+    }
+    setHojaOcupada(true);
+    delete pendHojasRef.current[id];
+    try {
+      const { data } = await journalService.borrarHoja(dia, id);
+      if (fechaRef.current === dia) {
+        const lugar = hojas.findIndex((h) => h.id === id);
+        setHojaId(lugar > 0 ? hojas[lugar - 1].id : "");
+        setHojas((prev) => prev.filter((h) => h.id !== id));
+        if (Array.isArray(data?.entradas)) {
+          setHistorial(data.entradas);
+          setRacha(Number(data.racha) || 0);
+        }
+      }
+    } catch {
+      window.alert("No se pudo borrar la hoja. Probá de nuevo.");
+    } finally {
+      setHojaOcupada(false);
     }
   };
 
@@ -509,14 +654,7 @@ function Journaling() {
       clearTimeout(guardadoRef.current);
       guardadoRef.current = null;
     }
-    const cambios = { ...pendienteRef.current };
-    pendienteRef.current = {};
-    if (!Object.keys(cambios).length) return;
-    try {
-      await journalService.save({ ...cambios, fecha });
-    } catch {
-      pendienteRef.current = { ...cambios, ...pendienteRef.current };
-    }
+    await enviarPendiente();
   };
 
   const irADia = async (f) => {
@@ -532,14 +670,14 @@ function Journaling() {
   const entradas = useMemo(() => {
     const map = new Map();
     historial.filter(tieneContenido).forEach((e) => map.set(e.fecha, e));
-    map.set(fecha, { ...entrada, fecha });
+    map.set(fecha, { ...entrada, fecha, hojasEscritas });
     // Hoy siempre es una página navegable del libro, aunque esté vacío: así
     // desde cualquier día viejo la flecha "siguiente" te devuelve a hoy para
     // poder escribir (antes hoy se caía del libro y quedabas trabado en ayer).
     const hoy = hoyLocal();
     if (!map.has(hoy)) map.set(hoy, { ...ENTRADA_VACIA, fecha: hoy });
     return [...map.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
-  }, [historial, entrada, fecha]);
+  }, [historial, entrada, fecha, hojasEscritas]);
 
   const porFecha = useMemo(() => {
     const map = new Map();
@@ -664,27 +802,8 @@ function Journaling() {
   const animoActual = Number(entrada.animo) || 0;
   const animoUnido = ES_PREGUNTA_ANIMO.test(String(preguntasActivas.gratitud || "").trim());
   const plantillaActiva = PLANTILLAS.find((pl) => pl.id === plantillaActivaId);
-  const soloEscribir = modo === "libre";
-  // En "Solo escribir" las preguntas no se muestran, salvo las que ese día ya
-  // tienen respuesta: lo que está escrito nunca queda escondido.
-  const respondidas = soloEscribir
-    ? [
-        ...CAMPOS.filter((p) => String(entrada[p.campo] || "").trim()).map((p) => ({
-          clave: p.campo,
-          texto: preguntasActivas[p.campo],
-          valor: entrada[p.campo],
-          cambiar: (v) => editar(p.campo, v),
-        })),
-        ...extrasActivos
-          .filter((x) => String(valorExtra(x.id) || "").trim())
-          .map((x) => ({
-            clave: x.id,
-            texto: x.texto,
-            valor: valorExtra(x.id),
-            cambiar: (v) => editarExtra(x.id, v),
-          })),
-      ]
-    : [];
+  // El día activo con todo lo suyo (para saber si hay algo que compartir o exportar).
+  const diaActivo = { ...entrada, fecha, hojasEscritas };
   const abrirEditorPreguntas = () => {
     setPlantillasOpen(false);
     setBorradorPreguntas(preguntas);
@@ -773,8 +892,7 @@ function Journaling() {
   };
 
   // ¿Hay al menos una hoja escrita para exportar?
-  const hayPaginasEscritas =
-    historial.some(tieneContenido) || tieneContenido(entrada);
+  const hayPaginasEscritas = historial.some(tieneContenido) || tieneContenido(diaActivo);
 
   // Descarga todas las hojas escritas como un PDF con estilo de libro/diario:
   // papel crema, renglones, línea de margen coral, marco y portada.
@@ -783,9 +901,23 @@ function Journaling() {
 
     const mapa = new Map();
     historial.filter(tieneContenido).forEach((e) => mapa.set(e.fecha, e));
-    if (tieneContenido(entrada)) mapa.set(fecha, { ...entrada, fecha });
-    const hojas = [...mapa.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
-    if (!hojas.length) return;
+    if (tieneContenido(diaActivo)) mapa.set(fecha, diaActivo);
+    const dias = [...mapa.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    if (!dias.length) return;
+
+    // Lo escrito en las hojas extra: las del día activo salen de la pantalla
+    // (lo más nuevo); las de los demás días se piden al servidor.
+    let textos = [];
+    try {
+      const { data } = await journalService.textosHojas();
+      textos = Array.isArray(data?.hojas) ? data.hojas : [];
+    } catch {
+      /* sin las hojas extra de otros días */
+    }
+    const hojasDe = (f) =>
+      f === fecha
+        ? hojasDia.map((h, i) => ({ n: i + 2, texto: h.texto })).filter((h) => String(h.texto || "").trim())
+        : textos.filter((h) => h.fecha === f);
 
     const doc = new jsPDF({ unit: "pt", format: "a5" });
     const W = doc.internal.pageSize.getWidth();
@@ -861,14 +993,14 @@ function Journaling() {
     doc.setFontSize(12);
     doc.setTextColor(...TINTA);
     const rango =
-      hojas.length > 1
-        ? `${fechaCorta(hojas[0].fecha)}   —   ${fechaCorta(hojas[hojas.length - 1].fecha)}`
-        : fechaCorta(hojas[0].fecha);
+      dias.length > 1
+        ? `${fechaCorta(dias[0].fecha)}   —   ${fechaCorta(dias[dias.length - 1].fecha)}`
+        : fechaCorta(dias[0].fecha);
     doc.text(rango, W / 2, dy + 28, { align: "center" });
     doc.setFontSize(10);
     doc.setTextColor(...TINTA_SUAVE);
     doc.text(
-      `${hojas.length} ${hojas.length === 1 ? "hoja" : "hojas"}`,
+      `${dias.length} ${dias.length === 1 ? "día" : "días"}`,
       W / 2,
       dy + 46,
       { align: "center" }
@@ -878,7 +1010,7 @@ function Journaling() {
     doc.text("Growth", W / 2, H - PAD - 16, { align: "center" });
 
     // ---- Hojas ----
-    hojas.forEach((e, idx) => {
+    dias.forEach((e, idx) => {
       doc.addPage();
       fondoHoja();
 
@@ -937,6 +1069,11 @@ function Journaling() {
       CAMPOS.forEach((p) => bloque(preg[p.campo], e[p.campo]));
       (e.extras || []).forEach((x) => bloque(x.texto, x.valor));
       if (e.libre) bloque(null, e.libre);
+      // Cada hoja extra arranca en página nueva (salvo que la primera esté vacía).
+      hojasDe(e.fecha).forEach((h) => {
+        if (y > rulesTop - 3) salto();
+        bloque(`Hoja ${h.n}`, h.texto);
+      });
 
       doc.setFont("times", "italic");
       doc.setFontSize(9);
@@ -962,6 +1099,9 @@ function Journaling() {
       if (String(x.valor || "").trim()) partes.push(`${x.texto}\n${x.valor}`);
     });
     if (String(entrada.libre || "").trim()) partes.push(entrada.libre);
+    hojasDia.forEach((h, i) => {
+      if (String(h.texto || "").trim()) partes.push(`Hoja ${i + 2}\n${h.texto}`);
+    });
     const texto = partes.join("\n\n");
     try {
       if (navigator.share) {
@@ -1012,8 +1152,8 @@ function Journaling() {
               type="button"
               className={style.herramienta}
               onClick={compartirDia}
-              disabled={!tieneContenido(entrada)}
-              title={tieneContenido(entrada) ? "Compartir este día" : "Escribí algo para poder compartir"}
+              disabled={!tieneContenido(diaActivo)}
+              title={tieneContenido(diaActivo) ? "Compartir este día" : "Escribí algo para poder compartir"}
               aria-label="Compartir este día"
             >
               <FiShare2 />
@@ -1079,7 +1219,7 @@ function Journaling() {
                 <button type="button" className={style.hoyBtn} onClick={() => irADia(hoyLocal())}>
                   Volver a hoy
                 </button>
-              ) : !soloEscribir ? (
+              ) : !hojaActiva ? (
                 <div className={style.plantillasWrap}>
                   <button
                     type="button"
@@ -1139,7 +1279,8 @@ function Journaling() {
                 </div>
               ) : null}
             </div>
-            <div className={style.paginaControles}>
+            {/* En la primera hoja esta fila solo se ve en teléfono (el calendario) */}
+            <div className={`${style.paginaControles} ${hojaActiva ? "" : style.soloTelefono}`}>
               {/* Calendario en popup: solo en teléfono (en pantallas grandes está al costado) */}
               <button
                 type="button"
@@ -1148,200 +1289,181 @@ function Journaling() {
               >
                 <FiCalendar /> Calendario
               </button>
-
-              <div className={style.modos} role="group" aria-label="Cómo querés escribir">
-                {MODOS.map((m) => (
+              {hojaActiva ? (
+                <>
+                  <span className={style.hojaEtiqueta}>Hoja {numeroHoja}</span>
                   <button
-                    key={m.id}
                     type="button"
-                    className={`${style.modoBtn} ${modo === m.id ? style.modoBtnOn : ""}`}
-                    onClick={() => elegirModo(m.id)}
-                    aria-pressed={modo === m.id}
-                    title={m.ayuda}
+                    className={`${style.controlBtn} ${style.hojaBorrar}`}
+                    onClick={borrarHoja}
+                    disabled={hojaOcupada}
                   >
-                    {m.nombre}
+                    <FiTrash2 /> Borrar hoja
                   </button>
-                ))}
-              </div>
+                </>
+              ) : null}
             </div>
           </div>
 
-          {/* Ánimo del día */}
-          <div className={`${style.animo} ${soloEscribir ? style.animoSuelto : ""}`}>
-            {/* Con preguntas: la pregunta a la izquierda y las caritas en el
-                extremo derecho de la misma línea. */}
-            <div className={soloEscribir ? undefined : style.animoFila}>
-              {soloEscribir ? null : (
-                <p className={style.pregunta}>
-                  {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
-                </p>
-              )}
-              <div className={style.caritas} role="group" aria-label="Ánimo del día">
-                {!soloEscribir && animoActual > 0 ? (
-                  <span className={style.animoPalabra}>{ANIMO_LABELS[animoActual] || ""}</span>
-                ) : null}
-                {ANIMOS.map((a) => (
-                  <button
-                    key={a.valor}
-                    type="button"
-                    className={`${style.carita} ${animoActual === a.valor ? style.caritaOn : ""}`}
-                    style={animoActual === a.valor ? { borderColor: ANIMO_COLORS[a.valor] } : undefined}
-                    onClick={() => editar("animo", animoActual === a.valor ? 0 : a.valor)}
-                    aria-pressed={animoActual === a.valor}
-                    aria-label={ANIMO_LABELS[a.valor]}
-                    title={ANIMO_LABELS[a.valor]}
-                  >
-                    {a.emoji}
-                  </button>
-                ))}
-                {soloEscribir && animoActual > 0 ? (
-                  <span className={style.animoTexto}>
-                    {esHoy ? "Hoy me siento" : "Me sentí"} {ANIMO_LABELS[animoActual] || ""}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-            {!soloEscribir && animoUnido && !(editandoPreguntas && esHoy) ? (
+          {hojaActiva ? (
+            /* Hoja extra: todo el espacio es para escribir. Un clic en cualquier
+               parte lleva el cursor al final del texto. */
+            <div
+              className={style.hojaZona}
+              onClick={(e) => {
+                if (e.target !== e.currentTarget) return;
+                const hoja = e.currentTarget.querySelector("textarea");
+                if (!hoja) return;
+                hoja.focus();
+                hoja.setSelectionRange(hoja.value.length, hoja.value.length);
+              }}
+            >
               <AutoTextarea
-                className={style.respuesta}
-                value={entrada.gratitud}
-                onChange={onCap(entrada.gratitud, (v) => editar("gratitud", v))}
-                placeholder="¿Por qué? Contá qué lo provocó…"
-                etiqueta="¿Por qué te sentís así?"
+                key={hojaActiva.id}
+                className={`${style.respuesta} ${style.hoja}`}
+                value={hojaActiva.texto || ""}
+                onChange={onCap(hojaActiva.texto || "", (v) => editarHoja(hojaActiva.id, { texto: v }))}
+                placeholder="Escribí lo que quieras…"
+                etiqueta={`Hoja ${numeroHoja} de este día`}
               />
-            ) : null}
-          </div>
-
-          {soloEscribir ? (
-            <>
-              {respondidas.map((b) => (
-                <div key={b.clave} className={style.bloque}>
-                  <p className={style.pregunta}>{b.texto}</p>
-                  <AutoTextarea
-                    className={style.respuesta}
-                    value={b.valor}
-                    onChange={onCap(b.valor, b.cambiar)}
-                    placeholder={ayudaDe(b.texto)}
-                    etiqueta={b.texto}
-                  />
-                </div>
-              ))}
-              {/* La hoja: todo el espacio que queda es para escribir. Un clic en
-                  cualquier parte lleva el cursor al final del texto. */}
-              <div
-                className={style.hojaZona}
-                onClick={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  const hoja = e.currentTarget.querySelector("textarea");
-                  if (!hoja) return;
-                  hoja.focus();
-                  hoja.setSelectionRange(hoja.value.length, hoja.value.length);
-                }}
-              >
-                <AutoTextarea
-                  className={`${style.respuesta} ${style.hoja}`}
-                  value={entrada.libre}
-                  onChange={onCap(entrada.libre, (v) => editar("libre", v))}
-                  placeholder={esHoy ? "Escribí lo que quieras…" : "Este día quedó en blanco."}
-                  etiqueta="Tu hoja de este día"
-                />
-              </div>
-            </>
-          ) : editandoPreguntas && esHoy ? (
-            <div className={style.editorPreguntas}>
-              {CAMPOS.map((p) => (
-                <input
-                  key={p.campo}
-                  className={style.preguntaInput}
-                  value={borradorPreguntas[p.campo]}
-                  onChange={(e) =>
-                    setBorradorPreguntas((prev) => ({ ...prev, [p.campo]: e.target.value }))
-                  }
-                  placeholder={PREGUNTAS_DEFAULT[p.campo]}
-                  maxLength={200}
-                />
-              ))}
-              {borradorExtras.map((x) => (
-                <div key={x.id} className={style.extraEditRow}>
-                  <input
-                    className={style.preguntaInput}
-                    value={x.texto}
-                    onChange={(e) =>
-                      setBorradorExtras((prev) =>
-                        prev.map((it) => (it.id === x.id ? { ...it, texto: e.target.value } : it))
-                      )
-                    }
-                    placeholder="Tu pregunta…"
-                    maxLength={200}
-                  />
-                  <button
-                    type="button"
-                    className={style.extraDelBtn}
-                    onClick={() =>
-                      setBorradorExtras((prev) => prev.filter((it) => it.id !== x.id))
-                    }
-                    aria-label="Quitar pregunta"
-                  >
-                    <FiTrash2 />
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                className={style.agregarPreguntaBtn}
-                onClick={() => setBorradorExtras((prev) => [...prev, { id: nuevoId(), texto: "" }])}
-              >
-                <FiPlus /> Agregar pregunta
-              </button>
-              <div className={style.editorAcciones}>
-                <button
-                  type="button"
-                  className={`${style.controlBtn} ${style.controlBtnFuerte}`}
-                  onClick={guardarPreguntas}
-                >
-                  <FiCheck /> Guardar preguntas
-                </button>
-                <button type="button" className={style.controlBtn} onClick={() => setEditandoPreguntas(false)}>
-                  <FiX /> Cancelar
-                </button>
-              </div>
             </div>
           ) : (
             <>
-              {CAMPOS.filter((p) => !(animoUnido && p.campo === "gratitud")).map((p) => (
-                <div key={p.campo} className={style.bloque}>
-                  <p className={style.pregunta}>{preguntasActivas[p.campo]}</p>
+              {/* Ánimo del día: la pregunta a la izquierda y las caritas en el
+                  extremo derecho de la misma línea. */}
+              <div className={style.animo}>
+                <div className={style.animoFila}>
+                  <p className={style.pregunta}>
+                    {esHoy ? "¿Cómo te sentís hoy?" : "¿Cómo me sentí ese día?"}
+                  </p>
+                  <div className={style.caritas} role="group" aria-label="Ánimo del día">
+                    {animoActual > 0 ? (
+                      <span className={style.animoPalabra}>{ANIMO_LABELS[animoActual] || ""}</span>
+                    ) : null}
+                    {ANIMOS.map((a) => (
+                      <button
+                        key={a.valor}
+                        type="button"
+                        className={`${style.carita} ${animoActual === a.valor ? style.caritaOn : ""}`}
+                        style={animoActual === a.valor ? { borderColor: ANIMO_COLORS[a.valor] } : undefined}
+                        onClick={() => editar("animo", animoActual === a.valor ? 0 : a.valor)}
+                        aria-pressed={animoActual === a.valor}
+                        aria-label={ANIMO_LABELS[a.valor]}
+                        title={ANIMO_LABELS[a.valor]}
+                      >
+                        {a.emoji}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {animoUnido && !(editandoPreguntas && esHoy) ? (
                   <AutoTextarea
                     className={style.respuesta}
-                    value={entrada[p.campo]}
-                    onChange={onCap(entrada[p.campo], (v) => editar(p.campo, v))}
-                    placeholder={ayudaDe(preguntasActivas[p.campo])}
-                    etiqueta={preguntasActivas[p.campo]}
+                    value={entrada.gratitud}
+                    onChange={onCap(entrada.gratitud, (v) => editar("gratitud", v))}
+                    placeholder="¿Por qué? Contá qué lo provocó…"
+                    etiqueta="¿Por qué te sentís así?"
                   />
-                </div>
-              ))}
-              {extrasActivos.map((x) => (
-                <div key={x.id} className={style.bloque}>
-                  <p className={style.pregunta}>{x.texto}</p>
-                  <AutoTextarea
-                    className={style.respuesta}
-                    value={valorExtra(x.id)}
-                    onChange={onCap(valorExtra(x.id), (v) => editarExtra(x.id, v))}
-                    placeholder={ayudaDe(x.texto)}
-                    etiqueta={x.texto}
-                  />
-                </div>
-              ))}
-              <div className={style.bloque}>
-                <p className={style.pregunta}>Notas libres</p>
-                <AutoTextarea
-                  className={`${style.respuesta} ${style.respuestaLibre}`}
-                  value={entrada.libre}
-                  onChange={onCap(entrada.libre, (v) => editar("libre", v))}
-                  placeholder="Lo que quieras dejar escrito de este día…"
-                  etiqueta="Notas libres"
-                />
+                ) : null}
               </div>
+
+              {editandoPreguntas && esHoy ? (
+                <div className={style.editorPreguntas}>
+                  {CAMPOS.map((p) => (
+                    <input
+                      key={p.campo}
+                      className={style.preguntaInput}
+                      value={borradorPreguntas[p.campo]}
+                      onChange={(e) =>
+                        setBorradorPreguntas((prev) => ({ ...prev, [p.campo]: e.target.value }))
+                      }
+                      placeholder={PREGUNTAS_DEFAULT[p.campo]}
+                      maxLength={200}
+                    />
+                  ))}
+                  {borradorExtras.map((x) => (
+                    <div key={x.id} className={style.extraEditRow}>
+                      <input
+                        className={style.preguntaInput}
+                        value={x.texto}
+                        onChange={(e) =>
+                          setBorradorExtras((prev) =>
+                            prev.map((it) => (it.id === x.id ? { ...it, texto: e.target.value } : it))
+                          )
+                        }
+                        placeholder="Tu pregunta…"
+                        maxLength={200}
+                      />
+                      <button
+                        type="button"
+                        className={style.extraDelBtn}
+                        onClick={() =>
+                          setBorradorExtras((prev) => prev.filter((it) => it.id !== x.id))
+                        }
+                        aria-label="Quitar pregunta"
+                      >
+                        <FiTrash2 />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className={style.agregarPreguntaBtn}
+                    onClick={() => setBorradorExtras((prev) => [...prev, { id: nuevoId(), texto: "" }])}
+                  >
+                    <FiPlus /> Agregar pregunta
+                  </button>
+                  <div className={style.editorAcciones}>
+                    <button
+                      type="button"
+                      className={`${style.controlBtn} ${style.controlBtnFuerte}`}
+                      onClick={guardarPreguntas}
+                    >
+                      <FiCheck /> Guardar preguntas
+                    </button>
+                    <button type="button" className={style.controlBtn} onClick={() => setEditandoPreguntas(false)}>
+                      <FiX /> Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {CAMPOS.filter((p) => !(animoUnido && p.campo === "gratitud")).map((p) => (
+                    <div key={p.campo} className={style.bloque}>
+                      <p className={style.pregunta}>{preguntasActivas[p.campo]}</p>
+                      <AutoTextarea
+                        className={style.respuesta}
+                        value={entrada[p.campo]}
+                        onChange={onCap(entrada[p.campo], (v) => editar(p.campo, v))}
+                        placeholder={ayudaDe(preguntasActivas[p.campo])}
+                        etiqueta={preguntasActivas[p.campo]}
+                      />
+                    </div>
+                  ))}
+                  {extrasActivos.map((x) => (
+                    <div key={x.id} className={style.bloque}>
+                      <p className={style.pregunta}>{x.texto}</p>
+                      <AutoTextarea
+                        className={style.respuesta}
+                        value={valorExtra(x.id)}
+                        onChange={onCap(valorExtra(x.id), (v) => editarExtra(x.id, v))}
+                        placeholder={ayudaDe(x.texto)}
+                        etiqueta={x.texto}
+                      />
+                    </div>
+                  ))}
+                  <div className={style.bloque}>
+                    <p className={style.pregunta}>Notas libres</p>
+                    <AutoTextarea
+                      className={`${style.respuesta} ${style.respuestaLibre}`}
+                      value={entrada.libre}
+                      onChange={onCap(entrada.libre, (v) => editar("libre", v))}
+                      placeholder="Lo que quieras dejar escrito de este día…"
+                      etiqueta="Notas libres"
+                    />
+                  </div>
+                </>
+              )}
             </>
           )}
 
@@ -1369,17 +1491,54 @@ function Journaling() {
             >
               <FiChevronRight />
             </button>
+            {/* Hojas del día: la 1 es la de las preguntas; las demás, en blanco */}
+            <div className={style.hojasTabs} role="group" aria-label="Hojas de este día">
+              <span className={style.hojasLabel}>Hoja</span>
+              <button
+                type="button"
+                className={`${style.hojaTab} ${!hojaActiva ? style.hojaTabOn : ""}`}
+                onClick={() => setHojaId("")}
+                aria-pressed={!hojaActiva}
+                title="Hoja 1: tus preguntas"
+              >
+                1
+              </button>
+              {hojasDia.map((h, i) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  className={`${style.hojaTab} ${hojaActiva?.id === h.id ? style.hojaTabOn : ""}`}
+                  onClick={() => setHojaId(h.id)}
+                  aria-pressed={hojaActiva?.id === h.id}
+                  title={`Hoja ${i + 2}`}
+                >
+                  {i + 2}
+                </button>
+              ))}
+              {diaCargado && hojasDia.length < MAX_HOJAS ? (
+                <button
+                  type="button"
+                  className={`${style.hojaTab} ${style.hojaMas}`}
+                  onClick={agregarHoja}
+                  disabled={hojaOcupada}
+                  title="Agregar una hoja en blanco, con su propio collage"
+                  aria-label="Agregar una hoja"
+                >
+                  <FiPlus />
+                </button>
+              ) : null}
+            </div>
             <span className={style.guardado}>
               {guardando ? "Guardando…" : "Guardado ✓"}
             </span>
           </div>
         </section>
 
-        <section className={style.collageCol} aria-label="Fotos del día">
+        <section className={style.collageCol} aria-label="Fotos de esta hoja">
           <JournalCollage
-            key={fecha}
-            fotos={diaListo === fecha ? entrada.fotos || [] : []}
-            bloqueado={diaListo !== fecha}
+            key={`${fecha}-${hojaActiva ? hojaActiva.id : "1"}`}
+            fotos={diaCargado ? (hojaActiva ? hojaActiva.fotos : entrada.fotos) || [] : []}
+            bloqueado={!diaCargado || faltanFotos}
             onCambiar={cambiarFotos}
             onAgregar={agregarFoto}
             onQuitar={quitarFoto}

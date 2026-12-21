@@ -178,8 +178,19 @@ export const journalService = {
   save: (data) => api.put("/api/journal", data),
   savePreguntas: (data) => api.put("/api/journal/preguntas", data),
   // Fotos del collage: { fecha, imagen (data URI), ar, x, y, w, rot } → { foto }
+  // Con `hoja` (id de una hoja extra) la foto va al collage de esa hoja.
   subirFoto: (data) => api.post("/api/journal/foto", data),
-  quitarFoto: (fecha, id) => api.delete(`/api/journal/foto/${fecha}/${encodeURIComponent(id)}`),
+  quitarFoto: (fecha, id, hoja) =>
+    api.delete(
+      `/api/journal/foto/${fecha}/${encodeURIComponent(id)}${hoja ? `?hoja=${encodeURIComponent(hoja)}` : ""}`
+    ),
+  // Hojas extra del día: páginas en blanco, cada una con su collage.
+  crearHoja: (data) => api.post("/api/journal/hoja", data),
+  getHoja: (fecha, id) => api.get(`/api/journal/hoja/${fecha}/${encodeURIComponent(id)}`),
+  guardarHoja: (fecha, id, data) => api.put(`/api/journal/hoja/${fecha}/${encodeURIComponent(id)}`, data),
+  borrarHoja: (fecha, id) => api.delete(`/api/journal/hoja/${fecha}/${encodeURIComponent(id)}`),
+  // Lo escrito en todas las hojas extra (para exportar)
+  textosHojas: () => api.get("/api/journal/hojas"),
 };
 
 export const saludService = {

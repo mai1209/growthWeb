@@ -1447,34 +1447,9 @@
   margin-left: 0;
 }
 
-/* Con preguntas / Solo escribir */
-.modos {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--j-linea);
-  border-radius: 8px;
-}
 
-.modoBtn {
-  padding: 0.24rem 0.58rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--j-suave);
-  font-size: 0.68rem;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
 
-.modoBtn:hover {
-  color: var(--j-tinta);
-}
 
-.modoBtnOn {
-  background: color-mix(in srgb, var(--j-tinta) 14%, transparent);
-  color: var(--j-tinta);
-}
 
 /* Botón chico con borde, para las acciones sueltas de la página */
 .controlBtn {
@@ -1508,6 +1483,29 @@
 
 .soloTelefono {
   display: none;
+}
+
+/* En una hoja extra: qué hoja es y, a la derecha, el botón para borrarla */
+.hojaEtiqueta {
+  color: var(--j-suave);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hojaBorrar {
+  margin-left: auto;
+  color: var(--j-suave);
+}
+
+.hojaBorrar:hover:not(:disabled) {
+  border-color: var(--j-aviso);
+  color: var(--j-aviso);
+}
+
+.hojaBorrar:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .plantillaItemPropio {
@@ -1605,13 +1603,6 @@
   white-space: nowrap;
 }
 
-.animoTexto {
-  margin-left: 0.4rem;
-  color: var(--j-suave);
-  font-family: var(--j-serif);
-  font-size: 0.86rem;
-  font-style: italic;
-}
 
 /* Sin renglones: se escribe suelto, y la línea aparece recién al pasar por
    arriba o al escribir, para mostrar dónde va el texto. */
@@ -1651,15 +1642,8 @@
   min-height: 4.6rem;
 }
 
-/* ---- Solo escribir: una hoja en blanco ---- */
-/* Las caritas quedan sueltas, sin pregunta arriba. */
-.animoSuelto {
-  margin-bottom: 1.3rem;
-}
+/* ---- Hojas extra: una página en blanco ---- */
 
-.diario .animoSuelto .caritas {
-  margin: 0;
-}
 
 /* Todo el espacio que queda de la página es para escribir. */
 .hojaZona {
@@ -1722,7 +1706,8 @@
 .pie {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.45rem;
   margin-top: auto;
   padding-top: 0.8rem;
   border-top: 1px solid var(--j-linea);
@@ -1757,6 +1742,59 @@
   font-size: 0.82rem;
   font-style: italic;
   text-align: center;
+}
+
+/* Hojas del día, al lado de las flechas: 1 · 2 · + */
+.hojasTabs {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.45rem;
+  padding-left: 0.85rem;
+  border-left: 1px solid var(--j-linea);
+}
+
+.hojasLabel {
+  margin-right: 0.15rem;
+  color: var(--j-suave);
+  font-family: var(--j-serif);
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+.hojaTab {
+  min-width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0 0.3rem;
+  border: 1px solid var(--j-linea);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--j-suave);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.hojaTab:hover:not(:disabled) {
+  border-color: var(--j-acento);
+  color: var(--j-tinta);
+}
+
+.hojaTabOn {
+  border-color: var(--j-acento);
+  background: color-mix(in srgb, var(--j-tinta) 14%, transparent);
+  color: var(--j-tinta);
+}
+
+.hojaMas {
+  border-style: dashed;
+}
+
+.hojaMas:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .guardado {
@@ -1871,6 +1909,15 @@
     min-height: 12rem;
   }
 
+  /* Las hojas bajan a su propio renglón, sin la rayita que las separa de las flechas */
+  .hojasTabs {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+  }
+
   .lado {
     align-items: center;
     gap: 0.9rem 1.2rem;
@@ -1902,7 +1949,7 @@
   .diario,
   .lado,
   .respuesta,
-  .modoBtn,
+  .hojaTab,
   .controlBtn,
   .pieBtn {
     transition: none;

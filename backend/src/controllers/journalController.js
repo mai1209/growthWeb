@@ -1,5 +1,6 @@
 import Journal from "../models/journalModel.js";
 import JournalConfig from "../models/journalConfigModel.js";
+import JournalHoja from "../models/journalHojaModel.js";
 import { borrarImagen, subirImagen } from "../lib/blob.js";
 
 const MAX_CAMPO = 2000;
@@ -9,6 +10,8 @@ const MAX_LISTADO = 60;
 const MAX_PREGUNTA = 200;
 const MAX_EXTRAS = 15;
 const MAX_FOTOS = 10;
+// Hojas que se pueden agregar a un día, además de la primera (la de las preguntas).
+const MAX_HOJAS = 4;
 const MAX_LEYENDA = 60;
 // Largo máximo del data URI de una foto (la web la achica antes de mandarla).
 // Si no hay dónde subirla queda guardada en la entrada, así que 10 fotos de
@@ -103,9 +106,55 @@ const calcularRacha = (fechas, hoy) => {
   return racha;
 };
 
+// Lo que llega para mover fotos, ya limpio: por cada una, los datos de ubicación
+// a cambiar (posición, tamaño, giro, orden y leyenda).
+const movidasDe = (lista) =>
+  Array.isArray(lista)
+    ? lista
+        .filter((f) => f && typeof f.id === "string" && f.id)
+        .slice(0, MAX_FOTOS)
+        .map((f) => {
+          const set = {};
+          for (const campo of Object.keys(LUGAR)) {
+            const [min, max] = LUGAR[campo];
+            const valor = acotar(f[campo], min, max, null);
+            if (valor !== null) set[`fotos.$.${campo}`] = valor;
+          }
+          if (typeof f.leyenda === "string") set["fotos.$.leyenda"] = f.leyenda.slice(0, MAX_LEYENDA);
+          return { id: f.id.slice(0, 40), set };
+        })
+        .filter((f) => Object.keys(f.set).length)
+    : [];
+
+// ---- Hojas extra ----
+const esIdHoja = (valor) => typeof valor === "string" && /^[a-f0-9]{24}$/i.test(valor);
+
+const serializeHoja = (h, conFotos = false) => ({
+  id: String(h._id),
+  texto: h.texto || "",
+  nFotos: Number(h.nFotos) || 0,
+  ...(conFotos ? { fotos: Array.isArray(h.fotos) ? h.fotos.map(serializeFoto) : [] } : {}),
+});
+
+// Cuántas hojas extra con algo (texto o fotos) tiene cada día: fecha → cantidad.
+const hojasEscritasDe = async (usuario) => {
+  const lista = await JournalHoja.find({ usuario, $or: [{ conTexto: true }, { nFotos: { $gt: 0 } }] })
+    .select({ fecha: 1, _id: 0 })
+    .lean();
+  const porDia = new Map();
+  for (const h of lista) porDia.set(h.fecha, (porDia.get(h.fecha) || 0) + 1);
+  return porDia;
+};
+
+// Lo que se congela al crear la entrada de un día.
+const alCrearEntrada = (usuario, fecha, config) => {
+  const p = preguntasDe(config);
+  return { usuario, fecha, preguntas: { gratitud: p.gratitud, mejor: p.mejor, distinto: p.distinto } };
+};
+
 // Las fotos viajan solo con el día pedido (conFotos); el historial lleva nada
 // más que la cantidad, para saber si ese día tiene algo.
-const serialize = (e, conFotos = false) => ({
+const serialize = (e, conFotos = false, escritas = null) => ({
   fecha: e.fecha,
   animo: Number(e.animo) || 0,
   gratitud: e.gratitud || "",
@@ -127,38 +176,60 @@ const serialize = (e, conFotos = false) => ({
       }))
     : [],
   nFotos: Array.isArray(e.fotos) ? e.fotos.length : 0,
+  // Hojas extra de ese día que tienen algo escrito o pegado.
+  hojasEscritas: escritas?.get(e.fecha) || 0,
   ...(conFotos ? { fotos: Array.isArray(e.fotos) ? e.fotos.map(serializeFoto) : [] } : {}),
 });
 
 // `fotosDeHoy` son las fotos completas del día pedido; sin ellas, "hoy" viaja
 // como el resto: solo con la cantidad.
-const armarRespuesta = (entradas, hoy, fotosDeHoy = null) => {
-  const conContenido = entradas.filter(tieneContenido);
+const armarRespuesta = (entradas, hoy, fotosDeHoy = null, escritas = null) => {
+  // Un día cuenta si tiene algo en la primera hoja o en cualquiera de las otras.
+  const conContenido = entradas.filter((e) => tieneContenido(e) || escritas?.get(e.fecha));
   const deHoy = entradas.find((e) => e.fecha === hoy);
   return {
     hoy: deHoy
-      ? { ...serialize(deHoy), ...(fotosDeHoy ? { fotos: fotosDeHoy.map(serializeFoto) } : {}) }
+      ? {
+          ...serialize(deHoy, false, escritas),
+          ...(fotosDeHoy ? { fotos: fotosDeHoy.map(serializeFoto) } : {}),
+        }
       : null,
     // Historial: sólo entradas con algo escrito, sin la de hoy.
-    entradas: conContenido.filter((e) => e.fecha !== hoy).map(serialize),
+    entradas: conContenido.filter((e) => e.fecha !== hoy).map((e) => serialize(e, false, escritas)),
     racha: esFecha(hoy) ? calcularRacha(conContenido.map((e) => e.fecha), hoy) : 0,
   };
 };
 
+// El historial y la racha, como los devuelve cada guardado.
+const listado = async (usuario, fecha) => {
+  const [entradas, escritas] = await Promise.all([
+    Journal.find({ usuario }).select(SIN_IMAGENES).sort({ fecha: -1 }).limit(MAX_LISTADO),
+    hojasEscritasDe(usuario),
+  ]);
+  return armarRespuesta(entradas, fecha, null, escritas);
+};
+
 // GET /api/journal?fecha=YYYY-MM-DD[&fotos=1]  (fecha local del cliente)
 // Las fotos del día solo viajan si se piden: quien no las muestra no las baja.
+// Con ellas van también las hojas extra de ese día (texto y cantidad de fotos;
+// las fotos de cada hoja se piden al abrirla).
 export const getJournal = async (req, res) => {
   try {
     const fecha = String(req.query.fecha || "");
     const conFotos = Boolean(req.query.fotos) && esFecha(fecha);
-    const [entradas, config, delDia] = await Promise.all([
+    const [entradas, config, delDia, escritas, hojas] = await Promise.all([
       Journal.find({ usuario: req.user.id }).select(SIN_IMAGENES).sort({ fecha: -1 }).limit(MAX_LISTADO),
       JournalConfig.findOne({ usuario: req.user.id }),
       conFotos ? Journal.findOne({ usuario: req.user.id, fecha }).select("fotos") : null,
+      hojasEscritasDe(req.user.id),
+      conFotos
+        ? JournalHoja.find({ usuario: req.user.id, fecha }).select("texto nFotos").sort({ _id: 1 }).limit(MAX_HOJAS)
+        : null,
     ]);
     const fotosDeHoy = conFotos ? (Array.isArray(delDia?.fotos) ? delDia.fotos : []) : null;
     return res.status(200).json({
-      ...armarRespuesta(entradas, fecha, fotosDeHoy),
+      ...armarRespuesta(entradas, fecha, fotosDeHoy, escritas),
+      ...(hojas ? { hojas: hojas.map((h) => serializeHoja(h)) } : {}),
       preguntas: preguntasDe(config),
       extras: extrasDe(config),
     });
@@ -246,27 +317,11 @@ export const saveJournal = async (req, res) => {
 
     // Al CREAR la entrada del día, congelamos las preguntas activas ese día.
     const config = await JournalConfig.findOne({ usuario: req.user.id });
-    const preguntasHoy = preguntasDe(config);
 
     // Fotos: por acá solo cambia DÓNDE está cada una (posición, tamaño, giro,
     // orden y leyenda). Agregar y quitar van por sus propias rutas, así una
     // pestaña vieja nunca puede hacer desaparecer una foto.
-    const movidas = Array.isArray(req.body.fotos)
-      ? req.body.fotos
-          .filter((f) => f && typeof f.id === "string" && f.id)
-          .slice(0, MAX_FOTOS)
-          .map((f) => {
-            const set = {};
-            for (const campo of Object.keys(LUGAR)) {
-              const [min, max] = LUGAR[campo];
-              const valor = acotar(f[campo], min, max, null);
-              if (valor !== null) set[`fotos.$.${campo}`] = valor;
-            }
-            if (typeof f.leyenda === "string") set["fotos.$.leyenda"] = f.leyenda.slice(0, MAX_LEYENDA);
-            return { id: f.id.slice(0, 40), set };
-          })
-          .filter((f) => Object.keys(f.set).length)
-      : [];
+    const movidas = movidasDe(req.body.fotos);
 
     const hayCambios = Object.keys(cambios).length > 0;
     if (hayCambios || !movidas.length) {
@@ -274,15 +329,7 @@ export const saveJournal = async (req, res) => {
         { usuario: req.user.id, fecha },
         {
           ...(hayCambios ? { $set: cambios } : {}),
-          $setOnInsert: {
-            usuario: req.user.id,
-            fecha,
-            preguntas: {
-              gratitud: preguntasHoy.gratitud,
-              mejor: preguntasHoy.mejor,
-              distinto: preguntasHoy.distinto,
-            },
-          },
+          $setOnInsert: alCrearEntrada(req.user.id, fecha, config),
         },
         { upsert: true }
       );
@@ -300,18 +347,15 @@ export const saveJournal = async (req, res) => {
       );
     }
 
-    const entradas = await Journal.find({ usuario: req.user.id })
-      .select(SIN_IMAGENES)
-      .sort({ fecha: -1 })
-      .limit(MAX_LISTADO);
-    return res.status(200).json(armarRespuesta(entradas, fecha));
+    return res.status(200).json(await listado(req.user.id, fecha));
   } catch (error) {
     return res.status(500).json({ error: "No se pudo guardar la entrada" });
   }
 };
 
-// POST /api/journal/foto  { fecha, imagen (data URI), x, y, w, rot, ar }
-// Sube la foto y la pega en el collage de ese día. Devuelve la foto creada.
+// POST /api/journal/foto  { fecha, imagen (data URI), x, y, w, rot, ar[, hoja] }
+// Sube la foto y la pega en el collage de ese día: en el de la primera hoja o,
+// si viene `hoja`, en el de esa hoja extra. Devuelve la foto creada.
 export const subirFoto = async (req, res) => {
   let url = "";
   try {
@@ -326,13 +370,20 @@ export const subirFoto = async (req, res) => {
       return res.status(413).json({ error: "La foto es demasiado pesada" });
     }
 
+    const hojaId = req.body.hoja ? String(req.body.hoja) : "";
+    if (hojaId && !esIdHoja(hojaId)) return res.status(400).json({ error: "Hoja inválida" });
+    const deLaHoja = { _id: hojaId, usuario: req.user.id, fecha };
+
     const [actual, config] = await Promise.all([
-      Journal.findOne({ usuario: req.user.id, fecha }).select(SIN_IMAGENES),
+      hojaId
+        ? JournalHoja.findOne(deLaHoja).select(SIN_IMAGENES)
+        : Journal.findOne({ usuario: req.user.id, fecha }).select(SIN_IMAGENES),
       JournalConfig.findOne({ usuario: req.user.id }),
     ]);
+    if (hojaId && !actual) return res.status(404).json({ error: "Esa hoja ya no existe" });
     const fotos = Array.isArray(actual?.fotos) ? actual.fotos : [];
     if (fotos.length >= MAX_FOTOS) {
-      return res.status(400).json({ error: `Podés pegar hasta ${MAX_FOTOS} fotos por día` });
+      return res.status(400).json({ error: `Podés pegar hasta ${MAX_FOTOS} fotos por hoja` });
     }
 
     // Si el almacenamiento no está o rechaza la subida, subirImagen devuelve la
@@ -355,23 +406,20 @@ export const subirFoto = async (req, res) => {
       leyenda: "",
     });
 
-    const preguntasHoy = preguntasDe(config);
-    await Journal.findOneAndUpdate(
-      { usuario: req.user.id, fecha },
-      {
-        $push: { fotos: foto },
-        $setOnInsert: {
-          usuario: req.user.id,
-          fecha,
-          preguntas: {
-            gratitud: preguntasHoy.gratitud,
-            mejor: preguntasHoy.mejor,
-            distinto: preguntasHoy.distinto,
-          },
-        },
-      },
-      { upsert: true }
-    );
+    if (hojaId) {
+      const hoja = await JournalHoja.findOneAndUpdate(deLaHoja, { $push: { fotos: foto }, $inc: { nFotos: 1 } });
+      if (!hoja) {
+        // La hoja se borró mientras subía la foto.
+        await borrarImagen(url);
+        return res.status(404).json({ error: "Esa hoja ya no existe" });
+      }
+    } else {
+      await Journal.findOneAndUpdate(
+        { usuario: req.user.id, fecha },
+        { $push: { fotos: foto }, $setOnInsert: alCrearEntrada(req.user.id, fecha, config) },
+        { upsert: true }
+      );
+    }
     return res.status(201).json({ foto });
   } catch (error) {
     // Si la imagen ya estaba subida y no se pudo guardar, no la dejamos suelta.
@@ -380,22 +428,150 @@ export const subirFoto = async (req, res) => {
   }
 };
 
-// DELETE /api/journal/foto/:fecha/:id  Saca la foto del día y la borra del almacenamiento.
+// DELETE /api/journal/foto/:fecha/:id[?hoja=ID]  Saca la foto (de la primera
+// hoja o de la hoja extra indicada) y la borra del almacenamiento.
 export const quitarFoto = async (req, res) => {
   try {
     const fecha = String(req.params.fecha || "");
     const id = String(req.params.id || "").slice(0, 40);
     if (!esFecha(fecha) || !id) return res.status(400).json({ error: "Datos inválidos" });
 
+    const hojaId = req.query.hoja ? String(req.query.hoja) : "";
+    if (hojaId && !esIdHoja(hojaId)) return res.status(400).json({ error: "Hoja inválida" });
+
     // Devuelve la entrada como estaba ANTES de sacarla: de ahí sale la URL.
-    const previa = await Journal.findOneAndUpdate(
-      { usuario: req.user.id, fecha, "fotos.id": id },
-      { $pull: { fotos: { id } } }
-    );
+    const previa = hojaId
+      ? await JournalHoja.findOneAndUpdate(
+          { _id: hojaId, usuario: req.user.id, fecha, "fotos.id": id },
+          { $pull: { fotos: { id } }, $inc: { nFotos: -1 } }
+        )
+      : await Journal.findOneAndUpdate(
+          { usuario: req.user.id, fecha, "fotos.id": id },
+          { $pull: { fotos: { id } } }
+        );
     const foto = Array.isArray(previa?.fotos) ? previa.fotos.find((f) => f.id === id) : null;
     if (foto?.url) await borrarImagen(foto.url);
     return res.status(200).json({ ok: true });
   } catch (error) {
     return res.status(500).json({ error: "No se pudo quitar la foto" });
+  }
+};
+
+// ---- Hojas extra: páginas en blanco del mismo día, cada una con su collage ----
+
+// POST /api/journal/hoja  { fecha }  Agrega una hoja en blanco a ese día.
+export const crearHoja = async (req, res) => {
+  try {
+    const fecha = String(req.body.fecha || "");
+    if (!esFecha(fecha)) return res.status(400).json({ error: "Fecha inválida" });
+
+    const [cuantas, config] = await Promise.all([
+      JournalHoja.countDocuments({ usuario: req.user.id, fecha }),
+      JournalConfig.findOne({ usuario: req.user.id }),
+    ]);
+    if (cuantas >= MAX_HOJAS) {
+      return res.status(400).json({ error: `Entran hasta ${MAX_HOJAS + 1} hojas por día` });
+    }
+
+    // El día tiene que existir (es el que aparece en el calendario y la racha).
+    await Journal.findOneAndUpdate(
+      { usuario: req.user.id, fecha },
+      { $setOnInsert: alCrearEntrada(req.user.id, fecha, config) },
+      { upsert: true }
+    );
+    const hoja = await JournalHoja.create({ usuario: req.user.id, fecha });
+    return res.status(201).json({ hoja: serializeHoja(hoja, true) });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo agregar la hoja" });
+  }
+};
+
+// Filtro de una hoja del usuario, o null si lo que llegó no sirve.
+const filtroHoja = (req) => {
+  const fecha = String(req.params.fecha || "");
+  const id = String(req.params.id || "");
+  if (!esFecha(fecha) || !esIdHoja(id)) return null;
+  return { _id: id, usuario: req.user.id, fecha };
+};
+
+// GET /api/journal/hoja/:fecha/:id  La hoja completa, con sus fotos.
+export const getHoja = async (req, res) => {
+  try {
+    const filtro = filtroHoja(req);
+    if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
+    const hoja = await JournalHoja.findOne(filtro);
+    if (!hoja) return res.status(404).json({ error: "Esa hoja ya no existe" });
+    return res.status(200).json({ hoja: serializeHoja(hoja, true) });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo abrir la hoja" });
+  }
+};
+
+// PUT /api/journal/hoja/:fecha/:id  { texto, fotos }
+// Guarda lo escrito y/o dónde quedó cada foto (igual que en la primera hoja:
+// por acá las fotos solo se mueven, no se agregan ni se quitan).
+export const saveHoja = async (req, res) => {
+  try {
+    const filtro = filtroHoja(req);
+    if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
+
+    const set = {};
+    if (typeof req.body.texto === "string") {
+      set.texto = req.body.texto.slice(0, MAX_LIBRE);
+      set.conTexto = Boolean(set.texto.trim());
+    }
+    const hoja = Object.keys(set).length
+      ? await JournalHoja.findOneAndUpdate(filtro, { $set: set }).select("_id")
+      : await JournalHoja.findOne(filtro).select("_id");
+    if (!hoja) return res.status(404).json({ error: "Esa hoja ya no existe" });
+
+    const movidas = movidasDe(req.body.fotos);
+    if (movidas.length) {
+      await JournalHoja.bulkWrite(
+        movidas.map((f) => ({
+          updateOne: { filter: { ...filtro, "fotos.id": f.id }, update: { $set: f.set } },
+        })),
+        { ordered: false }
+      );
+    }
+    return res.status(200).json(await listado(req.user.id, filtro.fecha));
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo guardar la hoja" });
+  }
+};
+
+// DELETE /api/journal/hoja/:fecha/:id  Borra la hoja con lo escrito y sus fotos.
+export const borrarHoja = async (req, res) => {
+  try {
+    const filtro = filtroHoja(req);
+    if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
+    const hoja = await JournalHoja.findOneAndDelete(filtro);
+    for (const foto of Array.isArray(hoja?.fotos) ? hoja.fotos : []) {
+      if (foto?.url) await borrarImagen(foto.url);
+    }
+    return res.status(200).json({ ok: true, ...(await listado(req.user.id, filtro.fecha)) });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo borrar la hoja" });
+  }
+};
+
+// GET /api/journal/hojas  Lo escrito en todas las hojas extra (sin fotos), para
+// exportar. `n` es el número de hoja dentro de su día (la primera extra es la 2).
+export const textosHojas = async (req, res) => {
+  try {
+    const lista = await JournalHoja.find({ usuario: req.user.id })
+      .select("fecha texto conTexto")
+      .sort({ fecha: 1, _id: 1 })
+      .limit(MAX_LISTADO * MAX_HOJAS);
+    const cuenta = new Map();
+    const hojas = [];
+    for (const h of lista) {
+      const n = (cuenta.get(h.fecha) || 1) + 1;
+      cuenta.set(h.fecha, n);
+      if (String(h.texto || "").trim()) hojas.push({ fecha: h.fecha, n, texto: h.texto });
+    }
+    return res.status(200).json({ hojas });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudieron leer las hojas" });
   }
 };

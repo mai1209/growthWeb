@@ -281,13 +281,13 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
     }
     const libres = MAX_FOTOS - cantidad;
     if (libres <= 0) {
-      setAviso(`Entran hasta ${MAX_FOTOS} fotos por día.`);
+      setAviso(`Entran hasta ${MAX_FOTOS} fotos por hoja.`);
       return;
     }
     const tanda = imagenes.slice(0, libres);
     setAviso(
       imagenes.length > tanda.length
-        ? `Entran hasta ${MAX_FOTOS} fotos por día: se agregan las primeras ${tanda.length}.`
+        ? `Entran hasta ${MAX_FOTOS} fotos por hoja: se agregan las primeras ${tanda.length}.`
         : ""
     );
     setSubiendo((n) => n + tanda.length);
@@ -335,7 +335,7 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
         {!fotos.length && !subiendo && !bloqueado ? (
           <div className={style.vacio}>
             <FiImage aria-hidden="true" />
-            <p className={style.vacioTitulo}>El collage de este día</p>
+            <p className={style.vacioTitulo}>El collage de esta hoja</p>
             <p className={style.vacioTexto}>Soltá fotos acá o usá el botón de abajo.</p>
           </div>
         ) : null}
@@ -449,7 +449,7 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
           className={style.agregar}
           onClick={() => archivoRef.current?.click()}
           disabled={bloqueado || lleno}
-          title={lleno ? `Entran hasta ${MAX_FOTOS} fotos por día` : undefined}
+          title={lleno ? `Entran hasta ${MAX_FOTOS} fotos por hoja` : undefined}
         >
           <FiPlus aria-hidden="true" /> Agregar foto
         </button>
