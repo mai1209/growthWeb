@@ -22,6 +22,13 @@ const journalConfigSchema = new mongoose.Schema(
       type: [{ _id: false, id: String, texto: String }],
       default: [],
     },
+    // Collage guardado que aparece solo en los días y hojas sin fotos propias
+    // (ver journalCollageModel). Vacío = ninguno fijado.
+    collageFijado: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "JournalCollage",
+      default: null,
+    },
   },
   { timestamps: true }
 );

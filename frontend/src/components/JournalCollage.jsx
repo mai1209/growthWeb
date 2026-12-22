@@ -70,7 +70,10 @@ const acomodar = (v, medida) => {
   };
 };
 
-function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
+// `cabecera` es lo que quien lo usa quiera mostrar arriba de la zona (por
+// ejemplo, qué collage se está viendo). `textoQuitar` cambia la pregunta de
+// confirmación al quitar una foto.
+function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar, cabecera = null, textoQuitar }) {
   const [elegida, setElegida] = useState(null);
   // Mientras se arrastra, la foto se dibuja con estos valores "en vivo";
   // recién al soltar se avisa el cambio (y se guarda).
@@ -261,7 +264,7 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
 
   const quitar = async (foto) => {
     if (bloqueado) return;
-    if (!window.confirm("¿Quitar esta foto del día? Se borra del todo.")) return;
+    if (!window.confirm(textoQuitar || "¿Quitar esta foto del día? Se borra del todo.")) return;
     setElegida(null);
     setAviso("");
     try {
@@ -318,6 +321,7 @@ function JournalCollage({ fotos, bloqueado, onCambiar, onAgregar, onQuitar }) {
 
   return (
     <div className={style.collage}>
+      {cabecera}
       <div
         ref={zonaRef}
         className={`${style.zona} ${soltando ? style.zonaSoltando : ""} ${fotos.length ? "" : style.zonaVacia}`}

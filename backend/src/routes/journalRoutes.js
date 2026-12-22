@@ -1,10 +1,16 @@
 import express from "express";
 import {
+  borrarCollage,
   borrarHoja,
+  crearCollage,
   crearHoja,
+  duplicarCollage,
+  fijarCollage,
+  getCollage,
   getHoja,
   getJournal,
   quitarFoto,
+  saveCollage,
   saveHoja,
   saveJournal,
   savePreguntas,
@@ -26,5 +32,12 @@ router.post("/hoja", requireAuth, crearHoja);
 router.get("/hoja/:fecha/:id", requireAuth, getHoja);
 router.put("/hoja/:fecha/:id", requireAuth, saveHoja);
 router.delete("/hoja/:fecha/:id", requireAuth, borrarHoja);
+// Collages guardados (fotos con nombre que se repiten en los días que se quiera)
+router.post("/collages", requireAuth, crearCollage);
+router.put("/collages/fijado", requireAuth, fijarCollage); // antes que /:id
+router.get("/collages/:id", requireAuth, getCollage);
+router.put("/collages/:id", requireAuth, saveCollage);
+router.post("/collages/:id/duplicar", requireAuth, duplicarCollage);
+router.delete("/collages/:id", requireAuth, borrarCollage);
 
 export default router;

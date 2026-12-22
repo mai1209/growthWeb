@@ -1849,6 +1849,184 @@
   padding: 0.6rem;
 }
 
+/* ---- Arriba del collage: qué fotos muestra esta hoja y el botón de fijar ---- */
+.collageBar {
+  position: relative; /* en el teléfono el menú se abre a todo su ancho */
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.collageFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.collageSelWrap {
+  min-width: 0;
+}
+
+.diario .collageSel {
+  max-width: 100%;
+}
+
+.collageSelNombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collageSel svg {
+  flex: none;
+}
+
+/* Fijar: prendido se pinta con el color del diario */
+.collagePin {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--j-linea);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--j-suave);
+  font-size: 0.68rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.collagePin svg {
+  width: 13px;
+  height: 13px;
+}
+
+.collagePin:hover:not(:disabled) {
+  border-color: var(--j-acento);
+  color: var(--j-tinta);
+}
+
+.collagePinOn,
+.collagePinOn:hover:not(:disabled) {
+  border-color: var(--j-acento);
+  background: var(--j-acento);
+  color: var(--j-fondo);
+}
+
+.collagePin:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.collageNota {
+  margin: 0;
+  color: var(--j-suave);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+/* El menú se abre hacia la derecha de su botón (está en el borde izquierdo) */
+.diario .collageMenu {
+  left: 0;
+  right: auto;
+  width: 300px;
+  max-width: calc(100vw - 2rem);
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+}
+
+.collageAcciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.3rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.collageAccion {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.collageAccion svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.collageAccion:hover:not(:disabled) {
+  background: rgba(127, 137, 129, 0.14);
+}
+
+.collageAccion:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.collageAccionBorrar {
+  color: var(--j-aviso);
+}
+
+.collageForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.2rem 0.3rem 0.3rem;
+}
+
+.collageInput {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--j-linea);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.collageInput:focus {
+  outline: none;
+  border-color: var(--j-acento);
+}
+
+.collageFormAyuda {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.collageFormBtns {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.collageFormBtns .controlBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* En el teléfono, con letra de 16px el navegador no agranda la página al escribir. */
+@media (max-width: 760px) {
+  .collageInput {
+    font-size: 16px;
+  }
+}
+
 /* Pantallas medianas: el calendario y las herramientas bajan a una franja. */
 @media (max-width: 1240px) {
   .diario {
@@ -1959,6 +2137,8 @@
   .lado,
   .respuesta,
   .hojaTab,
+  .collagePin,
+  .collageAccion,
   .controlBtn,
   .pieBtn {
     transition: none;

@@ -1,6 +1,7 @@
 import Journal from "../models/journalModel.js";
 import JournalConfig from "../models/journalConfigModel.js";
 import JournalHoja from "../models/journalHojaModel.js";
+import JournalCollage from "../models/journalCollageModel.js";
 import { borrarImagen, subirImagen } from "../lib/blob.js";
 
 const MAX_CAMPO = 2000;
@@ -12,6 +13,9 @@ const MAX_EXTRAS = 15;
 const MAX_FOTOS = 10;
 // Hojas que se pueden agregar a un día, además de la primera (la de las preguntas).
 const MAX_HOJAS = 4;
+// Collages guardados (grupos de fotos con nombre) por usuario.
+const MAX_COLLAGES = 12;
+const MAX_NOMBRE = 40;
 const MAX_LEYENDA = 60;
 // Largo máximo del data URI de una foto (la web la achica antes de mandarla).
 // Si no hay dónde subirla queda guardada en la entrada, así que 10 fotos de
@@ -132,6 +136,7 @@ const esIdHoja = (valor) => typeof valor === "string" && /^[a-f0-9]{24}$/i.test(
 const serializeHoja = (h, conFotos = false) => ({
   id: String(h._id),
   texto: h.texto || "",
+  collage: h.collage || "",
   nFotos: Number(h.nFotos) || 0,
   ...(conFotos ? { fotos: Array.isArray(h.fotos) ? h.fotos.map(serializeFoto) : [] } : {}),
 });
@@ -144,6 +149,35 @@ const hojasEscritasDe = async (usuario) => {
   const porDia = new Map();
   for (const h of lista) porDia.set(h.fecha, (porDia.get(h.fecha) || 0) + 1);
   return porDia;
+};
+
+// ---- Collages guardados ----
+const serializeCollage = (c, conFotos = false) => ({
+  id: String(c._id),
+  nombre: c.nombre || "",
+  nFotos: Number(c.nFotos) || 0,
+  ...(conFotos ? { fotos: Array.isArray(c.fotos) ? c.fotos.map(serializeFoto) : [] } : {}),
+});
+
+const nombreLimpio = (valor) => String(valor || "").replace(/\s+/g, " ").trim().slice(0, MAX_NOMBRE);
+
+// Qué collage quiere mostrar una hoja, tal como llega en un guardado:
+// "" (sin elegir), "propio" (sus fotos) o el id de un collage del usuario.
+// Devuelve undefined si no vino nada o lo que vino no sirve (no se toca).
+const eleccionDeCollage = async (usuario, valor) => {
+  if (typeof valor !== "string") return undefined;
+  if (valor === "" || valor === "propio") return valor;
+  if (!esIdHoja(valor)) return undefined;
+  return (await JournalCollage.exists({ _id: valor, usuario })) ? valor : undefined;
+};
+
+// Un collage duplicado comparte las imágenes con su original: antes de borrar
+// una del almacenamiento hay que ver que no la siga usando otro collage.
+const ES_DEL_ALMACEN = /^https:\/\/[^/]+\.blob\.vercel-storage\.com\//i;
+const borrarSiNadieLaUsa = async (usuario, url) => {
+  if (!ES_DEL_ALMACEN.test(String(url || ""))) return;
+  if (await JournalCollage.exists({ usuario, "fotos.url": url })) return;
+  await borrarImagen(url);
 };
 
 // Lo que se congela al crear la entrada de un día.
@@ -161,6 +195,8 @@ const serialize = (e, conFotos = false, escritas = null) => ({
   mejor: e.mejor || "",
   distinto: e.distinto || "",
   libre: e.libre || "",
+  // Qué collage muestra la primera hoja ("" | "propio" | id de uno guardado).
+  collage: e.collage || "",
   // Snapshot de las preguntas de ese día (vacío = usar las actuales).
   preguntas: {
     gratitud: e.preguntas?.gratitud || "",
@@ -212,24 +248,39 @@ const listado = async (usuario, fecha) => {
 // GET /api/journal?fecha=YYYY-MM-DD[&fotos=1]  (fecha local del cliente)
 // Las fotos del día solo viajan si se piden: quien no las muestra no las baja.
 // Con ellas van también las hojas extra de ese día (texto y cantidad de fotos;
-// las fotos de cada hoja se piden al abrirla).
+// las fotos de cada hoja se piden al abrirla) y los collages guardados (nombre
+// y cantidad; sus fotos se piden al mostrarlos) con cuál está fijado.
 export const getJournal = async (req, res) => {
   try {
     const fecha = String(req.query.fecha || "");
     const conFotos = Boolean(req.query.fotos) && esFecha(fecha);
-    const [entradas, config, delDia, escritas, hojas] = await Promise.all([
+    const [entradas, config, delDia, escritas, hojas, collages] = await Promise.all([
       Journal.find({ usuario: req.user.id }).select(SIN_IMAGENES).sort({ fecha: -1 }).limit(MAX_LISTADO),
       JournalConfig.findOne({ usuario: req.user.id }),
       conFotos ? Journal.findOne({ usuario: req.user.id, fecha }).select("fotos") : null,
       hojasEscritasDe(req.user.id),
       conFotos
-        ? JournalHoja.find({ usuario: req.user.id, fecha }).select("texto nFotos").sort({ _id: 1 }).limit(MAX_HOJAS)
+        ? JournalHoja.find({ usuario: req.user.id, fecha })
+            .select("texto nFotos collage")
+            .sort({ _id: 1 })
+            .limit(MAX_HOJAS)
+        : null,
+      conFotos
+        ? JournalCollage.find({ usuario: req.user.id }).select("nombre nFotos").sort({ _id: 1 }).limit(MAX_COLLAGES)
         : null,
     ]);
+    const fijado = String(config?.collageFijado || "");
     const fotosDeHoy = conFotos ? (Array.isArray(delDia?.fotos) ? delDia.fotos : []) : null;
     return res.status(200).json({
       ...armarRespuesta(entradas, fecha, fotosDeHoy, escritas),
       ...(hojas ? { hojas: hojas.map((h) => serializeHoja(h)) } : {}),
+      ...(collages
+        ? {
+            collages: collages.map((c) => serializeCollage(c)),
+            // Solo vale si ese collage sigue existiendo.
+            fijado: collages.some((c) => String(c._id) === fijado) ? fijado : "",
+          }
+        : {}),
       preguntas: preguntasDe(config),
       extras: extrasDe(config),
     });
@@ -288,7 +339,7 @@ export const savePreguntas = async (req, res) => {
   }
 };
 
-// PUT /api/journal  { fecha, animo, gratitud, mejor, distinto, libre }
+// PUT /api/journal  { fecha, animo, gratitud, mejor, distinto, libre, collage }
 // Crea o actualiza la entrada de ese día.
 export const saveJournal = async (req, res) => {
   try {
@@ -314,6 +365,9 @@ export const saveJournal = async (req, res) => {
           valor: String(x.valor || "").slice(0, MAX_CAMPO),
         }));
     }
+
+    const collage = await eleccionDeCollage(req.user.id, req.body.collage);
+    if (collage !== undefined) cambios.collage = collage;
 
     // Al CREAR la entrada del día, congelamos las preguntas activas ese día.
     const config = await JournalConfig.findOne({ usuario: req.user.id });
@@ -353,14 +407,34 @@ export const saveJournal = async (req, res) => {
   }
 };
 
-// POST /api/journal/foto  { fecha, imagen (data URI), x, y, w, rot, ar[, hoja] }
-// Sube la foto y la pega en el collage de ese día: en el de la primera hoja o,
-// si viene `hoja`, en el de esa hoja extra. Devuelve la foto creada.
+// Dónde va (o de dónde sale) una foto: la primera hoja del día, una hoja extra
+// o un collage guardado. `datos` trae { fecha, hoja, collage }. Devuelve
+// { error } si lo que llegó no sirve.
+const lugarDeFotos = (usuario, datos) => {
+  const collageId = datos.collage ? String(datos.collage) : "";
+  const hojaId = datos.hoja ? String(datos.hoja) : "";
+  const fecha = String(datos.fecha || "");
+  if (collageId) {
+    if (!esIdHoja(collageId)) return { error: "Collage inválido" };
+    return { Modelo: JournalCollage, filtro: { _id: collageId, usuario }, aparte: true, falta: "Ese collage ya no existe" };
+  }
+  if (!esFecha(fecha)) return { error: "Fecha inválida" };
+  if (hojaId) {
+    if (!esIdHoja(hojaId)) return { error: "Hoja inválida" };
+    return { Modelo: JournalHoja, filtro: { _id: hojaId, usuario, fecha }, aparte: true, falta: "Esa hoja ya no existe" };
+  }
+  // La primera hoja es la entrada del día: si no existe, se crea al pegar la foto.
+  return { Modelo: Journal, filtro: { usuario, fecha }, aparte: false, fecha };
+};
+
+// POST /api/journal/foto  { fecha, imagen (data URI), x, y, w, rot, ar[, hoja | collage] }
+// Sube la foto y la pega en un collage: el de la primera hoja de ese día, el de
+// una hoja extra (`hoja`) o un collage guardado (`collage`). Devuelve la foto creada.
 export const subirFoto = async (req, res) => {
   let url = "";
   try {
-    const fecha = String(req.body.fecha || "");
-    if (!esFecha(fecha)) return res.status(400).json({ error: "Fecha inválida" });
+    const lugar = lugarDeFotos(req.user.id, req.body);
+    if (lugar.error) return res.status(400).json({ error: lugar.error });
 
     const imagen = req.body.imagen;
     if (typeof imagen !== "string" || !/^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(imagen)) {
@@ -370,24 +444,18 @@ export const subirFoto = async (req, res) => {
       return res.status(413).json({ error: "La foto es demasiado pesada" });
     }
 
-    const hojaId = req.body.hoja ? String(req.body.hoja) : "";
-    if (hojaId && !esIdHoja(hojaId)) return res.status(400).json({ error: "Hoja inválida" });
-    const deLaHoja = { _id: hojaId, usuario: req.user.id, fecha };
-
     const [actual, config] = await Promise.all([
-      hojaId
-        ? JournalHoja.findOne(deLaHoja).select(SIN_IMAGENES)
-        : Journal.findOne({ usuario: req.user.id, fecha }).select(SIN_IMAGENES),
-      JournalConfig.findOne({ usuario: req.user.id }),
+      lugar.Modelo.findOne(lugar.filtro).select(SIN_IMAGENES),
+      lugar.aparte ? null : JournalConfig.findOne({ usuario: req.user.id }),
     ]);
-    if (hojaId && !actual) return res.status(404).json({ error: "Esa hoja ya no existe" });
+    if (lugar.aparte && !actual) return res.status(404).json({ error: lugar.falta });
     const fotos = Array.isArray(actual?.fotos) ? actual.fotos : [];
     if (fotos.length >= MAX_FOTOS) {
       return res.status(400).json({ error: `Podés pegar hasta ${MAX_FOTOS} fotos por hoja` });
     }
 
     // Si el almacenamiento no está o rechaza la subida, subirImagen devuelve la
-    // misma imagen y queda guardada dentro de la entrada: la foto nunca se pierde.
+    // misma imagen y queda guardada adentro: la foto nunca se pierde.
     url = await subirImagen(imagen, "journal");
     if (!url) {
       return res.status(400).json({ error: "La imagen no es válida" });
@@ -406,17 +474,17 @@ export const subirFoto = async (req, res) => {
       leyenda: "",
     });
 
-    if (hojaId) {
-      const hoja = await JournalHoja.findOneAndUpdate(deLaHoja, { $push: { fotos: foto }, $inc: { nFotos: 1 } });
-      if (!hoja) {
-        // La hoja se borró mientras subía la foto.
+    if (lugar.aparte) {
+      const quedo = await lugar.Modelo.findOneAndUpdate(lugar.filtro, { $push: { fotos: foto }, $inc: { nFotos: 1 } });
+      if (!quedo) {
+        // Se borró mientras subía la foto.
         await borrarImagen(url);
-        return res.status(404).json({ error: "Esa hoja ya no existe" });
+        return res.status(404).json({ error: lugar.falta });
       }
     } else {
       await Journal.findOneAndUpdate(
-        { usuario: req.user.id, fecha },
-        { $push: { fotos: foto }, $setOnInsert: alCrearEntrada(req.user.id, fecha, config) },
+        lugar.filtro,
+        { $push: { fotos: foto }, $setOnInsert: alCrearEntrada(req.user.id, lugar.fecha, config) },
         { upsert: true }
       );
     }
@@ -428,29 +496,22 @@ export const subirFoto = async (req, res) => {
   }
 };
 
-// DELETE /api/journal/foto/:fecha/:id[?hoja=ID]  Saca la foto (de la primera
-// hoja o de la hoja extra indicada) y la borra del almacenamiento.
+// DELETE /api/journal/foto/:fecha/:id[?hoja=ID | ?collage=ID]  Saca la foto (de
+// la primera hoja, de la hoja extra o del collage guardado indicado) y la borra
+// del almacenamiento.
 export const quitarFoto = async (req, res) => {
   try {
-    const fecha = String(req.params.fecha || "");
     const id = String(req.params.id || "").slice(0, 40);
-    if (!esFecha(fecha) || !id) return res.status(400).json({ error: "Datos inválidos" });
+    const lugar = lugarDeFotos(req.user.id, { fecha: req.params.fecha, hoja: req.query.hoja, collage: req.query.collage });
+    if (lugar.error || !id) return res.status(400).json({ error: lugar.error || "Datos inválidos" });
 
-    const hojaId = req.query.hoja ? String(req.query.hoja) : "";
-    if (hojaId && !esIdHoja(hojaId)) return res.status(400).json({ error: "Hoja inválida" });
-
-    // Devuelve la entrada como estaba ANTES de sacarla: de ahí sale la URL.
-    const previa = hojaId
-      ? await JournalHoja.findOneAndUpdate(
-          { _id: hojaId, usuario: req.user.id, fecha, "fotos.id": id },
-          { $pull: { fotos: { id } }, $inc: { nFotos: -1 } }
-        )
-      : await Journal.findOneAndUpdate(
-          { usuario: req.user.id, fecha, "fotos.id": id },
-          { $pull: { fotos: { id } } }
-        );
+    // Devuelve el documento como estaba ANTES de sacarla: de ahí sale la URL.
+    const previa = await lugar.Modelo.findOneAndUpdate(
+      { ...lugar.filtro, "fotos.id": id },
+      { $pull: { fotos: { id } }, ...(lugar.aparte ? { $inc: { nFotos: -1 } } : {}) }
+    );
     const foto = Array.isArray(previa?.fotos) ? previa.fotos.find((f) => f.id === id) : null;
-    if (foto?.url) await borrarImagen(foto.url);
+    if (foto?.url) await borrarSiNadieLaUsa(req.user.id, foto.url);
     return res.status(200).json({ ok: true });
   } catch (error) {
     return res.status(500).json({ error: "No se pudo quitar la foto" });
@@ -507,7 +568,7 @@ export const getHoja = async (req, res) => {
   }
 };
 
-// PUT /api/journal/hoja/:fecha/:id  { texto, fotos }
+// PUT /api/journal/hoja/:fecha/:id  { texto, fotos, collage }
 // Guarda lo escrito y/o dónde quedó cada foto (igual que en la primera hoja:
 // por acá las fotos solo se mueven, no se agregan ni se quitan).
 export const saveHoja = async (req, res) => {
@@ -520,6 +581,8 @@ export const saveHoja = async (req, res) => {
       set.texto = req.body.texto.slice(0, MAX_LIBRE);
       set.conTexto = Boolean(set.texto.trim());
     }
+    const collage = await eleccionDeCollage(req.user.id, req.body.collage);
+    if (collage !== undefined) set.collage = collage;
     const hoja = Object.keys(set).length
       ? await JournalHoja.findOneAndUpdate(filtro, { $set: set }).select("_id")
       : await JournalHoja.findOne(filtro).select("_id");
@@ -547,7 +610,7 @@ export const borrarHoja = async (req, res) => {
     if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
     const hoja = await JournalHoja.findOneAndDelete(filtro);
     for (const foto of Array.isArray(hoja?.fotos) ? hoja.fotos : []) {
-      if (foto?.url) await borrarImagen(foto.url);
+      if (foto?.url) await borrarSiNadieLaUsa(req.user.id, foto.url);
     }
     return res.status(200).json({ ok: true, ...(await listado(req.user.id, filtro.fecha)) });
   } catch (error) {
@@ -573,5 +636,191 @@ export const textosHojas = async (req, res) => {
     return res.status(200).json({ hojas });
   } catch (error) {
     return res.status(500).json({ error: "No se pudieron leer las hojas" });
+  }
+};
+
+// ---- Collages guardados: fotos con nombre que se repiten en los días que se quiera ----
+
+// Filtro de un collage del usuario, o null si el id no sirve.
+const filtroCollage = (req) => {
+  const id = String(req.params.id || "");
+  return esIdHoja(id) ? { _id: id, usuario: req.user.id } : null;
+};
+
+// POST /api/journal/collages  { nombre, fecha[, hoja] }
+// Guarda como collage las fotos propias de esa hoja (las saca de la hoja: pasan
+// a vivir en el collage) y deja la hoja mostrándolo. Si la hoja no tiene fotos,
+// el collage nace vacío.
+export const crearCollage = async (req, res) => {
+  try {
+    const nombre = nombreLimpio(req.body.nombre);
+    if (!nombre) return res.status(400).json({ error: "Ponele un nombre al collage" });
+    const lugar = lugarDeFotos(req.user.id, { fecha: req.body.fecha, hoja: req.body.hoja });
+    if (lugar.error) return res.status(400).json({ error: lugar.error });
+
+    const [cuantos, config] = await Promise.all([
+      JournalCollage.countDocuments({ usuario: req.user.id }),
+      lugar.aparte ? null : JournalConfig.findOne({ usuario: req.user.id }),
+    ]);
+    if (cuantos >= MAX_COLLAGES) {
+      return res.status(400).json({ error: `Podés guardar hasta ${MAX_COLLAGES} collages` });
+    }
+
+    // Saca las fotos de la hoja en un solo paso (devuelve cómo estaba antes):
+    // así una foto que se esté subiendo justo ahora no se pierde en el camino.
+    const previa = lugar.aparte
+      ? await lugar.Modelo.findOneAndUpdate(lugar.filtro, { $set: { fotos: [], nFotos: 0 } })
+      : await Journal.findOneAndUpdate(
+          lugar.filtro,
+          { $set: { fotos: [] }, $setOnInsert: alCrearEntrada(req.user.id, lugar.fecha, config) },
+          { upsert: true }
+        );
+    if (lugar.aparte && !previa) return res.status(404).json({ error: lugar.falta });
+
+    const fotos = (Array.isArray(previa?.fotos) ? previa.fotos : []).map(serializeFoto);
+    let collage;
+    try {
+      collage = await JournalCollage.create({ usuario: req.user.id, nombre, fotos, nFotos: fotos.length });
+    } catch (error) {
+      // No se pudo guardar: las fotos vuelven a su hoja.
+      if (fotos.length) {
+        await lugar.Modelo.findOneAndUpdate(lugar.filtro, {
+          $push: { fotos: { $each: fotos } },
+          ...(lugar.aparte ? { $inc: { nFotos: fotos.length } } : {}),
+        });
+      }
+      throw error;
+    }
+    const id = String(collage._id);
+    await lugar.Modelo.findOneAndUpdate(lugar.filtro, { $set: { collage: id } });
+    return res.status(201).json({ collage: serializeCollage({ _id: id, nombre, nFotos: fotos.length, fotos }, true) });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo guardar el collage" });
+  }
+};
+
+// GET /api/journal/collages/:id  El collage completo, con sus fotos.
+export const getCollage = async (req, res) => {
+  try {
+    const filtro = filtroCollage(req);
+    if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
+    const collage = await JournalCollage.findOne(filtro);
+    if (!collage) return res.status(404).json({ error: "Ese collage ya no existe" });
+    return res.status(200).json({ collage: serializeCollage(collage, true) });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo abrir el collage" });
+  }
+};
+
+// PUT /api/journal/collages/:id  { nombre, fotos }
+// Cambia el nombre y/o dónde quedó cada foto (solo se mueven: agregar y quitar
+// van por las rutas de fotos).
+export const saveCollage = async (req, res) => {
+  try {
+    const filtro = filtroCollage(req);
+    if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
+
+    const set = {};
+    if (typeof req.body.nombre === "string") {
+      const nombre = nombreLimpio(req.body.nombre);
+      if (!nombre) return res.status(400).json({ error: "Ponele un nombre al collage" });
+      set.nombre = nombre;
+    }
+    const collage = Object.keys(set).length
+      ? await JournalCollage.findOneAndUpdate(filtro, { $set: set }).select("_id")
+      : await JournalCollage.findOne(filtro).select("_id");
+    if (!collage) return res.status(404).json({ error: "Ese collage ya no existe" });
+
+    const movidas = movidasDe(req.body.fotos);
+    if (movidas.length) {
+      await JournalCollage.bulkWrite(
+        movidas.map((f) => ({
+          updateOne: { filter: { ...filtro, "fotos.id": f.id }, update: { $set: f.set } },
+        })),
+        { ordered: false }
+      );
+    }
+    return res.status(200).json({ ok: true, ...(set.nombre ? { nombre: set.nombre } : {}) });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo guardar el collage" });
+  }
+};
+
+// POST /api/journal/collages/:id/duplicar  { nombre }
+// Copia el collage con otro nombre. Las imágenes no se suben de nuevo: las dos
+// copias usan las mismas (ver borrarSiNadieLaUsa).
+export const duplicarCollage = async (req, res) => {
+  try {
+    const filtro = filtroCollage(req);
+    const nombre = nombreLimpio(req.body.nombre);
+    if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
+    if (!nombre) return res.status(400).json({ error: "Ponele un nombre al collage" });
+
+    const [cuantos, original] = await Promise.all([
+      JournalCollage.countDocuments({ usuario: req.user.id }),
+      JournalCollage.findOne(filtro),
+    ]);
+    if (!original) return res.status(404).json({ error: "Ese collage ya no existe" });
+    if (cuantos >= MAX_COLLAGES) {
+      return res.status(400).json({ error: `Podés guardar hasta ${MAX_COLLAGES} collages` });
+    }
+    // Cada foto de la copia lleva su propio id: son fotos distintas que se
+    // mueven por separado, aunque muestren la misma imagen.
+    const fotos = (Array.isArray(original.fotos) ? original.fotos : [])
+      .slice(0, MAX_FOTOS)
+      .map((f) => ({ ...serializeFoto(f), id: nuevoIdFoto() }));
+    const copia = await JournalCollage.create({ usuario: req.user.id, nombre, fotos, nFotos: fotos.length });
+    return res
+      .status(201)
+      .json({ collage: serializeCollage({ _id: String(copia._id), nombre, nFotos: fotos.length, fotos }, true) });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo duplicar el collage" });
+  }
+};
+
+// DELETE /api/journal/collages/:id  Borra el collage y sus imágenes. Las hojas
+// que lo mostraban vuelven a sus fotos propias, y si era el fijado deja de serlo.
+export const borrarCollage = async (req, res) => {
+  try {
+    const filtro = filtroCollage(req);
+    if (!filtro) return res.status(400).json({ error: "Datos inválidos" });
+    const collage = await JournalCollage.findOneAndDelete(filtro);
+    if (collage) {
+      const id = String(collage._id);
+      await Promise.all([
+        Journal.updateMany({ usuario: req.user.id, collage: id }, { $set: { collage: "propio" } }),
+        JournalHoja.updateMany({ usuario: req.user.id, collage: id }, { $set: { collage: "propio" } }),
+        JournalConfig.updateOne({ usuario: req.user.id, collageFijado: id }, { $set: { collageFijado: null } }),
+      ]);
+      for (const foto of Array.isArray(collage.fotos) ? collage.fotos : []) {
+        if (foto?.url) await borrarSiNadieLaUsa(req.user.id, foto.url);
+      }
+    }
+    return res.status(200).json({ ok: true });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo borrar el collage" });
+  }
+};
+
+// PUT /api/journal/collages/fijado  { id }
+// Fija un collage (aparece solo en los días y hojas sin fotos propias) o, con
+// id vacío, deja de fijar.
+export const fijarCollage = async (req, res) => {
+  try {
+    const id = req.body.id ? String(req.body.id) : "";
+    if (id) {
+      if (!esIdHoja(id)) return res.status(400).json({ error: "Datos inválidos" });
+      if (!(await JournalCollage.exists({ _id: id, usuario: req.user.id }))) {
+        return res.status(404).json({ error: "Ese collage ya no existe" });
+      }
+    }
+    await JournalConfig.findOneAndUpdate(
+      { usuario: req.user.id },
+      { $set: { collageFijado: id || null }, $setOnInsert: { usuario: req.user.id } },
+      { upsert: true }
+    );
+    return res.status(200).json({ fijado: id });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo fijar el collage" });
   }
 };

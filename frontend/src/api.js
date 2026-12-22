@@ -178,12 +178,18 @@ export const journalService = {
   save: (data) => api.put("/api/journal", data),
   savePreguntas: (data) => api.put("/api/journal/preguntas", data),
   // Fotos del collage: { fecha, imagen (data URI), ar, x, y, w, rot } → { foto }
-  // Con `hoja` (id de una hoja extra) la foto va al collage de esa hoja.
+  // Con `hoja` (id de una hoja extra) la foto va al collage de esa hoja; con
+  // `collage` (id de un collage guardado), a ese collage.
   subirFoto: (data) => api.post("/api/journal/foto", data),
-  quitarFoto: (fecha, id, hoja) =>
-    api.delete(
-      `/api/journal/foto/${fecha}/${encodeURIComponent(id)}${hoja ? `?hoja=${encodeURIComponent(hoja)}` : ""}`
-    ),
+  // `donde` dice de dónde sale: { hoja } o { collage }; vacío = la primera hoja.
+  quitarFoto: (fecha, id, donde = {}) => {
+    const param = donde.collage
+      ? `?collage=${encodeURIComponent(donde.collage)}`
+      : donde.hoja
+        ? `?hoja=${encodeURIComponent(donde.hoja)}`
+        : "";
+    return api.delete(`/api/journal/foto/${fecha}/${encodeURIComponent(id)}${param}`);
+  },
   // Hojas extra del día: páginas en blanco, cada una con su collage.
   crearHoja: (data) => api.post("/api/journal/hoja", data),
   getHoja: (fecha, id) => api.get(`/api/journal/hoja/${fecha}/${encodeURIComponent(id)}`),
@@ -191,6 +197,15 @@ export const journalService = {
   borrarHoja: (fecha, id) => api.delete(`/api/journal/hoja/${fecha}/${encodeURIComponent(id)}`),
   // Lo escrito en todas las hojas extra (para exportar)
   textosHojas: () => api.get("/api/journal/hojas"),
+  // Collages guardados: fotos con nombre que se pueden mostrar en cualquier día.
+  // crearCollage({ nombre, fecha[, hoja] }) guarda las fotos propias de esa hoja.
+  crearCollage: (data) => api.post("/api/journal/collages", data),
+  getCollage: (id) => api.get(`/api/journal/collages/${encodeURIComponent(id)}`),
+  guardarCollage: (id, data) => api.put(`/api/journal/collages/${encodeURIComponent(id)}`, data),
+  duplicarCollage: (id, data) => api.post(`/api/journal/collages/${encodeURIComponent(id)}/duplicar`, data),
+  borrarCollage: (id) => api.delete(`/api/journal/collages/${encodeURIComponent(id)}`),
+  // id vacío = dejar de fijar
+  fijarCollage: (id) => api.put("/api/journal/collages/fijado", { id }),
 };
 
 export const saludService = {

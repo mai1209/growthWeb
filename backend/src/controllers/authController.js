@@ -13,6 +13,7 @@ import Gym from "../models/gymModel.js";
 import JournalConfig from "../models/journalConfigModel.js";
 import Journal from "../models/journalModel.js";
 import JournalHoja from "../models/journalHojaModel.js";
+import JournalCollage from "../models/journalCollageModel.js";
 import Meta from "../models/metaModel.js";
 import Project from "../models/projectModel.js";
 import Salud from "../models/saludModel.js";
@@ -517,6 +518,7 @@ export const deleteAccount = async (req, res) => {
     await Gym.deleteMany({ usuario: userId });
     await Journal.deleteMany({ usuario: userId });
     await JournalHoja.deleteMany({ usuario: userId });
+    await JournalCollage.deleteMany({ usuario: userId });
     await JournalConfig.deleteMany({ usuario: userId });
     await Afirmacion.deleteMany({ usuario: userId });
 

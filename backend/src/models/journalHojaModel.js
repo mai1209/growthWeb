@@ -18,6 +18,10 @@ const journalHojaSchema = new mongoose.Schema(
     // tener que leer el texto ni las fotos.
     conTexto: { type: Boolean, default: false },
     nFotos: { type: Number, default: 0 },
+    // Qué collage muestra esta hoja (igual que en journalModel): "" = sin elegir (si no tiene fotos propias
+    // muestra el collage fijado, si hay uno), "propio" = sus propias fotos, o el
+    // id de un collage guardado. Las fotos propias no se pierden al elegir otro.
+    collage: { type: String, default: "" },
     // Mismo formato que las fotos de la entrada (ver journalModel).
     fotos: {
       type: [

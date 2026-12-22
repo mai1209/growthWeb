@@ -18,6 +18,9 @@
   border: 1px dashed var(--j-linea, rgba(240, 228, 210, 0.2));
   border-radius: 10px;
   overflow: hidden;
+  /* Las fotos se apilan entre ellas, sin pasar por arriba de lo de afuera
+     (un menú abierto en la cabecera, por ejemplo). */
+  isolation: isolate;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 

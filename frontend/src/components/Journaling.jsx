@@ -6,15 +6,18 @@ import {
   FiChevronDown,
   FiChevronLeft,
   FiChevronRight,
+  FiCopy,
   FiDownload,
   FiEdit2,
   FiGrid,
+  FiHelpCircle,
+  FiImage,
   FiPlus,
   FiShare2,
   FiTrash2,
   FiX,
 } from "react-icons/fi";
-import { FiHelpCircle } from "react-icons/fi";
+import { TbPin, TbPinFilled } from "react-icons/tb";
 import { journalService } from "../api";
 import { prepararFoto } from "../utils/fotoJournal";
 import JournalAyuda from "./JournalAyuda";
@@ -172,7 +175,7 @@ const PLANTILLAS = [
 // Color de cada nivel de ánimo (rojo → verde) para el gráfico y el calendario.
 const ANIMO_COLORS = { 1: "#e5484d", 2: "#e58a3a", 3: "#c9a23a", 4: "#8fbf3f", 5: "#14d95f" };
 
-const ENTRADA_VACIA = { animo: 0, gratitud: "", mejor: "", distinto: "", libre: "", preguntas: {}, extras: [], fotos: [] };
+const ENTRADA_VACIA = { animo: 0, gratitud: "", mejor: "", distinto: "", libre: "", collage: "", preguntas: {}, extras: [], fotos: [] };
 
 let extraSeq = 0;
 const nuevoId = () => `x${Date.now().toString(36)}${(extraSeq++).toString(36)}`;
@@ -288,6 +291,15 @@ function Journaling() {
   const [hojas, setHojas] = useState([]);
   const [hojaId, setHojaId] = useState("");
   const [hojaOcupada, setHojaOcupada] = useState(false); // agregando o borrando una
+  // Collages guardados: fotos con nombre que se arman una vez y se muestran en
+  // los días que se quiera. Cada hoja guarda solo cuál usa (`collage`); el
+  // fijado es el que aparece solo en las hojas que no tienen fotos propias.
+  const [colecciones, setColecciones] = useState([]); // [{ id, nombre, nFotos }]
+  const [fijado, setFijado] = useState("");
+  const [fotosCollage, setFotosCollage] = useState({}); // id → fotos (se piden al mostrarlo)
+  const [collageMenu, setCollageMenu] = useState(false);
+  const [nombrando, setNombrando] = useState(null); // { modo: "nuevo" | "renombrar" | "duplicar", valor }
+  const [collageOcupado, setCollageOcupado] = useState(false);
   const guardadoRef = useRef(null);
   // Día cuyos datos ya llegaron del servidor. Hasta entonces el collage queda
   // quieto: así nunca se mezclan las fotos de un día con las de otro.
@@ -302,6 +314,31 @@ function Journaling() {
   const numeroHoja = hojaActiva ? hojasDia.indexOf(hojaActiva) + 2 : 1;
   const hojasEscritas = hojasDia.filter(hojaConAlgo).length;
 
+  // Qué muestra el collage de la hoja que se está viendo.
+  const hojaVista = hojaActiva || entrada;
+  const fotosPropias = hojaActiva
+    ? Array.isArray(hojaActiva.fotos)
+      ? hojaActiva.fotos.length
+      : Number(hojaActiva.nFotos) || 0
+    : (entrada.fotos || []).length;
+  const existeCollage = (id) => Boolean(id) && colecciones.some((c) => c.id === id);
+  // Lo que eligió esta hoja: "" (nada), "propio" (sus fotos) o un collage guardado.
+  const eleccion = diaCargado ? String(hojaVista.collage || "") : "";
+  // El collage guardado que se ve, si se ve uno: el elegido o, si la hoja no
+  // eligió nada y no tiene fotos propias, el fijado.
+  const collageId = !diaCargado
+    ? ""
+    : eleccion && eleccion !== "propio"
+      ? existeCollage(eleccion)
+        ? eleccion
+        : ""
+      : eleccion === "" && fotosPropias === 0 && existeCollage(fijado)
+        ? fijado
+        : "";
+  const collageVisto = colecciones.find((c) => c.id === collageId) || null;
+  // Se ve solo porque está fijado (la hoja todavía no eligió nada).
+  const porFijado = Boolean(collageId) && eleccion === "";
+
   const aplicar = useCallback((data) => {
     setEntrada(data?.hoy ? { ...ENTRADA_VACIA, ...data.hoy } : ENTRADA_VACIA);
     setHistorial(Array.isArray(data?.entradas) ? data.entradas : []);
@@ -309,6 +346,8 @@ function Journaling() {
     if (data?.preguntas) setPreguntas({ ...PREGUNTAS_DEFAULT, ...data.preguntas });
     setExtras(Array.isArray(data?.extras) ? data.extras : []);
     setHojas(Array.isArray(data?.hojas) ? data.hojas : []);
+    setColecciones(Array.isArray(data?.collages) ? data.collages : []);
+    setFijado(String(data?.fijado || ""));
   }, []);
 
   useEffect(() => {
@@ -350,6 +389,30 @@ function Journaling() {
     };
   }, [faltanFotos, fecha, hojaId]);
 
+  // Las fotos de un collage guardado se piden la primera vez que se muestra.
+  const faltaCollage = Boolean(collageId) && !fotosCollage[collageId];
+  useEffect(() => {
+    if (!faltaCollage) return undefined;
+    let vigente = true;
+    journalService
+      .getCollage(collageId)
+      .then(({ data }) => {
+        if (!vigente) return;
+        const fotos = Array.isArray(data?.collage?.fotos) ? data.collage.fotos : [];
+        setFotosCollage((prev) => (prev[collageId] ? prev : { ...prev, [collageId]: fotos }));
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [faltaCollage, collageId]);
+
+  // Al cambiar de día o de hoja se cierra el menú de collages.
+  useEffect(() => {
+    setCollageMenu(false);
+    setNombrando(null);
+  }, [fecha, hojaId]);
+
   // Si la pestaña cruza la medianoche, quien estaba en "hoy" pasa al día nuevo.
   // Quien está mirando otro día se queda donde está: volver a la ventana (o
   // cerrar un cartel de confirmación) no tiene que sacarlo de ahí.
@@ -378,17 +441,21 @@ function Journaling() {
 
   // Autoguardado PARCIAL: se mandan solo los campos tocados en esta sesión.
   // Así un estado viejo o vacío jamás puede pisar lo que ya está guardado.
-  // La primera hoja y cada hoja extra llevan su propia lista de pendientes.
+  // La primera hoja, cada hoja extra y cada collage guardado llevan su propia
+  // lista de pendientes.
   const pendienteRef = useRef({});
   const pendHojasRef = useRef({});
+  const pendCollagesRef = useRef({});
 
   // Manda todo lo pendiente del día. Devuelve la última respuesta (historial y
   // racha al día) o null si no había nada o no se pudo.
   const enviarPendiente = useCallback(async () => {
     const cambios = { ...pendienteRef.current };
     const deHojas = { ...pendHojasRef.current };
+    const deCollages = { ...pendCollagesRef.current };
     pendienteRef.current = {};
     pendHojasRef.current = {};
+    pendCollagesRef.current = {};
     let ultima = null;
     if (Object.keys(cambios).length) {
       try {
@@ -408,13 +475,23 @@ function Journaling() {
         }
       }
     }
+    // Los collages guardados no son de ningún día: su respuesta no trae historial.
+    for (const id of Object.keys(deCollages)) {
+      try {
+        await journalService.guardarCollage(id, deCollages[id]);
+      } catch (error) {
+        if (error?.response?.status !== 404) {
+          pendCollagesRef.current[id] = { ...deCollages[id], ...(pendCollagesRef.current[id] || {}) };
+        }
+      }
+    }
     return ultima;
   }, [fecha]);
 
   const guardarDiferido = useCallback(() => {
     if (guardadoRef.current) clearTimeout(guardadoRef.current);
     guardadoRef.current = setTimeout(async () => {
-      if (!Object.keys(pendienteRef.current).length && !Object.keys(pendHojasRef.current).length) return;
+      if (![pendienteRef, pendHojasRef, pendCollagesRef].some((r) => Object.keys(r.current).length)) return;
       setGuardando(true);
       try {
         const data = await enviarPendiente();
@@ -431,19 +508,29 @@ function Journaling() {
   useEffect(() => () => guardadoRef.current && clearTimeout(guardadoRef.current), []);
 
   const editar = (campo, valor) => {
-    pendienteRef.current[campo] = valor;
-    setEntrada((prev) => ({ ...prev, [campo]: valor }));
+    // Al escribir en una hoja que muestra el collage fijado, ese collage queda
+    // anotado en la hoja: si después se fija otro, este día no cambia.
+    const sello = campo !== "collage" && !hojaActiva && porFijado ? { collage: collageId } : {};
+    Object.assign(pendienteRef.current, sello, { [campo]: valor });
+    setEntrada((prev) => ({ ...prev, ...sello, [campo]: valor }));
     guardarDiferido();
   };
 
-  // Lo mismo para una hoja extra: `cambios` trae el texto y/o sus fotos.
+  // Lo mismo para una hoja extra: `cambios` trae el texto, sus fotos y/o qué
+  // collage muestra.
   const editarHoja = (id, cambios) => {
+    const sello =
+      "texto" in cambios && !("collage" in cambios) && hojaActiva?.id === id && porFijado
+        ? { collage: collageId }
+        : {};
+    const todo = { ...sello, ...cambios };
     pendHojasRef.current[id] = {
       ...(pendHojasRef.current[id] || {}),
-      ...("texto" in cambios ? { texto: cambios.texto } : {}),
-      ...("fotos" in cambios ? { fotos: soloLugar(cambios.fotos) } : {}),
+      ...("texto" in todo ? { texto: todo.texto } : {}),
+      ...("fotos" in todo ? { fotos: soloLugar(todo.fotos) } : {}),
+      ...("collage" in todo ? { collage: todo.collage } : {}),
     };
-    setHojas((prev) => prev.map((h) => (h.id === id ? { ...h, ...cambios } : h)));
+    setHojas((prev) => prev.map((h) => (h.id === id ? { ...h, ...todo } : h)));
     guardarDiferido();
   };
 
@@ -462,10 +549,16 @@ function Journaling() {
     }
   };
 
-  /* ---- Fotos del collage (el de la hoja que se está viendo) ---- */
+  /* ---- Fotos del collage que se está viendo: el propio de la hoja o uno guardado ---- */
   // Mover, agrandar, girar o escribirle algo a una foto: va por el autoguardado.
   // Al servidor viaja solo dónde quedó cada una, nunca la imagen.
   const cambiarFotos = (lista) => {
+    if (collageId) {
+      pendCollagesRef.current[collageId] = { ...(pendCollagesRef.current[collageId] || {}), fotos: soloLugar(lista) };
+      setFotosCollage((prev) => ({ ...prev, [collageId]: lista }));
+      guardarDiferido();
+      return;
+    }
     if (hojaActiva) {
       editarHoja(hojaActiva.id, { fotos: lista });
       return;
@@ -475,10 +568,16 @@ function Journaling() {
     guardarDiferido();
   };
 
-  // Sube una foto y la pega en la hoja activa. Queda guardada ahí aunque
+  // Cambia la lista de fotos de un collage guardado (ya cargado).
+  const enCollage = (id, cambio) => {
+    setFotosCollage((prev) => ({ ...prev, [id]: cambio(prev[id] || []) }));
+  };
+
+  // Sube una foto y la pega en el collage activo. Queda guardada ahí aunque
   // mientras tanto se haya pasado a otra hoja o a otro día.
   const agregarFoto = async (archivo, lugarPara) => {
     const dia = fecha;
+    const guardado = collageId;
     const hoja = hojaActiva ? hojaActiva.id : "";
     let lista;
     try {
@@ -490,7 +589,7 @@ function Journaling() {
     try {
       ({ data } = await journalService.subirFoto({
         fecha: dia,
-        ...(hoja ? { hoja } : {}),
+        ...(guardado ? { collage: guardado } : hoja ? { hoja } : {}),
         imagen: lista.imagen,
         ar: lista.ar,
         ...lugarPara(lista.ar),
@@ -499,8 +598,14 @@ function Journaling() {
       throw new Error(error?.response?.data?.error || "No se pudo subir la foto. Probá de nuevo.");
     }
     const foto = data?.foto;
-    if (!foto || fechaRef.current !== dia) return;
+    if (!foto) return;
     const con = (fotos) => ((fotos || []).some((f) => f.id === foto.id) ? fotos : [...(fotos || []), foto]);
+    if (guardado) {
+      // Un collage guardado no es de ningún día: se actualiza estés donde estés.
+      enCollage(guardado, con);
+      return;
+    }
+    if (fechaRef.current !== dia) return;
     if (hoja) {
       setHojas((prev) =>
         prev.map((h) => {
@@ -516,9 +621,26 @@ function Journaling() {
 
   const quitarFoto = async (id) => {
     const dia = fecha;
+    const guardado = collageId;
     const hoja = hojaActiva ? hojaActiva.id : "";
-    const foto = ((hojaActiva ? hojaActiva.fotos : entrada.fotos) || []).find((f) => f.id === id);
     const sin = (lista) => (lista || []).filter((f) => f.id !== id);
+
+    if (guardado) {
+      const foto = (fotosCollage[guardado] || []).find((f) => f.id === id);
+      enCollage(guardado, sin);
+      const pendiente = pendCollagesRef.current[guardado];
+      if (Array.isArray(pendiente?.fotos)) pendiente.fotos = sin(pendiente.fotos);
+      try {
+        await journalService.quitarFoto(dia, id, { collage: guardado });
+      } catch (error) {
+        // No se pudo: vuelve a su lugar.
+        if (foto) enCollage(guardado, (lista) => [...sin(lista), foto]);
+        throw error;
+      }
+      return;
+    }
+
+    const foto = ((hojaActiva ? hojaActiva.fotos : entrada.fotos) || []).find((f) => f.id === id);
     // Pone la lista de fotos de esa hoja como diga `cambio`.
     const enSuHoja = (cambio) => {
       if (hoja) {
@@ -533,15 +655,148 @@ function Journaling() {
         setEntrada((prev) => ({ ...prev, fotos: cambio(prev.fotos) }));
       }
     };
+    // Si hay un collage fijado y esta hoja todavía no eligió nada, queda anotado
+    // que usa sus propias fotos: así, al sacar la última, no salta al fijado.
+    if (!eleccion && existeCollage(fijado)) {
+      if (hoja) editarHoja(hoja, { collage: "propio" });
+      else editar("collage", "propio");
+    }
     enSuHoja(sin);
     const pendiente = hoja ? pendHojasRef.current[hoja] : pendienteRef.current;
     if (Array.isArray(pendiente?.fotos)) pendiente.fotos = sin(pendiente.fotos);
     try {
-      await journalService.quitarFoto(dia, id, hoja);
+      await journalService.quitarFoto(dia, id, hoja ? { hoja } : {});
     } catch (error) {
       // No se pudo: vuelve a su lugar.
       if (foto && fechaRef.current === dia) enSuHoja((lista) => [...sin(lista), foto]);
       throw error;
+    }
+  };
+
+  /* ---- Collages guardados ---- */
+  // Esta hoja pasa a mostrar sus propias fotos ("propio") o un collage guardado.
+  const elegirCollage = (valor) => {
+    setCollageMenu(false);
+    setNombrando(null);
+    if (hojaActiva) editarHoja(hojaActiva.id, { collage: valor });
+    else editar("collage", valor);
+  };
+
+  const avisarCollage = (error, respaldo) => window.alert(error?.response?.data?.error || respaldo);
+
+  // Fija el collage que se está viendo (aparece solo en los días y hojas sin
+  // fotos propias) o deja de fijarlo.
+  const alternarFijado = async () => {
+    if (!collageVisto || collageOcupado) return;
+    const id = collageVisto.id;
+    const soltar = fijado === id;
+    setCollageOcupado(true);
+    try {
+      // Al dejar de fijarlo, la hoja que se está viendo lo conserva: para
+      // sacarlo de acá está «Fotos solo de esta hoja».
+      if (soltar && porFijado) elegirCollage(id);
+      await journalService.fijarCollage(soltar ? "" : id);
+      setFijado(soltar ? "" : id);
+    } catch (error) {
+      avisarCollage(error, "No se pudo cambiar el collage fijado. Probá de nuevo.");
+    } finally {
+      setCollageOcupado(false);
+    }
+  };
+
+  // Guarda con nombre las fotos propias de la hoja que se está viendo: pasan a
+  // vivir en el collage nuevo y la hoja queda mostrándolo.
+  const guardarComoCollage = async (nombre) => {
+    const dia = fecha;
+    const hoja = hojaActiva ? hojaActiva.id : "";
+    await flushGuardado(); // que viaje primero dónde quedó cada foto
+    const { data } = await journalService.crearCollage({ nombre, fecha: dia, ...(hoja ? { hoja } : {}) });
+    const nuevo = data?.collage;
+    if (!nuevo) return "";
+    const fotos = Array.isArray(nuevo.fotos) ? nuevo.fotos : [];
+    setColecciones((prev) => [...prev, { id: nuevo.id, nombre: nuevo.nombre, nFotos: fotos.length }]);
+    setFotosCollage((prev) => ({ ...prev, [nuevo.id]: fotos }));
+    if (fechaRef.current !== dia) return nuevo.id;
+    if (hoja) {
+      setHojas((prev) => prev.map((h) => (h.id === hoja ? { ...h, collage: nuevo.id, fotos: [], nFotos: 0 } : h)));
+    } else {
+      setEntrada((prev) => ({ ...prev, collage: nuevo.id, fotos: [] }));
+    }
+    return nuevo.id;
+  };
+
+  // Aplica el nombre escrito en el menú, según para qué se pidió.
+  const confirmarNombre = async () => {
+    const nombre = String(nombrando?.valor || "").trim();
+    if (!nombrando || !nombre || collageOcupado) return;
+    const { modo } = nombrando;
+    const id = collageVisto?.id;
+    setCollageOcupado(true);
+    try {
+      if (modo === "nuevo") {
+        const nuevoId = await guardarComoCollage(nombre);
+        // Se pidió desde «Fijar»: además de guardarlo, queda fijado.
+        if (nuevoId && nombrando.fijar) {
+          await journalService.fijarCollage(nuevoId);
+          setFijado(nuevoId);
+        }
+      } else if (modo === "renombrar" && id) {
+        const { data } = await journalService.guardarCollage(id, { nombre });
+        setColecciones((prev) => prev.map((c) => (c.id === id ? { ...c, nombre: data?.nombre || nombre } : c)));
+      } else if (modo === "duplicar" && id) {
+        await flushGuardado(); // la copia sale con las fotos donde están ahora
+        const { data } = await journalService.duplicarCollage(id, { nombre });
+        const copia = data?.collage;
+        if (copia) {
+          const fotos = Array.isArray(copia.fotos) ? copia.fotos : [];
+          setColecciones((prev) => [...prev, { id: copia.id, nombre: copia.nombre, nFotos: fotos.length }]);
+          setFotosCollage((prev) => ({ ...prev, [copia.id]: fotos }));
+          // La copia es para cambiarla: esta hoja pasa a mostrarla.
+          if (hojaActiva) editarHoja(hojaActiva.id, { collage: copia.id });
+          else editar("collage", copia.id);
+        }
+      }
+      setNombrando(null);
+      setCollageMenu(false);
+    } catch (error) {
+      avisarCollage(error, "No se pudo guardar el collage. Probá de nuevo.");
+    } finally {
+      setCollageOcupado(false);
+    }
+  };
+
+  // Borra el collage guardado que se está viendo, con sus fotos.
+  const borrarCollage = async () => {
+    if (!collageVisto || collageOcupado) return;
+    const { id, nombre } = collageVisto;
+    if (
+      !window.confirm(
+        `¿Borrar el collage «${nombre}»? Se borran sus fotos y deja de verse en todos los días que lo usan.`
+      )
+    ) {
+      return;
+    }
+    setCollageOcupado(true);
+    delete pendCollagesRef.current[id];
+    try {
+      await journalService.borrarCollage(id);
+      // Como en el servidor: quien lo mostraba vuelve a sus propias fotos.
+      const soltar = (x) => (x.collage === id ? { ...x, collage: "propio" } : x);
+      setEntrada(soltar);
+      setHojas((prev) => prev.map(soltar));
+      setColecciones((prev) => prev.filter((c) => c.id !== id));
+      setFotosCollage((prev) => {
+        const resto = { ...prev };
+        delete resto[id];
+        return resto;
+      });
+      setFijado((prev) => (prev === id ? "" : prev));
+      setCollageMenu(false);
+      setNombrando(null);
+    } catch (error) {
+      avisarCollage(error, "No se pudo borrar el collage. Probá de nuevo.");
+    } finally {
+      setCollageOcupado(false);
     }
   };
 
@@ -813,6 +1068,10 @@ function Journaling() {
   const plantillaActiva = PLANTILLAS.find((pl) => pl.id === plantillaActivaId);
   // El día activo con todo lo suyo (para saber si hay algo que compartir o exportar).
   const diaActivo = { ...entrada, fecha, hojasEscritas };
+  // Cuántas fotos tiene un collage guardado: las cargadas mandan sobre el dato del listado.
+  const cuantasFotos = (c) => (fotosCollage[c.id] ? fotosCollage[c.id].length : Number(c.nFotos) || 0);
+  const textoFotos = (n) => (n === 1 ? "1 foto" : `${n} fotos`);
+
   const abrirEditorPreguntas = () => {
     setPlantillasOpen(false);
     setBorradorPreguntas(preguntas);
@@ -1548,9 +1807,206 @@ function Journaling() {
 
         <section className={style.collageCol} aria-label="Fotos de esta hoja">
           <JournalCollage
-            key={`${fecha}-${hojaActiva ? hojaActiva.id : "1"}`}
-            fotos={diaCargado ? (hojaActiva ? hojaActiva.fotos : entrada.fotos) || [] : []}
-            bloqueado={!diaCargado || faltanFotos}
+            key={`${fecha}-${hojaActiva ? hojaActiva.id : "1"}-${collageId || "propio"}`}
+            fotos={
+              diaCargado
+                ? (collageId ? fotosCollage[collageId] : hojaActiva ? hojaActiva.fotos : entrada.fotos) || []
+                : []
+            }
+            bloqueado={!diaCargado || (collageId ? faltaCollage : faltanFotos)}
+            textoQuitar={
+              collageVisto
+                ? `¿Quitar esta foto del collage «${collageVisto.nombre}»? Deja de verse en todos los días que lo usan.`
+                : undefined
+            }
+            cabecera={
+              diaCargado ? (
+                <div className={style.collageBar}>
+                  <div className={style.collageFila}>
+                    <div className={`${style.plantillasWrap} ${style.collageSelWrap}`}>
+                      <button
+                        type="button"
+                        className={`${style.plantillaActualBtn} ${style.collageSel}`}
+                        onClick={() => {
+                          setCollageMenu((prev) => !prev);
+                          setNombrando(null);
+                        }}
+                        aria-expanded={collageMenu}
+                        title="Elegir qué fotos van en esta hoja"
+                      >
+                        <FiImage />
+                        <span className={style.collageSelNombre}>
+                          {collageVisto ? collageVisto.nombre : "Fotos de esta hoja"}
+                        </span>
+                        <FiChevronDown />
+                      </button>
+                      {collageMenu ? (
+                        <>
+                          <div
+                            className={style.plantillasBackdrop}
+                            onClick={() => {
+                              setCollageMenu(false);
+                              setNombrando(null);
+                            }}
+                            role="presentation"
+                          />
+                          <div className={`${style.plantillasMenu} ${style.collageMenu}`} role="menu">
+                            <p className={style.plantillasTitulo}>¿Qué fotos van en esta hoja?</p>
+                            <button
+                              type="button"
+                              className={`${style.plantillaItem} ${!collageId ? style.plantillaItemActivo : ""}`}
+                              onClick={() => elegirCollage("propio")}
+                              role="menuitem"
+                            >
+                              <span className={style.plantillaTextos}>
+                                <span className={style.plantillaTema}>Fotos solo de esta hoja</span>
+                                <span className={style.plantillaHint}>Las que pegues quedan en este día</span>
+                              </span>
+                              {!collageId ? <FiCheck className={style.plantillaCheck} /> : null}
+                            </button>
+                            {colecciones.map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                className={`${style.plantillaItem} ${c.id === collageId ? style.plantillaItemActivo : ""}`}
+                                onClick={() => elegirCollage(c.id)}
+                                role="menuitem"
+                              >
+                                <span className={style.plantillaTextos}>
+                                  <span className={style.plantillaTema}>{c.nombre}</span>
+                                  <span className={style.plantillaHint}>
+                                    {textoFotos(cuantasFotos(c))}
+                                    {c.id === fijado ? " · fijado" : ""}
+                                  </span>
+                                </span>
+                                {c.id === collageId ? <FiCheck className={style.plantillaCheck} /> : null}
+                              </button>
+                            ))}
+
+                            <div className={style.collageAcciones}>
+                              {nombrando ? (
+                                <form
+                                  className={style.collageForm}
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    confirmarNombre();
+                                  }}
+                                >
+                                  {nombrando.fijar ? (
+                                    <p className={style.collageFormAyuda}>
+                                      Para fijarlas, ponele un nombre a este grupo de fotos. Van a aparecer solas en
+                                      todos los días.
+                                    </p>
+                                  ) : null}
+                                  <input
+                                    className={style.collageInput}
+                                    value={nombrando.valor}
+                                    onChange={(e) => setNombrando((prev) => ({ ...prev, valor: e.target.value }))}
+                                    placeholder="Nombre del collage"
+                                    aria-label="Nombre del collage"
+                                    maxLength={40}
+                                    autoFocus
+                                  />
+                                  <div className={style.collageFormBtns}>
+                                    <button
+                                      type="submit"
+                                      className={`${style.controlBtn} ${style.controlBtnFuerte}`}
+                                      disabled={!nombrando.valor.trim() || collageOcupado}
+                                    >
+                                      <FiCheck />
+                                      {nombrando.modo === "duplicar"
+                                        ? "Duplicar"
+                                        : nombrando.fijar
+                                          ? "Guardar y fijar"
+                                          : "Guardar"}
+                                    </button>
+                                    <button type="button" className={style.controlBtn} onClick={() => setNombrando(null)}>
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                </form>
+                              ) : collageVisto ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className={style.collageAccion}
+                                    onClick={() => setNombrando({ modo: "renombrar", valor: collageVisto.nombre })}
+                                  >
+                                    <FiEdit2 /> Cambiar el nombre
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={style.collageAccion}
+                                    onClick={() => setNombrando({ modo: "duplicar", valor: `${collageVisto.nombre} (copia)`.slice(0, 40) })}
+                                  >
+                                    <FiCopy /> Duplicar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`${style.collageAccion} ${style.collageAccionBorrar}`}
+                                    onClick={borrarCollage}
+                                    disabled={collageOcupado}
+                                  >
+                                    <FiTrash2 /> Borrar este collage
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={style.collageAccion}
+                                  onClick={() => setNombrando({ modo: "nuevo", valor: "" })}
+                                >
+                                  <FiPlus />
+                                  {fotosPropias > 0 ? "Guardar estas fotos como collage…" : "Crear un collage nuevo…"}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </>
+                      ) : null}
+                    </div>
+
+                    {collageVisto ? (
+                      <button
+                        type="button"
+                        className={`${style.collagePin} ${fijado === collageVisto.id ? style.collagePinOn : ""}`}
+                        onClick={alternarFijado}
+                        disabled={collageOcupado}
+                        aria-pressed={fijado === collageVisto.id}
+                        title={
+                          fijado === collageVisto.id
+                            ? "Dejar de fijarlo: ya no aparece solo en los días nuevos"
+                            : "Fijarlo: aparece solo en todos los días y hojas que no tengan fotos propias"
+                        }
+                      >
+                        {fijado === collageVisto.id ? <TbPinFilled /> : <TbPin />}
+                        {fijado === collageVisto.id ? "Fijado" : "Fijar"}
+                      </button>
+                    ) : fotosPropias > 0 ? (
+                      <button
+                        type="button"
+                        className={style.collagePin}
+                        onClick={() => {
+                          setNombrando({ modo: "nuevo", valor: "", fijar: true });
+                          setCollageMenu(true);
+                        }}
+                        disabled={collageOcupado}
+                        title="Fijar estas fotos: aparecen solas en todos los días y hojas que no tengan fotos propias"
+                      >
+                        <TbPin />
+                        Fijar
+                      </button>
+                    ) : null}
+                  </div>
+                  {collageVisto ? (
+                    <p className={style.collageNota}>
+                      {fijado === collageVisto.id ? "Aparece solo en todos los días. " : ""}
+                      Lo que cambies acá cambia en todos los días que usan este collage.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null
+            }
             onCambiar={cambiarFotos}
             onAgregar={agregarFoto}
             onQuitar={quitarFoto}

@@ -45,6 +45,10 @@ const journalSchema = new mongoose.Schema(
     // imagen misma, por eso los listados la dejan afuera. x / y son el centro de la foto y w su ancho, los tres en
     // porcentaje de la zona del collage: así se ve igual en cualquier pantalla.
     // rot son grados, z el orden de apilado y ar la proporción ancho/alto.
+    // Qué collage muestra esta hoja: "" = sin elegir (si no tiene fotos propias
+    // muestra el collage fijado, si hay uno), "propio" = sus propias fotos, o el
+    // id de un collage guardado. Las fotos propias no se pierden al elegir otro.
+    collage: { type: String, default: "" },
     fotos: {
       type: [
         {
