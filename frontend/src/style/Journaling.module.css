@@ -1493,9 +1493,12 @@
   display: none;
 }
 
-/* En una hoja extra: qué hoja es (arriba, a la altura de la fecha) y, debajo
-   a la derecha, el botón para borrarla */
+/* En una hoja extra: qué hoja es (arriba, a la altura de la fecha) y, al
+   lado, el tachito para borrarla */
 .hojaEtiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   color: var(--j-suave);
   font-size: 0.66rem;
   letter-spacing: 0.08em;
@@ -1503,12 +1506,25 @@
 }
 
 .hojaBorrar {
-  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
   color: var(--j-suave);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.hojaBorrar svg {
+  width: 13px;
+  height: 13px;
 }
 
 .hojaBorrar:hover:not(:disabled) {
-  border-color: var(--j-aviso);
   color: var(--j-aviso);
 }
 
@@ -1722,21 +1738,28 @@
   border-top: 1px solid var(--j-linea);
 }
 
+/* Las flechas de los días: sueltas, sin recuadro */
 .pieBtn {
   width: 28px;
   height: 28px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--j-linea);
+  padding: 0;
+  border: none;
   border-radius: 7px;
   background: transparent;
   color: var(--j-tinta);
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: color 0.15s ease;
+}
+
+.pieBtn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .pieBtn:hover:not(:disabled) {
-  border-color: var(--j-acento);
+  color: var(--j-acento);
 }
 
 .pieBtn:disabled {
@@ -1921,11 +1944,60 @@
   cursor: default;
 }
 
-.collageNota {
-  margin: 0;
+/* La «i»: explica el collage guardado sin ocupar lugar. El globo se abre al
+   pasar el mouse, al llegar con el teclado o al tocarla. */
+.collageInfoWrap {
+  flex: none;
+  display: inline-flex;
+  margin-right: auto;
+}
+
+.collageInfoBtn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
   color: var(--j-suave);
-  font-size: 0.66rem;
-  line-height: 1.4;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.collageInfoBtn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.collageInfoBtn:hover,
+.collageInfoAbierta .collageInfoBtn {
+  color: var(--j-tinta);
+}
+
+.collageInfoGlobo {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: min(100%, 280px);
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--j-linea);
+  border-radius: 9px;
+  background: var(--j-lado);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  color: var(--j-tinta);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.collageInfoWrap:hover .collageInfoGlobo,
+.collageInfoBtn:focus-visible + .collageInfoGlobo,
+.collageInfoAbierta .collageInfoGlobo {
+  display: block;
 }
 
 /* El menú se abre hacia la derecha de su botón (está en el borde izquierdo) */
@@ -1936,6 +2008,20 @@
   max-width: calc(100vw - 2rem);
   max-height: min(70vh, 520px);
   overflow-y: auto;
+}
+
+/* Los nombres del menú, finos y chicos */
+.diario .collageMenu .plantillaItem {
+  padding: 0.45rem 0.7rem;
+}
+
+.diario .collageMenu .plantillaTema {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.diario .collageMenu .plantillaHint {
+  font-size: 0.68rem;
 }
 
 .collageAcciones {
@@ -2137,6 +2223,8 @@
   .lado,
   .respuesta,
   .hojaTab,
+  .hojaBorrar,
+  .collageInfoBtn,
   .collagePin,
   .collageAccion,
   .controlBtn,

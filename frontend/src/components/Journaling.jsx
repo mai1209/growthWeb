@@ -12,6 +12,7 @@ import {
   FiGrid,
   FiHelpCircle,
   FiImage,
+  FiInfo,
   FiPlus,
   FiShare2,
   FiTrash2,
@@ -300,6 +301,7 @@ function Journaling() {
   const [collageMenu, setCollageMenu] = useState(false);
   const [nombrando, setNombrando] = useState(null); // { modo: "nuevo" | "renombrar" | "duplicar", valor }
   const [collageOcupado, setCollageOcupado] = useState(false);
+  const [collageInfo, setCollageInfo] = useState(false); // la «i» de arriba del collage
   const guardadoRef = useRef(null);
   // Día cuyos datos ya llegaron del servidor. Hasta entonces el collage queda
   // quieto: así nunca se mezclan las fotos de un día con las de otro.
@@ -411,6 +413,7 @@ function Journaling() {
   useEffect(() => {
     setCollageMenu(false);
     setNombrando(null);
+    setCollageInfo(false);
   }, [fecha, hojaId]);
 
   // Si la pestaña cruza la medianoche, quien estaba en "hoy" pasa al día nuevo.
@@ -1491,7 +1494,19 @@ function Journaling() {
                   </button>
                 ) : null}
                 {hojaActiva ? (
-                  <span className={style.hojaEtiqueta}>Hoja {numeroHoja}</span>
+                  <span className={style.hojaEtiqueta}>
+                    Hoja {numeroHoja}
+                    <button
+                      type="button"
+                      className={style.hojaBorrar}
+                      onClick={borrarHoja}
+                      disabled={hojaOcupada}
+                      aria-label="Borrar esta hoja"
+                      title="Borrar esta hoja"
+                    >
+                      <FiTrash2 />
+                    </button>
+                  </span>
                 ) : esHoy ? (
                   <div className={style.plantillasWrap}>
                     <button
@@ -1553,8 +1568,8 @@ function Journaling() {
                 ) : null}
               </div>
             </div>
-            {/* En la primera hoja esta fila solo se ve en teléfono (el calendario) */}
-            <div className={`${style.paginaControles} ${hojaActiva ? "" : style.soloTelefono}`}>
+            {/* Esta fila solo se ve en teléfono (el calendario) */}
+            <div className={`${style.paginaControles} ${style.soloTelefono}`}>
               {/* Calendario en popup: solo en teléfono (en pantallas grandes está al costado) */}
               <button
                 type="button"
@@ -1563,16 +1578,6 @@ function Journaling() {
               >
                 <FiCalendar /> Calendario
               </button>
-              {hojaActiva ? (
-                <button
-                  type="button"
-                  className={`${style.controlBtn} ${style.hojaBorrar}`}
-                  onClick={borrarHoja}
-                  disabled={hojaOcupada}
-                >
-                  <FiTrash2 /> Borrar hoja
-                </button>
-              ) : null}
             </div>
           </div>
 
@@ -1967,6 +1972,28 @@ function Journaling() {
                     </div>
 
                     {collageVisto ? (
+                      <span
+                        className={`${style.collageInfoWrap} ${collageInfo ? style.collageInfoAbierta : ""}`}
+                      >
+                        <button
+                          type="button"
+                          className={style.collageInfoBtn}
+                          onClick={() => setCollageInfo((prev) => !prev)}
+                          onBlur={() => setCollageInfo(false)}
+                          aria-label="Cómo funciona este collage"
+                          aria-expanded={collageInfo}
+                          aria-describedby="collage-info"
+                        >
+                          <FiInfo />
+                        </button>
+                        <span id="collage-info" role="tooltip" className={style.collageInfoGlobo}>
+                          {fijado === collageVisto.id ? "Aparece solo en todos los días. " : ""}
+                          Lo que cambies acá cambia en todos los días que usan este collage.
+                        </span>
+                      </span>
+                    ) : null}
+
+                    {collageVisto ? (
                       <button
                         type="button"
                         className={`${style.collagePin} ${fijado === collageVisto.id ? style.collagePinOn : ""}`}
@@ -1998,12 +2025,6 @@ function Journaling() {
                       </button>
                     ) : null}
                   </div>
-                  {collageVisto ? (
-                    <p className={style.collageNota}>
-                      {fijado === collageVisto.id ? "Aparece solo en todos los días. " : ""}
-                      Lo que cambies acá cambia en todos los días que usan este collage.
-                    </p>
-                  ) : null}
                 </div>
               ) : null
             }
