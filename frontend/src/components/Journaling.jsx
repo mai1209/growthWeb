@@ -350,9 +350,18 @@ function Journaling() {
     };
   }, [faltanFotos, fecha, hojaId]);
 
-  // Si la pestaña cruza la medianoche, refrescamos el día.
+  // Si la pestaña cruza la medianoche, quien estaba en "hoy" pasa al día nuevo.
+  // Quien está mirando otro día se queda donde está: volver a la ventana (o
+  // cerrar un cartel de confirmación) no tiene que sacarlo de ahí.
+  const hoyVistoRef = useRef(hoyLocal());
   useEffect(() => {
-    const revisar = () => setFecha((prev) => (prev === hoyLocal() ? prev : hoyLocal()));
+    const revisar = () => {
+      const hoy = hoyLocal();
+      const antes = hoyVistoRef.current;
+      if (hoy === antes) return;
+      hoyVistoRef.current = hoy;
+      setFecha((prev) => (prev === antes ? hoy : prev));
+    };
     window.addEventListener("focus", revisar);
     const timer = setInterval(revisar, 60000);
     return () => {
